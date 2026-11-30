@@ -161,7 +161,7 @@ def engines() -> list[dict]:
     """Every engine running on this computer (for status)."""
     found = []
     for path in sorted(sub("run").glob("*.json")):
-        if path.name.startswith("hook-"):
+        if path.name.startswith(("hook-", "broker-")):
             continue
         info = read_json(path, None)
         if isinstance(info, dict) and pid_alive(int(info.get("pid") or 0)):

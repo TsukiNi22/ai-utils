@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -31,7 +32,7 @@ os.environ.pop("CLAUDE_CONFIG_DIR", None)
 for folder in (HOME, PROJECT, ROOT / "data"):
     folder.mkdir(parents=True)
 
-from cm import audit, daemon, hub, recipes, rpc, sandbox  # noqa: E402 (the environment above must be set first)
+from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, setup  # noqa: E402 (the environment above must be set first)
 from cm.engine import Engine  # noqa: E402
 from cm.paths import home, load_config, read_json, write_json  # noqa: E402
 
@@ -196,6 +197,79 @@ def test_cli() -> None:
     time.sleep(0.5)
     check("command line: off stops the engine", "stopped" in stopped.stdout and daemon.locate("clitest") is None, stopped.stdout)
 
+def test_shared() -> None:
+    starts = ROOT / "starts.txt"
+    started = lambda: len(starts.read_text().split()) if starts.is_file() else 0  # noqa: E731 (a counter read in place)
+    servers = json.loads((home() / "servers.json").read_text(encoding="utf-8"))
+    settings = json.loads((home() / "config.json").read_text(encoding="utf-8"))
+    servers["rbx"] = {"config": {**FAKE, "env": {**FAKE["env"], "FAKE_STARTS": str(starts)}}, "origin": "test"}
+    write_json(home() / "servers.json", servers)
+    write_json(home() / "config.json", {**settings, "broker_idle_s": 3})
+    write_json(home() / "index.json", {})  # no cached tools: the name alone (profile *rbx*) makes it shared
+    first, second = (Engine(str(PROJECT), session, load_config()) for session in ("shared-a", "shared-b"))
+    try:
+        run(first, 'call("rbx", "write_thing", name="from-a")\nmine = 1', allow_write=True)
+        text, _ = run(second, 'call("rbx", "write_thing", name="from-b")\nprint(call("rbx", "get_things"), "mine" in globals())', allow_write=True)
+        check("shared server: two sessions reach the same server process", "['from-a', 'from-b']" in text and started() == 1, f"{text} starts={started()}")
+        check("shared server: the variables stay per session", text.strip().endswith("False"), text)
+        check("shared server: status lists its broker", "rbx (pid" in setup.status(str(PROJECT)))
+        outputs: list[str] = []
+        code = 'print(len(ok(pmap("rbx", "echo", [dict(text=str(n)) for n in range(20)]))))'
+        threads = [threading.Thread(target=lambda engine=engine: outputs.append(run(engine, code)[0].strip())) for engine in (first, second)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(60)
+        check("shared server: two sessions call it at the same time", outputs == ["20", "20"], outputs)
+        crashed = first.handle("call", {"server": "rbx", "tool": "crash", "args": {}})
+        again = second.handle("call", {"server": "rbx", "tool": "echo", "args": {"text": "back"}})
+        count = started()
+        third = first.handle("call", {"server": "rbx", "tool": "echo", "args": {"text": "still"}})
+        check("shared server: lost, then opened again once for every session", crashed["is_error"] and again["text"] == "back"
+              and third["text"] == "still" and started() == count, f"{again['text']} {third['text']} {count}->{started()}")
+        servers["rbx"]["config"]["env"]["FAKE_EXTRA"] = "1"
+        write_json(home() / "servers.json", servers)
+        time.sleep(0.05)
+        moved = [engine.handle("call", {"server": "rbx", "tool": "show_env", "args": {"name": "FAKE_EXTRA"}})["text"] for engine in (first, second)]
+        check("shared server: a changed config restarts its broker for every session", all('"1"' in item for item in moved)
+              and len(broker.brokers()) == 1, moved)
+        time.sleep(5)
+        check("shared server: the broker stops after a while without a request", not broker.brokers() and broker.locate("rbx") is None)
+    finally:
+        first.close()
+        second.close()
+        broker.stop_all()
+        servers.pop("rbx", None)
+        write_json(home() / "servers.json", servers)
+        write_json(home() / "config.json", settings)
+
+def test_shared_single_client() -> None:
+    port = free_port()
+    studio = subprocess.Popen([sys.executable, str(HERE / "fake_server.py"), "--http", str(port), "--single"])
+    servers = json.loads((home() / "servers.json").read_text(encoding="utf-8"))
+    servers["studio"] = {"config": {"type": "http", "url": f"http://127.0.0.1:{port}/mcp"}, "origin": "test"}
+    write_json(home() / "servers.json", servers)
+    time.sleep(0.8)
+    write = {"server": "studio", "tool": "write_thing", "args": {"name": "x"}, "allow_write": True}
+    try:
+        for shared in (False, True):
+            engines = [Engine(str(PROJECT), f"single-{shared}-{n}", {**load_config(), "shared_servers": ["studio"] if shared else []}) for n in range(2)]
+            try:
+                answers = [engines[n % 2].handle("call", write) for n in range(4)]
+            finally:
+                for engine in engines:
+                    engine.close()
+            failed = [answer["text"][:80] for answer in answers if answer["is_error"]]
+            if shared:
+                check("shared server: a one-client server (Roblox Studio) works for two sessions in turn", not failed, failed)
+            else:
+                check("shared server: without it, the second session takes the connection of the first", failed, answers)
+    finally:
+        broker.stop_all()
+        studio.kill()
+        servers.pop("studio", None)
+        write_json(home() / "servers.json", servers)
+
 def hook(event: dict) -> dict:
     done = subprocess.run([*CODEMODE, "hook", "remind", "compress"], input=json.dumps(event), capture_output=True, text=True, timeout=30, check=False)
     return json.loads(done.stdout).get("hookSpecificOutput", {}) if done.stdout.strip() else {}
@@ -338,7 +412,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup]
+    alone = [test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

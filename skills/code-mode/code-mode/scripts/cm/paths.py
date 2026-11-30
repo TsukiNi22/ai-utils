@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROTOCOL = "2025-06-18"  # the MCP revision spoken first; a server or client asking an older one gets it
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 CHARS_PER_TOKEN = 3.3  # measured on the JSON results of the bench (tiktoken o200k); an estimate, said as such
@@ -41,6 +41,8 @@ DEFAULTS: dict = {
     "retry_max_wait_s": 30,  # a longer wait is not slept: the failure is reported with its delay
     "pmap_limit": 8,  # parallel calls of one pmap
     "daemon_idle_s": 1800,  # the session daemon of the command line stops after this without a request
+    "shared_servers": [],  # servers kept on one connection for every session (on top of the profiles marked connection: shared)
+    "broker_idle_s": 900,  # the broker of a shared server stops after this without a request
     "index_retry_s": 600,  # a server that failed to list its tools is tried again after this
     "sandbox": False,  # run the code inside the OS sandbox (bubblewrap / sandbox-exec); asked at setup
     "sandbox_hide": [],  # more paths hidden from the sandboxed code (every hidden entry of the home already is)

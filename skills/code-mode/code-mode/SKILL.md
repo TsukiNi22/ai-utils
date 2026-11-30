@@ -49,6 +49,13 @@ costs more than a direct one: **choose per task** (section 3).
   them. Their arguments are the ones of the command line below.
 - Otherwise the command line, through Bash. Nothing is installed: the first command starts the engine of this session
   (a small local daemon), it stops with the session. Both entries drive the same engine: same variables, same jobs.
+- **Each session its own state**: variables, jobs, `pmap` progress, result files and `/code-mode cout|tokens` belong to
+  the engine of the session (`fresh=true`: one clean run); recipes, the tool index, the sizes, the config and the audit
+  are common (`$CODEMODE_HOME`). A server that keeps **one client** (Roblox Studio: a new connection takes the id of the
+  one before) is shared: every session reaches it through one broker of the computer, started by the first that needs
+  it, stopped after 15 min without a request (`cm status`). Profiles marked `connection: shared` do it by themselves;
+  another server: `shared_servers` in `<data>/config.json`. Keep such a server out of Claude Code's own list (`--move`
+  it), or its direct connection takes the id back.
 - **In a Bash heredoc, never let a brace touch a quote** (`{"`, `{'`, `"}`, `'}`): Claude Code asks for an approval of
   such a command (refused outright when nobody can answer). Write `dict(file_path=f)` instead of `{"file_path": f}`,
   `"%s %d" % (...)` or a variable instead of a quoted key inside an f-string field. One command per Bash call (no `;`

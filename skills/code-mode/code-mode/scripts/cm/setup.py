@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from . import sandbox
+from .broker import brokers
 from .daemon import engines
 from .hub import Hub, claude_json, desktop_config, is_self
 from .paths import PRESETS, PRIORITIES, RULES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
@@ -346,6 +347,8 @@ def status(cwd: str, session: str = "") -> str:
              "priority: {0} ({1})".format(*priority_of(session))]
     running = engines()
     lines.append("engines running: " + ("; ".join(f"{item['session']} ({item['kind']}, pid {item['pid']})" for item in running) or "none"))
+    shared = [f"{item['server']} (pid {item['pid']}, {'connected' if item['connected'] else 'not connected yet'})" for item in brokers()]
+    lines.append("shared servers (one connection for every session): " + ("; ".join(shared) or "none"))
     return "\n".join(lines)
 
 def doctor(cwd: str) -> str:

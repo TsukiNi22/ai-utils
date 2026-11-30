@@ -101,6 +101,9 @@ def parser() -> argparse.ArgumentParser:
     daemon = sub.add_parser("daemon", help=argparse.SUPPRESS)
     daemon.add_argument("--cwd", default="")
     daemon.add_argument("--owner", type=int, default=0)
+    broker = sub.add_parser("broker", help=argparse.SUPPRESS)
+    broker.add_argument("--server", required=True)
+    broker.add_argument("--cwd", default="")
     return top
 
 def names(text: str) -> list[str]:
@@ -163,6 +166,9 @@ def main(argv: list[str]) -> int:
             control.close()
     if args.command == "daemon":
         return daemon.run_daemon(key, args.cwd or cwd, args.owner)
+    if args.command == "broker":
+        from cm import broker
+        return broker.run_broker(args.server, args.cwd or cwd)
     try:
         if args.command in ("setup", "uninstall"):
             sys.stdout.write(install(args, cwd, key) + "\n")

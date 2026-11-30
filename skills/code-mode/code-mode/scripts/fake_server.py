@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""A fake MCP server for the tests of codemode (stdio by default, HTTP with --http PORT, event stream with --sse).
+"""A fake MCP server for the tests of codemode (stdio by default, HTTP with --http PORT, event stream with --sse, one
+client at a time with --single).
 
 Tools: echo, big (a result of N kB), slow (sleeps), flaky (a usage limit the first N times of a key), limited (works N
 times then a lasting usage limit), reset, image (a PNG), write_thing / get_things (state), crash (the process exits),
-show_env (an environment variable of the server). Standard library only.
+show_env (an environment variable of the server). $FAKE_STARTS: a file that gets one line per start. Standard library only.
 """
 from __future__ import annotations
 
@@ -95,12 +96,26 @@ def handle(message: dict) -> dict | None:
     return {"jsonrpc": "2.0", "id": ident, "result": result}
 
 class Handler(BaseHTTPRequestHandler):
-    """Streamable HTTP, answering in JSON or as one event when the server runs with --sse."""
+    """Streamable HTTP, answering in JSON or as one event when the server runs with --sse.
+
+    --single: one client at a time, like Roblox Studio - each initialize gives a new session id and ends the one before
+    (its requests get 404).
+    """
 
     stream = False
+    single = False
+    current = "fake-session"
+    opened = 0
 
     def do_POST(self) -> None:
         message = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        if self.single and isinstance(message, dict) and message.get("method") == "initialize":
+            Handler.opened += 1
+            Handler.current = f"client-{Handler.opened}"
+        elif self.single and self.headers.get("Mcp-Session-Id") != Handler.current:
+            self.send_response(404)
+            self.end_headers()
+            return
         answer = handle(message)
         if answer is None:
             self.send_response(202)
@@ -111,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
             body = b"event: message\ndata: " + body + b"\n\n"
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream" if self.stream else "application/json")
-        self.send_header("Mcp-Session-Id", "fake-session")
+        self.send_header("Mcp-Session-Id", Handler.current)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -124,8 +139,12 @@ class Handler(BaseHTTPRequestHandler):
         return
 
 def main(argv: list[str]) -> int:
+    if os.environ.get("FAKE_STARTS"):
+        with open(os.environ["FAKE_STARTS"], "a", encoding="utf-8") as file:
+            file.write(f"{os.getpid()}\n")  # one line per start: the tests count the processes
     if "--http" in argv:
         Handler.stream = "--sse" in argv
+        Handler.single = "--single" in argv
         server = ThreadingHTTPServer(("127.0.0.1", int(argv[argv.index("--http") + 1])), Handler)
         server.serve_forever()
         return 0
