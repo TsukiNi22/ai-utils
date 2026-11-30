@@ -9,7 +9,6 @@ from __future__ import annotations
 import base64
 import difflib
 import fnmatch
-import hashlib
 import json
 import mimetypes
 import os
@@ -20,9 +19,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import sizes
+from . import profiles, sizes
+from .broker import BrokerConnection, fingerprint
 from .paths import home, read_json, safe_name, sub, write_json
-from .rpc import ConnectionLost, McpClient, RpcError, open_connection
+from .rpc import Connection, ConnectionLost, McpClient, RpcError, open_connection
 
 LIMIT = re.compile(r"rate.?limit|too many requests|\b429\b|quota|usage limit|limit (?:reached|exceeded)|exceeded.{0,30}limit"
                    r"|try again (?:in|later)|retry.?after|overloaded|throttl|at capacity", re.I)
@@ -229,10 +229,16 @@ class Hub:
         spec = self._spec(name)
         with self._lock(name):
             client = self._clients.get(name)
-            if client is not None and not client.connection.closed:
+            stale = client is not None and isinstance(client.connection, BrokerConnection) and client.connection.fp != fingerprint(spec["config"])
+            if client is not None and not client.connection.closed and not stale:
                 return client
+            if client is not None and stale:
+                client.close()  # a shared server whose config changed: its broker starts again with the new one
             timeout = float(self.config["connect_timeout_s"])
-            connection = open_connection(name, spec["config"], self.cwd, sub("logs"), timeout, self._notified)
+            if self.shared(name):
+                connection: Connection = BrokerConnection(name, spec["config"], self.cwd, self._notified)
+            else:
+                connection = open_connection(name, spec["config"], self.cwd, sub("logs"), timeout, self._notified)
             client = McpClient(connection)
             try:
                 client.initialize(timeout)
@@ -242,12 +248,24 @@ class Hub:
             self._clients[name] = client
             return client
 
+    def shared(self, name: str) -> bool:
+        """Whether a server keeps one client only: every session then reaches it through the broker of this computer."""
+        if matches(self.config.get("shared_servers", []), name, ""):
+            return True
+        tools = list(self._tools.get(name) or {})
+        if not tools:
+            cached = read_json(home() / "index.json", {})
+            entry = cached.get(name) if isinstance(cached, dict) else None
+            listed = entry.get("tools") or [] if isinstance(entry, dict) else []
+            tools = [str(tool.get("name")) for tool in listed if isinstance(tool, dict)]
+        return profiles.shared(name, tools, profiles.load())
+
     def _notified(self, server: str, method: str, params: dict) -> None:
         if method == "notifications/tools/list_changed":
             self._stale.add(server)
 
     def _fingerprint(self, name: str) -> str:
-        return hashlib.sha256(json.dumps(self._spec(name)["config"], sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+        return fingerprint(self._spec(name)["config"])
 
     def tools(self, name: str, refresh: bool = False) -> dict[str, dict]:
         """The tool definitions of a server: memory, then the index on disk, then the server itself."""
@@ -277,6 +295,9 @@ class Hub:
             if error:
                 raise ToolFailure("server_down", name, "", error)
             self._tools[name] = {tool["name"]: tool for tool in listed}
+            opened = self._clients.get(name)
+            if opened is not None and not isinstance(opened.connection, BrokerConnection) and self.shared(name):
+                self._drop(name)  # its tools say it keeps one client: from now on through the broker of this computer
             return self._tools[name]
 
     def _store_index(self, name: str, entry: dict) -> None:

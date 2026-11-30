@@ -1,7 +1,8 @@
 """Notes per kind of server: how to use it well through code (shipped: Blender, Roblox Studio; the user adds his own).
 
 A profile is a small text file: header lines `tools:` (it applies when the server has one of these tools) and / or
-`server:` (a name pattern), then `---`, then the notes shown by search the first time the server comes up in a session.
+`server:` (a name pattern), optionally `connection: shared` (the server keeps one client only: every session goes through
+one broker), then `---`, then the notes shown by search the first time the server comes up in a session.
 The profiles of the skill are in ../../profiles/, the ones of the user in <data folder>/profiles/ (same name wins).
 """
 from __future__ import annotations
@@ -26,12 +27,20 @@ def load() -> list[dict]:
             fields = dict(line.split(":", 1) for line in head.splitlines() if ":" in line)
             found[path.stem] = {"name": path.stem, "tools": [name.strip() for name in fields.get("tools", "").split(",") if name.strip()],
                                 "server": [name.strip().lower() for name in fields.get("server", "").split(",") if name.strip()],
-                                "text": " ".join(text.split())}
+                                "shared": fields.get("connection", "").strip().lower() == "shared", "text": " ".join(text.split())}
     return list(found.values())
+
+def applies(profile: dict, server: str, tools: list[str]) -> bool:
+    """Whether a profile is the one of a server: one of its tools, or its name."""
+    return bool(set(profile["tools"]) & set(tools)) or any(fnmatch.fnmatchcase(server.lower(), pattern) for pattern in profile["server"])
 
 def notes(server: str, tools: list[str], known: list[dict]) -> str:
     """The notes that apply to a server (its tools first, then its name), or nothing."""
     for profile in known:
-        if set(profile["tools"]) & set(tools) or any(fnmatch.fnmatchcase(server.lower(), pattern) for pattern in profile["server"]):
+        if applies(profile, server, tools):
             return profile["text"]
     return ""
+
+def shared(server: str, tools: list[str], known: list[dict]) -> bool:
+    """Whether a profile that applies to the server says it keeps one client only."""
+    return any(profile.get("shared") and applies(profile, server, tools) for profile in known)

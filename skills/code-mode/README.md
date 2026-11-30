@@ -54,6 +54,9 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 - **Profiles**: notes per kind of server, shown once per session by `search`. Shipped: Blender and Roblox Studio, whose
   `[code]` tools already run a script inside the application (the whole task in one script, a summary printed). Yours go
   in `<data>/profiles/*.md`.
+- **Sessions apart**: each session has its own engine (variables, jobs, results); recipes, the index and the config are
+  common. A server that keeps one client (Roblox Studio) is reached by every session through **one shared connection**
+  of the computer, so two sessions no longer take it from each other.
 - **Priority**: tokens by default (a subscription), or $ (an API key: fewer API calls). Asked at setup.
 - **Hooks** (Claude Code): a reminder after 3 direct calls in a row on one server, and a compressor that replaces a
   direct result over ~2,500 tokens by a preview and the path of the full text (a smaller one handed over escaped twice
