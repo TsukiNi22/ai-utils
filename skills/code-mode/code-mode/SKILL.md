@@ -79,7 +79,8 @@ cm job j3 --wait 60                        # a run that went to the background: 
 Search with precise words or the tool names, never with the server name alone (it would match every tool of it).
 `[ro]` = read only, `[code]` = the tool already runs a script inside its application, `~N tok` = the measured average
 size of its results. `notes(server): ...` under a result = the profile of that server (Blender, Roblox Studio, yours in
-`<data>/profiles/*.md`): read it once, it says how to use that server cheaply.
+`<data>/profiles/*.md`): shown once per session (again with `search server=NAME`), it says how to use that server
+cheaply.
 
 ## 3. Direct call, `call` or `execute`: the priority first, seconds after
 The **priority** (`cm priority`; the first `search` of a session starts with it) says what to save:
@@ -168,7 +169,8 @@ Reconnect in that session (once, for an engine started before 1.2.0).
 
 ## 6. Rules
 - The priority first (section 3), tokens by default: follow it even when a direct call "would be simpler" for a loop;
-  never `execute` for one call.
+  never `execute` for one call whose result you need as it is (`call`, `pick` for a few fields); one big result to
+  filter: `execute`, a digest printed.
 - Never `--write` / `allow_write` unless the request implies a change; never `--move`, `uninstall` or `--purge` without
   the user's answer; a `.mcp.json` server not approved in Claude Code is refused: approve it there, never around it.
 - The code runs on the user's computer with his rights (inside the OS sandbox only when he turned it on: no network,

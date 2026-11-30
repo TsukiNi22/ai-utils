@@ -46,6 +46,11 @@ def response_text(response: object) -> tuple[str, bool]:
         return response["result"], False
     return compact(response), False
 
+def media_parts(response: object) -> list[dict]:
+    """The image and sound blocks of a tool result."""
+    blocks = response.get("content") if isinstance(response, dict) and isinstance(response.get("content"), list) else response
+    return [block for block in blocks if isinstance(block, dict) and block.get("type") in ("image", "audio")] if isinstance(blocks, list) else []
+
 def replaced(response: object, preview: str) -> object:
     """The preview in the same shape as the result it replaces."""
     if isinstance(response, list):
@@ -97,8 +102,9 @@ def run(flags: list[str]) -> int:
     response = event.get("tool_response")
     text, media = response_text(response)
     failed = isinstance(response, dict) and bool(response.get("isError"))
-    seen = len(response) if isinstance(response, str) else len(text)  # what the model would have read
-    sizes.record(f"{server}.{tool}", seen)
+    shown = media_parts(response)  # images and sounds: what the model pays to see them, not the length of their data
+    seen = (len(response) if isinstance(response, str) else len(text)) + sum(sizes.media_chars(part) for part in shown)
+    sizes.record(f"{server}.{tool}", seen, bool(shown))
     output: dict = {}
     notes: list[str] = []
     cut = 0

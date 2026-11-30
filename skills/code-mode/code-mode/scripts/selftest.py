@@ -9,10 +9,12 @@ contains WORD, --keep leaves the temporary folder for inspection.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -32,7 +34,7 @@ os.environ.pop("CLAUDE_CONFIG_DIR", None)
 for folder in (HOME, PROJECT, ROOT / "data"):
     folder.mkdir(parents=True)
 
-from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, setup  # noqa: E402 (the environment above must be set first)
+from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, server, setup, sizes  # noqa: E402 (the environment above must be set first)
 from cm.engine import Engine  # noqa: E402
 from cm.paths import home, load_config, read_json, write_json  # noqa: E402
 
@@ -52,6 +54,10 @@ def new_engine(**changes: object) -> Engine:
     config = load_config()
     config.update(changes)
     return Engine(str(PROJECT), "selftest", config)
+
+def png_header(width: int, height: int) -> str:
+    """The base64 head of a PNG of that size: all the size reader needs."""
+    return base64.b64encode(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR" + struct.pack(">II", width, height) + b"\x08\x02\x00\x00\x00").decode()
 
 def free_port() -> int:
     with socket.socket() as probe:
@@ -161,8 +167,50 @@ def test_recipes(engine: Engine) -> None:
     removed = recipes.prune({"recipes": {"ttl_days": 30, "max_count": 1, "max_bytes": 5000000}})
     check("recipes: over the limit the least recently used goes", removed == ["hello"] and list(recipes.index()) == ["second"], removed)
 
+def test_profiles() -> None:
+    profile = home() / "profiles" / "fake.md"
+    profile.parent.mkdir(exist_ok=True)
+    profile.write_text("server: fake\n---\nFake: the whole task in one script.\n", encoding="utf-8")
+    config = load_config()
+    private, other, desktop = (Engine(str(PROJECT), key, config) for key in ("notes-1", "notes-2", "mcp-4242"))
+    try:
+        listing = private.search("", server="fake")
+        check("profiles: the listing of a server gives its notes", "notes(fake): Fake: the whole task in one script." in listing, listing[-300:])
+        again = private.search("echo", detail=True)
+        check("profiles: once per session, not again on a detail search, again on the listing", "notes(fake)" not in again and "notes(fake)" in private.search("", server="fake"), again[-300:])
+        several = other.search("echo|big|image")
+        check("profiles: the first search of a session gives them once however many tools match", several.count("notes(fake)") == 1 and "notes(fake)" not in other.search("echo|big"), several[-300:])
+        desktop.search("", server="fake")
+        shared = desktop.search("echo|big", detail=True)
+        check("profiles: an app-wide engine (Claude Desktop) gives them again on a detail search, once", desktop.app_wide and not private.app_wide and shared.count("notes(fake)") == 1, shared[-300:])
+    finally:
+        for engine in (private, other, desktop):
+            engine.close()
+        profile.unlink()
+
+def test_sizes() -> None:
+    gif = base64.b64encode(b"GIF89a" + struct.pack("<HH", 640, 480) + b"\x00" * 6).decode()
+    jpeg = base64.b64encode(b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xc0\x00\x11\x08\x02\xd0\x05\x00\x03" + b"\x00" * 9).decode()
+    found = [sizes.image_size(data) for data in (png_header(1280, 720), gif, jpeg, base64.b64encode(b"not an image").decode())]
+    check("sizes: the size of a PNG, GIF or JPEG is read from its first bytes", found == [(1280, 720), (640, 480), (1280, 720), None], found)
+    tokens = [sizes.image_tokens(*size) for size in ((1280, 720), (1, 1), (2576, 1449), (8000, 8000))]
+    check("sizes: an image costs a token per 28 px square, scaled down to the limits of the model", tokens == [1196, 1, 4784, 4784], tokens)
+    write_json(home() / "sizes.json", {**read_json(home() / "sizes.json", {}), "fake.photo": {"n": 4, "sum": 400000, "max": 120000}})
+    sizes.record("fake.photo", 3953, True)
+    sizes.record("fake.photo", 47, True)
+    entry = sizes.load().get("fake.photo", {})
+    check("sizes: the first image counted as the model pays forgets the base64 sizes of before", entry.get("n") == 2 and entry.get("sum") == 4000 and entry.get("media"), entry)
+    engine = Engine(str(PROJECT), "sizes-1", load_config())
+    try:
+        engine.handle("call", {"server": "fake", "tool": "image", "args": {}})  # a 1 x 1 PNG: 92 characters of base64, 1 token
+    finally:
+        engine.close()
+    average = sizes.average(sizes.load(), "fake.image")
+    check("sizes: an image of a call counts its pixels, not its base64 text", 0 < average < 40, average)
+
 def test_mcp_entry() -> None:
-    connection = rpc.StdioConnection("codemode", CODEMODE[0], [CODEMODE[1], "serve"], dict(os.environ), str(PROJECT), ROOT / "serve.log")
+    desktop = {key: value for key, value in os.environ.items() if key not in ("CLAUDE_CODE_SESSION_ID", "CODEMODE_SESSION")}  # as Claude Desktop starts it
+    connection = rpc.StdioConnection("codemode", CODEMODE[0], [CODEMODE[1], "serve"], desktop, str(PROJECT), ROOT / "serve.log")
     client = rpc.McpClient(connection)
     client.initialize(30)
     names = [tool["name"] for tool in client.list_tools(30)]
@@ -172,6 +220,10 @@ def test_mcp_entry() -> None:
     client.close()
     check("mcp entry: instructions and four tools", len(client.instructions) > 500 and names == ["search", "call", "execute", "job"], names)
     check("mcp entry: the instructions say the priority", "Priority: tokens first" in client.instructions, client.instructions[:300])
+    private = Engine(str(PROJECT), "instructions-1", load_config())
+    private.close()
+    check("mcp entry: without a session id one engine serves the whole app, and the instructions say how to share it",
+          server.APP_WIDE in client.instructions and server.APP_WIDE not in server.instructions(private), client.instructions[-300:])
     check("mcp entry: search and execute", "fake.echo" in found["content"][0]["text"] and ran["content"][0]["text"].strip() == "via mcp", ran)
     check("mcp entry: call hands an image over", any(part.get("type") == "image" for part in picture["content"]), picture["content"][0])
 
@@ -352,7 +404,10 @@ def test_hook() -> None:
     check("hook: a result wrapped and escaped twice is given back as its text", plain.get("updatedToolOutput") == json.loads(wrapped)["result"], str(plain)[:200])
     own = hook({**event, "tool_name": "mcp__codemode__execute"})
     check("hook: codemode's own tools are left alone", own == {})
-    check("hook: sizes are learned for search", "media.dump" in json.dumps(__import__("cm.sizes", fromlist=["load"]).load()))
+    check("hook: sizes are learned for search", "media.dump" in json.dumps(sizes.load()))
+    hook({**event, "tool_name": "mcp__media__shot", "tool_response": [{"type": "text", "text": "a frame"}, {"type": "image", "data": png_header(1280, 720), "mimeType": "image/png"}]})
+    shot = sizes.load().get("media.shot", {})
+    check("hook: a direct image counts what the model pays to see it", shot.get("sum") == len("a frame") + int(1196 * 3.3) and shot.get("media"), shot)
 
 def test_priority() -> None:
     saved = read_json(home() / "config.json", {})
@@ -478,7 +533,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

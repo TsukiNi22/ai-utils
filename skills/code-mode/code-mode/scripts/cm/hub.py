@@ -413,7 +413,7 @@ class Hub:
                                "retry_after": failure.retry_after if failure else None, "attempts": attempts,
                                "in": len(json.dumps(args or {}, default=str)), "out": outcome.raw_chars if outcome else 0,
                                "ms": int((time.monotonic() - started) * 1000)})
-        sizes.record(f"{server}.{tool}", outcome.raw_chars)
+        sizes.record(f"{server}.{tool}", outcome.raw_chars, bool(outcome.parts))
         return outcome
 
     def _once(self, server: str, tool: str, args: dict, timeout: float | None, attempts: int, started: float) -> Outcome:
@@ -496,7 +496,7 @@ class Hub:
             elif kind == "resource_link":
                 texts.append(str(part.get("uri") or ""))
         text = "\n".join(texts)
-        raw_chars = len(text) + sum(len(str(part.get("data") or "")) for part in media)
+        raw_chars = len(text) + sum(sizes.media_chars(part) for part in media)  # an image as what the model pays to see it
         data: object = text
         if text.strip()[:1] in ("{", "[", '"') or text.strip() in ("true", "false", "null") or re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", text):
             try:

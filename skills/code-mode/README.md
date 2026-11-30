@@ -50,10 +50,11 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 - **Recipes**: a script that worked is kept under a name, like a cache (unused 30 days or over the limits, the oldest
   go), found by `search` and run again without a model (`run --recipe name --standalone`).
 - **Measured sizes**: the size of every result is learned; `search` shows `~1.3k tok` next to a tool, so the choice
-  between a direct call and a script rests on numbers.
-- **Profiles**: notes per kind of server, shown once per session by `search`. Shipped: Blender and Roblox Studio, whose
-  `[code]` tools already run a script inside the application (the whole task in one script, a summary printed). Yours go
-  in `<data>/profiles/*.md`.
+  between a direct call and a script rests on numbers. An image counts as what the model pays to see it (its pixels),
+  not as its base64 text.
+- **Profiles**: notes per kind of server, shown once per session by `search` (again with `server=NAME`). Shipped:
+  Blender and Roblox Studio, whose `[code]` tools already run a script inside the application (the whole task in one
+  script, a summary printed). Yours go in `<data>/profiles/*.md`.
 - **Sessions apart**: each session has its own engine (variables, jobs, results); recipes, the index and the config are
   common. A server that keeps one client (Roblox Studio) is reached by every session through **one shared connection**
   of the computer, so two sessions no longer take it from each other.
