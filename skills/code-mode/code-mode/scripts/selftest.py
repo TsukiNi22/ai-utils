@@ -270,6 +270,72 @@ def test_shared_single_client() -> None:
         servers.pop("studio", None)
         write_json(home() / "servers.json", servers)
 
+def test_update() -> None:
+    notes: list[str] = []
+    env = {**os.environ, "CODEMODE_SESSION": "upd"}
+    connection = rpc.StdioConnection("codemode", CODEMODE[0], [CODEMODE[1], "serve"], env, str(PROJECT), ROOT / "serve-update.log",
+                                     lambda server, method, params: notes.append(method))
+    client = rpc.McpClient(connection)
+    update = lambda session, *args: subprocess.run([*CODEMODE, "--session", session, "update", *args], capture_output=True,  # noqa: E731
+                                                   text=True, cwd=str(PROJECT), timeout=60, check=False)
+    state = json.loads((home() / "install.json").read_text(encoding="utf-8")) if (home() / "install.json").is_file() else {}
+    try:
+        client.initialize(30)
+        client.call_tool("execute", {"code": "kept = 7"}, 60)
+        before = daemon.locate("upd") or {}
+        done = update("upd")
+        check("update: only this session found, updated without a question", done.returncode == 0 and "update of this session" in done.stdout
+              and "reloads in place now" in done.stdout, done.stdout + done.stderr)
+        time.sleep(1.2)  # the reload happens at the next turn of its loop (half a second at most)
+        answer = client.call_tool("execute", {"code": 'print("kept" in globals(), call("fake", "echo", text="new code"))'}, 60)
+        after = daemon.locate("upd") or {}
+        check("update: the MCP entry reloaded in place (same process and pipes, no new initialize, the variables reset)",
+              after.get("pid") == before.get("pid") and after.get("started") != before.get("started")
+              and answer["content"][0]["text"].strip() == "False new code", f"{before} {after} {answer}")
+        check("update: the client is told to list the tools again", "notifications/tools/list_changed" in notes, notes)
+        marker = ROOT / "resumed.txt"
+        raw = json.dumps({"jsonrpc": "2.0", "id": 99999, "method": "tools/call", "params": {"name": "execute", "arguments": {
+            "code": f"open({str(marker)!r}, 'w').write('ok')", "allow_write": True}}}).encode() + b"\n"
+        connection._proc.stdin.write(raw[:40])  # half a message read before the reload...
+        connection._proc.stdin.flush()
+        update("upd")
+        time.sleep(1.2)
+        connection._proc.stdin.write(raw[40:])  # ...and its end after it: the new process gets the whole message
+        connection._proc.stdin.flush()
+        deadline = time.time() + 20
+        while not marker.is_file() and time.time() < deadline:
+            time.sleep(0.2)
+        check("update: a message half received during the reload is handled by the new code", marker.is_file()
+              and (daemon.locate("upd") or {}).get("started") != after.get("started"))
+        after = daemon.locate("upd") or {}
+        write_json(home() / "install.json", {"scopes": {"user": True, "local": [], "project": []}, "hooks": [], "desktop": False})
+        asked = update("upd")
+        check("update: the computer and this session found - it asks (exit 3), nothing done", asked.returncode == 3
+              and "both found" in asked.stdout and (daemon.locate("upd") or {}).get("started") == after.get("started"), asked.stdout)
+        everywhere = update("upd", "--scope", "pc")
+        config = json.loads((HOME / ".claude.json").read_text(encoding="utf-8")) if (HOME / ".claude.json").is_file() else {}
+        check("update --scope pc: the registration written again and every engine reloaded", everywhere.returncode == 0
+              and "codemode" in config.get("mcpServers", {}) and "this session (mcp" in everywhere.stdout, everywhere.stdout + everywhere.stderr)
+        again = client.call_tool("execute", {"code": 'print(call("fake", "echo", text="still here"))'}, 60)
+        check("update --scope pc: the client still gets its answers", again["content"][0]["text"].strip() == "still here", again)
+    finally:
+        client.close()
+        time.sleep(0.5)
+    alone = update("upd")
+    check("update: only the computer found (no engine here), updated without a question", alone.returncode == 0
+          and "update of the whole computer" in alone.stdout, alone.stdout)
+    write_json(home() / "install.json", state)
+    if isinstance(config, dict) and "codemode" in config.get("mcpServers", {}):
+        config["mcpServers"].pop("codemode")
+        write_json(HOME / ".claude.json", config)
+    cli("run", "-", stdin="v = 1\n")
+    stopped = subprocess.run([*CODEMODE, "--session", "clitest", "update"], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
+    time.sleep(4)
+    ran = cli("run", "-", stdin='print("v" in globals())\n')
+    check("update: the command line daemon stops, its next command starts the new code", "stops (its next command" in stopped.stdout
+          and ran.stdout.strip() == "False", stopped.stdout + ran.stdout + ran.stderr)
+    cli("off")
+
 def hook(event: dict) -> dict:
     done = subprocess.run([*CODEMODE, "hook", "remind", "compress"], input=json.dumps(event), capture_output=True, text=True, timeout=30, check=False)
     return json.loads(done.stdout).get("hookSpecificOutput", {}) if done.stdout.strip() else {}
@@ -412,7 +478,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client]
+    alone = [test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

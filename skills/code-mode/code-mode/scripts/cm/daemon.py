@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from .engine import Engine
-from .paths import load_config, pid_alive, read_json, safe_name, script_command, sub, write_json
+from .paths import VERSION, load_config, pid_alive, read_json, safe_name, script_command, sub, write_json
 
 MAX_REQUEST = 20000000  # bytes of one request line (a script and its arguments)
 START_WAIT = 20.0  # seconds to wait for a daemon just started
@@ -36,13 +36,17 @@ class Control(threading.Thread):
         super().__init__(name="control", daemon=True)
         self.engine = engine
         self.key = key
+        self.kind = kind
         self.stop_requested = threading.Event()
+        self.reload_requested = threading.Event()  # update: the MCP entry reloads in place, the daemon stops, once idle
+        self.active = 0
+        self._count = threading.Lock()
         self._token = secrets.token_hex(24)
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self._socket.bind(("127.0.0.1", 0))
         self._socket.listen(16)
         write_json(run_file(key), {"pid": os.getpid(), "port": self._socket.getsockname()[1], "token": self._token, "kind": kind,
-                                   "cwd": engine.cwd, "started": time.time()})
+                                   "cwd": engine.cwd, "started": time.time(), "version": VERSION})
 
     def run(self) -> None:
         while True:
@@ -53,6 +57,24 @@ class Control(threading.Thread):
             threading.Thread(target=self._serve, args=(connection,), daemon=True).start()
 
     def _serve(self, connection: socket.socket) -> None:
+        with self._count:
+            self.active += 1
+        try:
+            self._answer(connection)
+        finally:
+            with self._count:
+                self.active -= 1
+
+    def reload(self) -> dict:
+        """Asked by update: the new code once nothing runs (the MCP entry in place, the daemon by stopping)."""
+        if self.kind == "mcp" and sys.platform == "win32":
+            return {"text": "no reload in place on Windows: reconnect codemode in the client (/mcp)", "is_error": True, "parts": []}
+        self.reload_requested.set()
+        what = "reloads in place" if self.kind == "mcp" else "stops (its next command starts the new code)"
+        when = "now" if self.engine.idle() else "when its running job ends"
+        return {"text": f"{what} {when} - its variables start empty", "is_error": False, "parts": []}
+
+    def _answer(self, connection: socket.socket) -> None:
         with connection:
             try:
                 stream = connection.makefile("rwb")
@@ -62,6 +84,8 @@ class Control(threading.Thread):
                 elif request.get("op") == "stop":
                     answer = {"text": "codemode: engine of this session stopped", "is_error": False, "parts": []}
                     self.stop_requested.set()
+                elif request.get("op") == "reload":
+                    answer = self.reload()
                 else:
                     answer = self.engine.handle(str(request.get("op") or ""), request.get("args") or {})
                 answer["parts"] = []  # images stay files on the command line
@@ -153,6 +177,8 @@ def run_daemon(key: str, cwd: str, owner: int) -> int:
             break
         if engine.idle() and time.time() - engine.last_request > idle:
             break
+        if control.reload_requested.is_set() and engine.idle() and control.active == 0:
+            break  # update: the next command starts the daemon again with the new code
     control.close()
     engine.close()
     return 0
@@ -165,5 +191,5 @@ def engines() -> list[dict]:
             continue
         info = read_json(path, None)
         if isinstance(info, dict) and pid_alive(int(info.get("pid") or 0)):
-            found.append({"session": path.stem, **{name: info.get(name) for name in ("pid", "kind", "cwd", "started")}})
+            found.append({"session": path.stem, **{name: info.get(name) for name in ("pid", "kind", "cwd", "started", "version")}})
     return found

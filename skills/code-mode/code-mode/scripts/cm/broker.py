@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from .paths import load_config, pid_alive, read_json, safe_name, script_command, sub, write_json
+from .paths import VERSION, load_config, pid_alive, read_json, safe_name, script_command, sub, write_json
 from .rpc import Connection, ConnectionLost, McpClient, Notify, RpcError, open_connection
 
 MAX_MESSAGE = 50000000  # bytes of one request or answer line (a tool result can be big)
@@ -139,6 +139,8 @@ def ensure(server: str, config: dict, cwd: str) -> dict:
     fp = fingerprint(config)
     info = locate(server)
     if info is not None and info.get("fp") == fp:
+        if info.get("version") != VERSION:
+            reload(info)  # an older broker: it ends once idle, the next request starts the new code
         return info
     if info is not None:
         stop(server, info)  # the config of the server changed: its broker starts again with the new one
@@ -171,6 +173,14 @@ def spawn(server: str, config: dict, cwd: str) -> None:
     except OSError:
         pass  # it already stopped: another broker holds the lock
 
+def reload(info: dict) -> str:
+    """Ask a broker to end once no request is in progress (update, a newer code); what it said."""
+    try:
+        answer = exchange(info, {"op": "reload"}, STOP_WAIT)
+    except (OSError, ValueError) as error:
+        return f"no answer ({error})"
+    return "ends once idle" if "result" in answer else "stops (an older version)"
+
 def stop(server: str, info: dict) -> None:
     """Ask a broker to stop and wait until it is gone."""
     try:
@@ -188,7 +198,7 @@ def brokers() -> list[dict]:
     for path in sorted(sub("run").glob("broker-*.json")):
         info = read_json(path, None)
         if isinstance(info, dict) and pid_alive(int(info.get("pid") or 0)):
-            found.append({name: info.get(name) for name in ("server", "pid", "started", "connected")})
+            found.append({name: info.get(name) for name in ("server", "pid", "started", "connected", "version")})
     return found
 
 def stop_all() -> int:
@@ -249,6 +259,7 @@ class Broker:
         self.busy = 0
         self.last = time.time()
         self.stop_requested = threading.Event()
+        self.reload_requested = threading.Event()
         self._connect = threading.Lock()
         self._count = threading.Lock()
         self._token = secrets.token_hex(24)
@@ -261,7 +272,7 @@ class Broker:
     def publish(self) -> None:
         write_json(run_file(self.server), {"pid": os.getpid(), "port": self._socket.getsockname()[1], "token": self._token,
                                            "server": self.server, "fp": self.fp, "cwd": self.cwd, "started": self._started,
-                                           "connected": self.client is not None})
+                                           "connected": self.client is not None, "version": VERSION})
 
     def serve(self) -> None:
         while True:
@@ -297,6 +308,9 @@ class Broker:
         """One request of an engine, relayed to the real server."""
         if request.get("op") == "stop":
             self.stop_requested.set()
+            return {"result": None}
+        if request.get("op") == "reload":
+            self.reload_requested.set()
             return {"result": None}
         if request.get("fp") != self.fp:
             self.stop_requested.set()
@@ -380,7 +394,7 @@ def run_broker(server: str, cwd: str) -> int:
         threading.Thread(target=broker.serve, name="broker", daemon=True).start()
         idle = float(broker.settings["broker_idle_s"])
         while not broker.stop_requested.wait(1):
-            if broker.busy == 0 and time.time() - broker.last > idle:
+            if broker.busy == 0 and (time.time() - broker.last > idle or broker.reload_requested.is_set()):
                 break
     finally:
         if broker is not None:
