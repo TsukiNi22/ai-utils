@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PROTOCOL = "2025-06-18"  # the MCP revision spoken first; a server or client asking an older one gets it
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 CHARS_PER_TOKEN = 3.3  # measured on the JSON results of the bench (tiktoken o200k); an estimate, said as such

@@ -1,6 +1,6 @@
 ---
 name: code-mode
-description: Code mode for the local MCP servers (the Cloudflare / Anthropic idea, made for this computer) - instead of one tool call at a time with every result in the context, one Python script calls the tools and only what it prints comes back (-50 to -90% tokens on batches, chains and big results). One engine, two entries chosen by themselves (MCP tools search / call / execute / job when registered, else a command line), background jobs, usage limits waited and partial failures resumed, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, Claude Code hooks (reminder, compressor), optional OS sandbox. Use whenever a task needs 3+ MCP calls, a loop over items, a chain of calls or a big MCP result to filter, when the user says "code mode", "/code-mode", "économise les tokens des MCP", or asks to set it up (this session, a project, the whole computer, Claude Desktop), its status, stats or removal.
+description: Code mode for the local MCP servers (the Cloudflare / Anthropic idea, made for this computer) - instead of one tool call at a time with every result in the context, one Python script calls the tools and only what it prints comes back (-50 to -90% tokens on batches, chains and big results). One engine, two entries chosen by themselves (MCP tools search / call / execute / job when registered, else a command line), background jobs, usage limits waited and partial failures resumed, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, Claude Code hooks (reminder, compressor), optional OS sandbox. Use whenever a task needs 3+ MCP calls, a loop over items, a chain of calls or a big MCP result to filter, when the user says "code mode", "/code-mode", "économise les tokens des MCP", or asks to set it up (this session, a project, the whole computer, Claude Desktop), its status, stats, update (the new code in place, this session or the whole computer) or removal.
 argument-hint: "[task | setup | tokens | cout | status | doctor | stats | recipes | off | uninstall]"
 hooks:
   PostToolUse:
@@ -42,6 +42,7 @@ costs more than a direct one: **choose per task** (section 3).
 | `status`, `doctor`, `stats` (+ `all`), `recipes` | run `cm status` / `cm doctor` / `cm stats [--all]` / `cm recipe list` and show the result |
 | `off` | `cm off`: stops the engine of this session (it also stops by itself with the session) |
 | `tokens`, `cout` / `cost` / `$` | `cm priority tokens` / `cm priority cost`: what to save first in this session only (section 3); `--global`: every session |
+| `update` (+ `session`, `pc`) | section 5, `update` |
 | `uninstall` | section 5, last line |
 
 ## 2. Which entry in this session
@@ -153,6 +154,17 @@ Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks rem
 its report, and say: open sessions keep their tools until restarted; Claude Desktop must be quit and reopened.
 `cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives the moved
 servers back and removes the registration and the hooks (ask which scope first).
+
+**`update`** puts the code on disk in place of the running one (after the skill changed). `cm update` (or
+`cm update --scope session|pc` when given) finds what there is: **one found** -> it updates it, no question; **both
+found** (set up on the computer and an engine in this session: exit 3, nothing done) -> ask with
+`interactive-questions`: **"Mettre à jour quoi ?"** - `Cette session (Recommended)` (only its engine: the other sessions
+keep their variables) · `Tout le PC` (every session, Claude Desktop, the registrations and hooks written again, the
+brokers of the shared servers), then `cm update --scope session|pc`. What it does: the MCP entry reloads **in place**
+once idle (same process and pipes, no `/mcp` needed, the tools listed again), a daemon stops and its next command starts
+the new code, a broker ends once idle. Show its report and say: the variables of a reloaded session start empty, a
+running job delays its engine until it ends, a line "too old to reload in place" means `/mcp` -> codemode ->
+Reconnect in that session (once, for an engine started before 1.2.0).
 
 ## 6. Rules
 - The priority first (section 3), tokens by default: follow it even when a direct call "would be simpler" for a loop;

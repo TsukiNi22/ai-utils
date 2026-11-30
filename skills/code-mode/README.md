@@ -79,6 +79,7 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 /code-mode                      # this session, nothing installed
 /code-mode setup                # asks: where, priority (tokens by default), hooks, sandbox, which servers
 /code-mode cout                 # this session: fewer API calls first ($, API key); /code-mode tokens to go back
+/code-mode update               # the new code in place: this session or the whole PC (asked when both run)
 /code-mode status | stats | doctor | off | uninstall
 ```
 ```bash

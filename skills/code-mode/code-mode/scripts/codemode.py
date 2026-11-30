@@ -12,6 +12,7 @@
     codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
     codemode.py uninstall [--scope project|user|all] [--purge]
+    codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
     codemode.py hook [remind] [compress]               the Claude Code PostToolUse hook (event JSON on stdin)
 
@@ -94,6 +95,8 @@ def parser() -> argparse.ArgumentParser:
     setup.add_argument("--desktop", action="store_true")
     setup.add_argument("--desktop-move", default="")
     setup.add_argument("--dry-run", action="store_true")
+    update = sub.add_parser("update", help="put the code on disk in place of the running one: this session or the whole computer")
+    update.add_argument("--scope", default="", choices=["", "session", "pc"])
     uninstall = sub.add_parser("uninstall", help="remove what setup installed")
     uninstall.add_argument("--scope", default="all", choices=["project", "user", "all"])
     uninstall.add_argument("--purge", action="store_true", help="also delete the codemode data folder")
@@ -161,7 +164,7 @@ def main(argv: list[str]) -> int:
         control = daemon.Control(engine, engine.session, "mcp")
         control.start()
         try:
-            return Server(engine).serve()
+            return Server(engine, control).serve()
         finally:
             control.close()
     if args.command == "daemon":
@@ -181,6 +184,11 @@ def main(argv: list[str]) -> int:
                 value, origin = paths.priority_of(key)
                 sys.stdout.write(f"priority: {value} ({origin}) - {paths.RULES[value]}\n")
             return 0
+        if args.command == "update":
+            from cm import update
+            text, code = update.update(args.scope, cwd, key)
+            sys.stdout.write(text + "\n")
+            return code
         if args.command == "doctor":
             from cm import setup
             sys.stdout.write(setup.doctor(cwd) + "\n")
