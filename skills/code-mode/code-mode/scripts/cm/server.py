@@ -34,6 +34,10 @@ Failures: a usage limit is waited and tried again by itself; when it lasts, the 
 Writes: a tool without [ro] needs allow_write=true; set it only when the user's request asks for a change.
 An execute that outlasts its wait goes on as a job: `job` returns what it printed since."""
 
+APP_WIDE = ("One engine for the whole app (no session id: Claude Desktop): every conversation runs in it and sees the same variables, "
+            "so keep your state under a name of your own task (a dict named after it), never in a bare global another conversation may "
+            "overwrite (an id, a list); fresh=true for a clean separate run.")  # added to INSTRUCTIONS for an app-wide engine only
+
 TOOLS = [
     {"name": "search",
      "description": "Find tools of the local MCP servers (and saved recipes). Empty query: the servers; with server=NAME: every tool name "
@@ -77,6 +81,11 @@ TOOLS = [
      "annotations": {"title": "Follow a job"}},
 ]
 EMPTY = {"resources/list": {"resources": []}, "resources/templates/list": {"resourceTemplates": []}, "prompts/list": {"prompts": []}}
+
+def instructions(engine: Engine) -> str:
+    """The rules of use with the priority of the session; an app-wide engine also says how to keep conversations apart."""
+    text = INSTRUCTIONS.replace("{priority}", "Priority: " + RULES[priority_of(engine.session)[0]])
+    return text + ("\n" + APP_WIDE if engine.app_wide else "")
 
 class Server:
     """JSON-RPC over stdin / stdout: one message per line."""
@@ -181,7 +190,7 @@ class Server:
             asked = str(params.get("protocolVersion") or "")
             result: object = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOL, "capabilities": {"tools": {"listChanged": True}},
                               "serverInfo": {"name": "codemode", "title": "Code mode", "version": VERSION},
-                              "instructions": INSTRUCTIONS.replace("{priority}", "Priority: " + RULES[priority_of(self.engine.session)[0]])}
+                              "instructions": instructions(self.engine)}
         elif method == "ping":
             result = {}
         elif method == "tools/list":

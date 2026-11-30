@@ -224,6 +224,7 @@ class Engine:
     def __init__(self, cwd: str, session: str, config: dict | None = None) -> None:
         self.cwd = cwd
         self.session = session
+        self.app_wide = session.startswith("mcp-")  # an MCP entry without a session id (Claude Desktop): every conversation of the app
         self.config = config if config is not None else load_config(session)
         self._told_priority = ""  # the priority last said in a search answer
         self.hub = Hub(cwd, self.config, session)
@@ -323,9 +324,12 @@ class Engine:
             entries += [(f"recipe:{name}", recipes.line(name, entry), "", None) for name, entry in sorted(saved.items()) if not server]
             found = self._match(query, entries)
             limit = 5 if detail else MAX_LINES
+            noted: set[str] = set()  # the notes of one server once per answer, however many of its tools match
             for _, text, name, spec in found[:limit]:
                 lines.append(text)
-                extra += self._notes(name, tools[name], detail) if name else []
+                if name and name not in noted:
+                    noted.add(name)
+                    extra += self._notes(name, tools[name], detail and self.app_wide)
                 if detail and spec is not None:
                     described = " ".join(str(spec.get("description") or "").split())
                     lines += [f"  {described[:700]}"] if len(described) > len(summary(spec)) + 5 else []
@@ -341,7 +345,8 @@ class Engine:
         return "\n".join(opening + lines)
 
     def _notes(self, server: str, tools: dict[str, dict], always: bool) -> list[str]:
-        """The profile notes of a server: once per session, or each time they are asked for."""
+        """The profile notes of a server: once per session, again on its listing (search server=NAME); an app-wide engine
+        also gives them on a detail search, its first showing may have gone to another conversation."""
         if not always and server in self._noted:
             return []
         text = profiles.notes(server, list(tools), self._profiles())
@@ -394,7 +399,8 @@ class Engine:
             data = pluck(data, paths[0]) if len(paths) == 1 else {path: pluck(data, path) for path in paths}
         text = self._fit(data if isinstance(data, str) else compact(data), data, f"call-{os.getpid()}-{self._calls}")
         parts = outcome.parts if sum(len(str(part.get("data") or "")) for part in outcome.parts) <= PASS_MEDIA else []
-        self._audit_call(server, tool, record, len(text), True)
+        handed = sum(sizes.media_chars(part) for part in parts)  # the images handed over cost the model as much as a direct call
+        self._audit_call(server, tool, record, len(text) + handed, True)
         return text or "(empty result)", parts, False
 
     def _audit_call(self, server: str, tool: str, record: list[dict], out: int, success: bool) -> None:
