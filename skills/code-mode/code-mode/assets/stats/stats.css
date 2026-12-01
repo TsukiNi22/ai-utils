@@ -1,0 +1,74 @@
+/* The stats page of codemode: one column, period switch, KPI tiles, bars and day charts (tokens of html-style only). */
+.layout { grid-template-columns: minmax(0, 1fr); max-width: 1040px; }
+.layout > main { grid-column: auto; }
+footer.site { max-width: 1040px; }
+@media (min-width: 1340px) {
+  .layout { grid-template-columns: minmax(0, 1fr); max-width: 1040px; }
+  footer.site { max-width: 1040px; }
+}
+/* ---------- Period switch ---------- */
+.periods {
+  display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 24px; padding: 4px;
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 999px;
+}
+.periods button {
+  border: 0; background: none; color: var(--muted); font: 500 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.periods button:hover { color: var(--text); }
+.periods button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.periods button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.periods button[hidden] { display: none; }
+/* ---------- KPI tiles ---------- */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 4px 0 8px; }
+.kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.kpi .k { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kpi .v { font-size: 26px; font-weight: 700; line-height: 1.25; margin: 2px 0; overflow-wrap: anywhere; }
+.kpi .d { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.kpi.good .v { color: var(--ok); }
+.kpi.bad .v { color: var(--warn); }
+/* ---------- Horizontal bars: a name, its bar, its value ---------- */
+.hbars { display: grid; gap: 8px; margin: 12px 0 16px; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 220px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.hbar .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .track { height: 14px; background: var(--code-bg); border-radius: 999px; overflow: hidden; }
+.hbar .fill { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--accent); }
+.hbar .fill.ok { background: var(--ok); }
+.hbar .fill.warn { background: var(--warn); }
+.hbar .fill.line { background: var(--line); }
+.hbar .v { font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); white-space: nowrap; }
+/* ---------- Day charts (SVG drawn by stats.js) ---------- */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw-accent { background: var(--accent); }
+.sw-ok { background: var(--ok); }
+.sw-line { background: var(--line); }
+svg .bar-accent { fill: var(--accent); }
+svg .bar-ok { fill: var(--ok); }
+svg .bar-line { fill: var(--line); }
+svg .axis { stroke: var(--border); stroke-width: 1; }
+svg .tick { fill: var(--muted); font: 11.5px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+svg .bar-accent:hover, svg .bar-ok:hover, svg .bar-line:hover { opacity: .8; }
+/* ---------- Tables and notes ---------- */
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.none { color: var(--muted); font-size: 14px; margin: 8px 0; }
+/* ---------- Small screens ---------- */
+@media (max-width: 600px) {
+  .periods { border-radius: 12px; }
+  .periods button { padding: 6px 10px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kpi { padding: 10px 12px; }
+  .kpi .v { font-size: 22px; }
+  .hbar { grid-template-columns: minmax(70px, 120px) minmax(0, 1fr) auto; gap: 8px; font-size: 13px; }
+}
+@media (pointer: coarse) {
+  .periods button { min-height: 44px; }
+}
+@media (forced-colors: active) {
+  .periods button[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .hbar .fill, .sw { forced-color-adjust: none; }
+}
+@media print {
+  .periods { display: none; }
+}

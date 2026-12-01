@@ -39,7 +39,8 @@ costs more than a direct one: **choose per task** (section 3).
 |---|---|
 | nothing, or a task | use code mode in this session (sections 2-4), then do the task with it |
 | `setup` (+ `project`, `pc`, `desktop`) | section 5 |
-| `status`, `doctor`, `stats` (+ `all`), `recipes` | run `cm status` / `cm doctor` / `cm stats [--all]` / `cm recipe list` and show the result |
+| `status`, `doctor`, `recipes` | run `cm status` / `cm doctor` / `cm recipe list` and show the result |
+| `stats` (+ `all`, `7d`, `html`, a view) | section 5, `stats` |
 | `off` | `cm off`: stops the engine of this session (it also stops by itself with the session) |
 | `tokens`, `cout` / `cost` / `$` | `cm priority tokens` / `cm priority cost`: what to save first in this session only (section 3); `--global`: every session |
 | `update` (+ `session`, `pc`) | section 5, `update` |
@@ -62,8 +63,10 @@ costs more than a direct one: **choose per task** (section 3).
   `"%s %d" % (...)` or a variable instead of a quoted key inside an f-string field. One command per Bash call (no `;`
   or `&&` with other programs). The MCP entry has none of these limits: for daily use, `/code-mode setup` once.
 - Invoking this skill also turns on its hooks for the session (Claude Code): the sizes of direct MCP results are
-  measured, a reminder comes after 3 direct calls in a row on one server, a direct result over ~2,500 tokens is replaced
-  by a preview and the path of the full text, and a smaller one handed over escaped twice comes back as its plain text.
+  measured (one record per call, even when the settings hold the hook too), a reminder comes after 3 direct calls in a
+  row on a server codemode reaches (none for a claude.ai connector or a plugin server: there is no other way), a direct
+  result over ~6,000 tokens is replaced by a preview and the path of the full text, and a result wrapped as
+  `{"result": "<text>"}` comes back as its plain text.
 
 ```bash
 cm search                                  # the servers and what they hold
@@ -74,7 +77,7 @@ cm call ffmpeg.get_media_info file_path=/x.mp4 --pick "format.duration,streams[]
 cm run - <<'EOF'                           # a script; --write when it calls tools without [ro]
 ...
 EOF
-cm job j3 --wait 60                        # a run that went to the background: what it printed since
+cm job j3                                  # a run that went to the background: waits for its end (--wait 0: a look)
 ```
 Search with precise words or the tool names, never with the server name alone (it would match every tool of it).
 `[ro]` = read only, `[code]` = the tool already runs a script inside its application, `~N tok` = the measured average
@@ -89,7 +92,7 @@ The **priority** (`cm priority`; the first `search` of a session starts with it)
   on top of the table - the probe and the work in one script (defensive `.get()`, the shape printed only when a key
   is missing), the independent searches and calls in the same turn, one `call --pick` for a single big result, the
   MCP entry when it is registered, a short final answer (never the script's output copied again). Its hooks remind at
-  the 2nd direct call and compress only over ~6,000 tokens (a preview can cost one more call to read the file).
+  the 2nd direct call and compress only over ~9,000 tokens (a preview can cost one more call to read the file).
 
 | The task | Use |
 |---|---|
@@ -113,11 +116,17 @@ for f, info in zip(files, infos):
     print(os.path.basename(f), info["format"]["duration"])
 print(len(ok(infos)), "ok,", len(failed(infos)), "failed")   # print only what the answer needs
 ```
-- `call(server, tool, **args)` -> the result as data (dict / list / str; with images: `{"result", "files": [paths]}`);
-  it raises `ToolError` (`.kind`, `.message`, `.retry_after`). `pmap(server, tool, items, limit=8, key=None)` -> one
-  result per item, a `ToolError` at the place of each failed one (`Skipped` when it was not sent); `key` is a name
-  for the batch (or a function giving the id of an item). `ok(results)`,
-  `failed(results)`, `args` (the values given with `--args` / a recipe), `json`.
+- `call(server, tool, **args)` -> the result as data (dict / list / str, JSON sent as text decoded too; with images:
+  `{"result", "files": [paths]}`); it raises `ToolError` (`.kind`, `.message`, `.retry_after`). An argument name the
+  tool does not declare, or a required one missing, is refused before the call (`invalid_args`, the closest name given):
+  fix it, or `_force=True` when you are sure (`force=true` / `--force` on `call`). `pmap(server, tool, items, limit=8,
+  key=None)` -> one result per item, a `ToolError` at the place of each failed one (`Skipped` when it was not sent);
+  `key` is a name for the batch (or a function giving the id of an item). `ok(results)`, `failed(results)`, `args`
+  (the values given with `--args` / a recipe), `json`.
+- `mcp(server, **defaults)` -> its tools as methods, the defaults in every call: `ff = mcp("ffmpeg")`,
+  `ff.get_media_info(file_path=f)`, `ff.pmap("get_media_info", items, key="infos")`; worth it when several tools take
+  the same id (`g = mcp("gimp", image_index=0)`: a detail search says so then). `use("recipe")` runs a saved recipe
+  once in the namespace: its functions and constants are there, never written again.
 - **Variables persist** between runs of the session: first a tiny run that prints the shape of ONE result, then the
   real run on everything. Never print raw results; a long output is cut and saved to a file anyway.
 - **Failures, usage limits, a call that fails in the middle**: a usage limit is waited and tried again by itself (a
@@ -128,8 +137,10 @@ print(len(ok(infos)), "ok,", len(failed(infos)), "failed")   # print only what t
   `timeout` may have happened: check before sending it again. Report to the user what is still missing.
 - **Writes**: a tool without `[ro]` needs `--write` (`allow_write=true`); only when the user's request asks for a
   change, never "to be safe". The rules of `<data>/config.json` (`rules.deny`, `rules.read_only`, `rules.write`) win.
-- **Long runs**: after 40 s (`--wait N`) the run goes on as a job and the answer says so; `cm job <id> --wait N` gives
-  what it printed since, `--kill` stops it. `--fresh`: a separate clean process (no shared variables).
+- **Long runs**: the answer waits for the end as long as the client waits for a tool (the MCP entry in Claude Code:
+  10 min, under its `MCP_TOOL_TIMEOUT`; another client: 40 s; the command line: ~100 s, under `BASH_DEFAULT_TIMEOUT_MS`;
+  `--wait N`), then the run goes on as a job and the answer says so; `job <id>` waits for its end and gives what it
+  printed since (`--wait 0`: a quick look), `--kill` stops it. `--fresh`: a separate clean process (no shared variables).
 - **Recipes** (a cache: unused 30 days or over the size limit, the oldest go): `--save name --desc "..."` keeps a script
   that worked, `search` lists it as `recipe:name(args)`, `cm run --recipe name --args '{"dir": "/x"}'` runs it again;
   `cm run --recipe name --standalone` works without a session (cron, CI). Save what will clearly be asked again.
@@ -167,17 +178,27 @@ the new code, a broker ends once idle. Show its report and say: the variables of
 running job delays its engine until it ends, a line "too old to reload in place" means `/mcp` -> codemode ->
 Reconnect in that session (once, for an engine started before 1.2.0).
 
+**`stats`**: what code mode kept out of the context, from the local audit journal. `cm stats` (this session; `--all`,
+`--period 1d|7d|30d|all`), `--by kind|server|tool|profile|failure|day|session` for one table. Show it this way:
+- in the chat: `cm stats --format md` (`--by ...` for a table) and its Markdown **as it is** (the tables render);
+- a chart, when a chart tool exists here (`mcp__easel__chart`): `--format json`, then `by.day` (context against saved
+  tokens per day) or `by.server` (saved per server);
+- the full view: `cm stats --format html [--out FILE]` writes one page (period switch, totals, charts per day, tables by
+  kind, server, tool, profile, failure and session, light and dark): give its path to open in a browser.
+Tokens are estimated from the characters (2.1 a token); `$` = Opus 5.5 API prices (a token kept out ~$10 a million, a
+token not written ~$30). Python-only runs, searches and job waits are shown, never counted as saved.
+
 ## 6. Rules
 - The priority first (section 3), tokens by default: follow it even when a direct call "would be simpler" for a loop;
   never `execute` for one call whose result you need as it is (`call`, `pick` for a few fields); one big result to
   filter: `execute`, a digest printed.
 - Never `--write` / `allow_write` unless the request implies a change; never `--move`, `uninstall` or `--purge` without
   the user's answer; a `.mcp.json` server not approved in Claude Code is refused: approve it there, never around it.
-- The code runs on the user's computer with his rights (inside the OS sandbox only when he turned it on: no network,
+- The code runs on the user's computer with the user's rights (inside the OS sandbox only when it is on: no network,
   writes only in the project, every hidden entry of the home out of sight): write scripts that do what was asked and
   nothing else, no network or file access the task does not need.
 - Everything is local: the engine listens on 127.0.0.1 with a token, the audit journal (`cm stats`, `<data>/audit/`)
   stays on the computer. Data folder: `$CODEMODE_HOME`, default `~/.local/share/codemode` (Linux),
   `~/Library/Application Support/codemode` (macOS), `%LOCALAPPDATA%\codemode` (Windows).
-- Measure when asked: `cm stats` (this session), `python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
+- Measure when asked: `cm stats` (section 5), `python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
   on scripted tasks, with sets for Blender and Roblox Studio), `python3 SKILL_DIR/scripts/selftest.py` (the engine).

@@ -26,7 +26,7 @@ TOOLS = [
     tool("big", "Return a JSON list of about N kilobytes.", {"kb": {"type": "integer", "default": 20}}, [], True),
     tool("slow", "Sleep then answer.", {"seconds": {"type": "number"}}, ["seconds"], True),
     tool("flaky", "Fail with a usage limit the first N times of a key.", {"key": {"type": "string"}, "fails": {"type": "integer"}}, ["key"], True),
-    tool("limited", "Work N times, then answer a lasting usage limit.", {"after": {"type": "integer"}}, ["after"], True),
+    tool("limited", "Work N times, then answer a lasting usage limit.", {"after": {"type": "integer"}, "i": {"type": "integer"}}, ["after"], True),
     tool("reset", "Forget the counters of flaky and limited.", {}, [], True),
     tool("image", "Return a tiny PNG and a text.", {}, [], True),
     tool("write_thing", "Remember a name.", {"name": {"type": "string"}}, ["name"], False),

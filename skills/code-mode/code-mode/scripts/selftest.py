@@ -35,8 +35,8 @@ for folder in (HOME, PROJECT, ROOT / "data"):
     folder.mkdir(parents=True)
 
 from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, server, setup, sizes  # noqa: E402 (the environment above must be set first)
-from cm.engine import Engine  # noqa: E402
-from cm.paths import home, load_config, read_json, write_json  # noqa: E402
+from cm.engine import Engine, shared_context  # noqa: E402
+from cm.paths import CHARS_PER_TOKEN, home, load_config, read_json, write_json  # noqa: E402
 
 FAKE = {"command": sys.executable, "args": [str(HERE / "fake_server.py")], "env": {"FAKE_SECRET": "s3cr3t-server"}}
 CODEMODE = [sys.executable, str(HERE / "codemode.py")]
@@ -75,12 +75,29 @@ def test_search(engine: Engine) -> None:
     alone = engine.search("fake")
     check("search: a server name alone lists every tool name of it", alone.startswith("fake (12 tools") and "show_env" in alone and "..." not in alone.split("\n")[0], alone)
     check("search: the server prefix is not searched", "no tool matches" in engine.search("^fak"), engine.search("^fak"))
+    tipped = [("", "", "gimp", {"name": name, "inputSchema": {"properties": {"image_index": {}, name: {}}}}) for name in ("curves", "sharpen")]
+    paths = [("", "", "ffmpeg", {"name": name, "inputSchema": {"properties": {"input_path": {}, "output_path": {}}}}) for name in ("a", "b")]
+    first, again = engine._context_tip(tipped), engine._context_tip(tipped)
+    camel = shared_context([{"inputSchema": {"properties": {"projectPath": {}, "scenePath": {}}}}] * 2)
+    check("search: tools sharing an id get the mcp() tip once, item paths never", len(first) == 1 and again == []
+          and 'm = mcp("gimp", image_index=...); m.curves(...)' in first[0] and engine._context_tip(paths) == [] and camel == ["projectPath"],
+          (first, again, camel))
 
 def test_call(engine: Engine) -> None:
     answer = engine.handle("call", {"server": "fake", "tool": "echo", "args": {"text": "hi"}})
     check("call: plain result", answer["text"] == "hi" and not answer["is_error"], answer)
     picked = engine.handle("call", {"server": "fake", "tool": "big", "args": {"kb": 2}, "pick": "[0].name"})
     check("call: pick keeps one field", picked["text"] == "item-0", picked["text"][:80])
+    wrong = engine.handle("call", {"server": "fake", "tool": "echo", "args": {"txt": "hi"}})
+    check("call: a wrong argument name is refused before the call, the right one given", wrong["is_error"]
+          and "did you mean 'text'" in wrong["text"] and "force=true" in wrong["text"], wrong["text"][:300])
+    forced = engine.handle("call", {"server": "fake", "tool": "echo", "args": {"text": "hi", "extra": 1}, "force": True})
+    check("call: force sends it as it is", forced["text"] == "hi" and not forced["is_error"], forced)
+    loose = [hub.wrong_args({"inputSchema": {"properties": {"a": {}}, **extra}}, {"b": 1})
+             for extra in ({"additionalProperties": {}}, {"additionalProperties": True}, {"patternProperties": {"^b": {}}})]
+    strict = hub.wrong_args({"inputSchema": {"properties": {"a": {}}, "additionalProperties": False, "required": "a"}}, {"b": 1})
+    check("call: a schema that lets other names in is not checked, a malformed required is ignored",
+          loose == ["", "", ""] and strict == "unknown argument 'b'", (loose, strict))
     spilled = engine.handle("call", {"server": "fake", "tool": "big", "args": {"kb": 40}})
     path = spilled["text"].split("full text: ")[-1].split(" |")[0].split("]")[0].strip() if "full text: " in spilled["text"] else ""
     check("call: a long result goes to a file", path and Path(path).is_file() and len(spilled["text"]) < 14000, spilled["text"][-200:])
@@ -95,6 +112,15 @@ def test_execute(engine: Engine) -> None:
     check("execute: call and pmap", text.strip() == "6 x" and not failed, text)
     text, failed = run(engine, "print(keep + 1)")
     check("execute: variables persist between runs", text.strip() == "42", text)
+    text, failed = run(engine, 'm = mcp("fake", text="d")\nprint(m.echo(), m.echo(text="p"), len(ok(m.pmap("echo", [{}, {"text": "2"}]))))')
+    check("execute: mcp(server) gives its tools as methods, with defaults", text.strip() == "d p 2" and not failed, text)
+    code = ('import json\na = call("fake", "echo", text=json.dumps(json.dumps({"a": 1})))\n'
+            'b = call("fake", "echo", text=json.dumps({"result": json.dumps({"b": 2})}))\nprint(a["a"], b["result"]["b"])')
+    text, failed = run(engine, code)
+    check("execute: JSON sent as text inside JSON comes back decoded", text.strip() == "1 2" and not failed, text)
+    code = 'try:\n    call("fake", "echo", txt="x")\nexcept ToolError as error:\n    print(error.kind)\nprint(call("fake", "echo", text="y", extra=1, _force=True))'
+    text, failed = run(engine, code)
+    check("execute: a wrong argument raises invalid_args, _force sends it", text.split("\n")[:2] == ["invalid_args", "y"], text)
     text, failed = run(engine, 'x = 7\nraise ValueError("boom")')
     check("execute: an error names its line and keeps the variables", failed and "line 2" in text and "ValueError: boom" in text and "x" in text.split("variables kept:")[-1], text)
     text, failed = run(engine, "print(x)")
@@ -110,6 +136,9 @@ def test_rules(engine: Engine) -> None:
     check("security: a writing tool is refused without allow_write", failed and "denied" in text, text)
     text, failed = run(engine, 'print(call("fake", "write_thing", name="a")["count"])', allow_write=True)
     check("rules: allowed with allow_write", text.strip() == "1" and not failed, text)
+    guessed = engine.handle("call", {"server": "fake", "tool": "write_thing", "args": {"name": "b"}, "allow_write": "false"})
+    check("security: allow_write sent as the string \"false\" (a tool called unloaded, its schema guessed) allows no write",
+          guessed["is_error"] and "denied" in guessed["text"], guessed["text"])
     engine.config["rules"]["deny"] = ["fake.get_things"]
     denied = engine.handle("call", {"server": "fake", "tool": "get_things", "args": {}, "allow_write": True})
     engine.config["rules"]["deny"] = []
@@ -143,14 +172,25 @@ def test_jobs(engine: Engine) -> None:
     text, failed = run(engine, 'import time\nprint("a")\ncall("fake", "slow", seconds=3)\nprint("b")', wait=1)
     check("jobs: a long run goes to the background", "still running" in text and "a" in text.splitlines()[0], text)
     ident = text.split("[job ")[1].split(" ")[0]
-    done = engine.handle("job", {"id": ident, "action": "wait", "wait": 15})
-    check("jobs: job returns what was printed since", done["text"].strip() == "b", done["text"])
+    done = engine.handle("job", {"id": ident})
+    check("jobs: job waits for the end by default, returns what was printed since", done["text"].strip() == "b", done["text"])
     text, failed = run(engine, "import time\nwhile True:\n    time.sleep(0.1)", wait=1)
     ident = text.split("[job ")[1].split(" ")[0]
     killed = engine.handle("job", {"id": ident, "action": "kill"})
     check("jobs: kill stops a run", "killed on request" in killed["text"], killed["text"])
     text, failed = run(engine, "print('alive')")
     check("jobs: the runner starts again after a kill", text.strip() == "alive", text)
+    saved = os.environ.pop("MCP_TOOL_TIMEOUT", None)
+    engine.client = "claude-code"
+    long = engine.default_wait()
+    os.environ["MCP_TOOL_TIMEOUT"] = "120000"
+    capped = engine.default_wait()
+    engine.client = ""
+    os.environ.pop("MCP_TOOL_TIMEOUT")
+    if saved is not None:
+        os.environ["MCP_TOOL_TIMEOUT"] = saved
+    check("jobs: Claude Code waits 10 min for a run, under its MCP_TOOL_TIMEOUT", long == 600.0 and capped == 110.0
+          and engine.default_wait() == 20.0, (long, capped, engine.default_wait()))
 
 def test_recipes(engine: Engine) -> None:
     text, failed = run(engine, 'print("hello", args.get("who", "you"))', save_as="hello", description="says hello")
@@ -158,6 +198,12 @@ def test_recipes(engine: Engine) -> None:
     check("recipes: search lists it", "recipe:hello(who) - says hello" in engine.search("hello"), engine.search("hello"))
     text, failed = run(engine, "", recipe="hello", args={"who": "me"})
     check("recipes: run by name with arguments", text.strip() == "hello me", text)
+    run(engine, "def twice(x):\n    return 2 * x\nprint(twice(2))", save_as="helpers", description="twice a number")
+    text, failed = run(engine, 'del twice\nprint(use("helpers"), twice(5), use("helpers"))')
+    check("recipes: use() loads the helpers of a recipe once", text.strip().split("\n")[-1] == "['twice'] 10 ['twice']"
+          and text.count("4") == 1, text)
+    text, failed = run(engine, 'try:\n    use("nothing-here")\nexcept LookupError:\n    print("none")')
+    check("recipes: use() of a missing recipe raises LookupError", text.strip() == "none", text)
     recipes.save("old", "print(1)", "old one", engine.config)
     known = recipes.index()
     known["old"]["last_used"] = time.time() - 40 * 86400
@@ -165,7 +211,7 @@ def test_recipes(engine: Engine) -> None:
     check("recipes: unused for too long is removed", recipes.prune(engine.config) == ["old"])
     recipes.save("second", "print(2)", "", engine.config)
     removed = recipes.prune({"recipes": {"ttl_days": 30, "max_count": 1, "max_bytes": 5000000}})
-    check("recipes: over the limit the least recently used goes", removed == ["hello"] and list(recipes.index()) == ["second"], removed)
+    check("recipes: over the limit the least recently used goes", removed == ["hello", "helpers"] and list(recipes.index()) == ["second"], removed)
 
 def test_profiles() -> None:
     profile = home() / "profiles" / "fake.md"
@@ -224,6 +270,11 @@ def test_mcp_entry() -> None:
     private.close()
     check("mcp entry: without a session id one engine serves the whole app, and the instructions say how to share it",
           server.APP_WIDE in client.instructions and server.APP_WIDE not in server.instructions(private), client.instructions[-300:])
+    private.client = "claude-code"
+    loaded = server.instructions(private)
+    private.client = "codemode"
+    check("mcp entry: only Claude Code is told to load the tools in one ToolSearch", server.TOOLSEARCH in loaded
+          and server.TOOLSEARCH not in server.instructions(private) and "{toolsearch}" not in client.instructions, loaded[-400:])
     check("mcp entry: search and execute", "fake.echo" in found["content"][0]["text"] and ran["content"][0]["text"].strip() == "via mcp", ran)
     check("mcp entry: call hands an image over", any(part.get("type") == "image" for part in picture["content"]), picture["content"][0])
 
@@ -389,10 +440,31 @@ def test_update() -> None:
     cli("off")
 
 def hook(event: dict) -> dict:
+    """One PostToolUse event through the hook, with an id of its own as Claude Code gives (unless the event has one)."""
+    event = {"tool_use_id": f"toolu_{os.urandom(6).hex()}", **event}
     done = subprocess.run([*CODEMODE, "hook", "remind", "compress"], input=json.dumps(event), capture_output=True, text=True, timeout=30, check=False)
     return json.loads(done.stdout).get("hookSpecificOutput", {}) if done.stdout.strip() else {}
 
+def declare(name: str, present: bool) -> None:
+    """A server declared where codemode reads them (or not): the hook reminds only for those. Never started here."""
+    servers = read_json(home() / "servers.json", {})
+    if present:
+        servers[name] = {"config": FAKE, "origin": "test"}
+    else:
+        servers.pop(name, None)
+    write_json(home() / "servers.json", servers)
+
+def directs(tool: str) -> list[dict]:
+    return [entry for entry in audit.records() if entry.get("op") == "direct" and entry.get("tool") == tool]
+
 def test_hook() -> None:
+    declare("media", True)
+    try:
+        hooked()
+    finally:
+        declare("media", False)
+
+def hooked() -> None:
     event = {"hook_event_name": "PostToolUse", "session_id": "hooktest", "tool_name": "mcp__media__get_info", "tool_response": [{"type": "text", "text": "small"}]}
     outputs = [hook(event) for _ in range(3)]
     check("hook: silent, then a reminder at the third direct call", outputs[0] == {} and outputs[1] == {} and "3 direct calls to media" in outputs[2].get("additionalContext", ""), outputs)
@@ -407,14 +479,23 @@ def test_hook() -> None:
     check("hook: sizes are learned for search", "media.dump" in json.dumps(sizes.load()))
     hook({**event, "tool_name": "mcp__media__shot", "tool_response": [{"type": "text", "text": "a frame"}, {"type": "image", "data": png_header(1280, 720), "mimeType": "image/png"}]})
     shot = sizes.load().get("media.shot", {})
-    check("hook: a direct image counts what the model pays to see it", shot.get("sum") == len("a frame") + int(1196 * 3.3) and shot.get("media"), shot)
+    check("hook: a direct image counts what the model pays to see it", shot.get("sum") == len("a frame") + int(1196 * CHARS_PER_TOKEN) and shot.get("media"), shot)
+    same = json.dumps({**event, "tool_name": "mcp__media__twice", "tool_use_id": "toolu_same"})
+    both = [subprocess.Popen([*CODEMODE, "hook", "remind", "compress"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(2)]
+    for process in both:
+        process.communicate(same, timeout=30)
+    check("hook: a call seen by two hooks (skill and settings) is recorded once", len(directs("twice")) == 1, directs("twice"))
+    far = [hook({**event, "session_id": "hookfar", "tool_name": "mcp__claude_ai_Canva__search"}) for _ in range(3)]
+    records = directs("search")
+    check("hook: no reminder for a server codemode cannot reach, its calls recorded apart", far == [{}, {}, {}] and len(records) == 3
+          and not any(entry.get("reach") for entry in records), (far, records))
 
 def test_priority() -> None:
     saved = read_json(home() / "config.json", {})
-    check("priority: tokens by default, the default thresholds", load_config("p1")["priority"] == "tokens" and load_config("p1")["compress_over_tokens"] == 2500)
+    check("priority: tokens by default, the default thresholds", load_config("p1")["priority"] == "tokens" and load_config("p1")["compress_over_tokens"] == 6000)
     done = subprocess.run([*CODEMODE, "--session", "p1", "priority", "cost"], capture_output=True, text=True, timeout=30, check=False)
     config = load_config("p1")
-    check("priority: cost for one session, its thresholds", config["priority"] == "cost" and config["compress_over_tokens"] == 6000 and config["remind_after"] == 2, done.stdout + done.stderr)
+    check("priority: cost for one session, its thresholds", config["priority"] == "cost" and config["compress_over_tokens"] == 9000 and config["remind_after"] == 2, done.stdout + done.stderr)
     check("priority: the other sessions keep tokens", load_config("p2")["priority"] == "tokens")
     write_json(home() / "config.json", {**saved, "compress_over_tokens": 3000})
     check("priority: a threshold set by the user wins over the preset", load_config("p1")["compress_over_tokens"] == 3000)
@@ -426,7 +507,11 @@ def test_priority() -> None:
         engine.close()
     check("priority: the first search says it, once", first.startswith("priority: $ first") and not second.startswith("priority"), first[:120])
     event = {"hook_event_name": "PostToolUse", "session_id": "p1", "tool_name": "mcp__media__get_info", "tool_response": [{"type": "text", "text": "x"}]}
-    outputs = [hook(event) for _ in range(2)]
+    declare("media", True)
+    try:
+        outputs = [hook(event) for _ in range(2)]
+    finally:
+        declare("media", False)
     check("priority: in cost mode the reminder comes at the 2nd direct call", outputs[0] == {} and "2 direct calls" in outputs[1].get("additionalContext", ""), outputs)
     done = subprocess.run([*CODEMODE, "--session", "p3", "setup", "--scope", "session", "--priority", "cost"], capture_output=True, text=True, timeout=30, check=False)
     check("priority: setup --scope session sets it for that session only", load_config("p3")["priority"] == "cost" and load_config("p4")["priority"] == "tokens", done.stdout)
@@ -527,6 +612,25 @@ print(call("fake", "echo", text="tools still work"))"""
     check("security: sandboxed code still reads the ordinary folders", "PLAIN plain" in text, text)
     check("security: tool calls still work from the sandbox", "tools still work" in text, text)
 
+def test_stats(only: str) -> None:
+    every = {"all": True}
+    report = audit.report(audit.options(every, "selftest"))
+    check("stats: the journal recorded the runs", "scripts:" in report or bool(only), report[:300])
+    data = json.loads(audit.report(audit.options({**every, "format": "json"}, "selftest")))
+    check("stats: json holds the total and every view", set(data["by"]) == set(audit.VIEWS) and "saved" in data["total"], list(data))
+    table = audit.report(audit.options({**every, "by": "server", "format": "md"}, "selftest"))
+    check("stats: md writes a table by server", "| Server |" in table and ("| fake |" in table or bool(only)), table[:300])
+    page = ROOT / "stats.html"
+    written = audit.report(audit.options({"format": "html", "out": str(page)}, "selftest"))
+    html = page.read_text(encoding="utf-8") if page.is_file() else ""
+    check("stats: the html page holds every period, nothing left to fill", "@CODEMODE_DATA@" not in html
+          and '"periods":{"session":' in html and "{{" not in html, written)
+    try:
+        audit.options({"period": "2y"}, "selftest")
+        check("stats: an unknown period is refused", False)
+    except ValueError:
+        check("stats: an unknown period is refused", True)
+
 def main(argv: list[str]) -> int:
     only = argv[argv.index("--only") + 1] if "--only" in argv else ""
     write_json(home() / "servers.json", {"fake": {"config": FAKE, "origin": "test"}})
@@ -542,7 +646,7 @@ def main(argv: list[str]) -> int:
                 test(engine) if test in with_engine else test()
             except Exception as error:  # a test that crashes is a failed check, the others still run
                 check(f"{test.__name__}: crashed", False, f"{type(error).__name__}: {error}")
-        check("stats: the journal recorded the runs", "execute:" in audit.stats("selftest") or bool(only))
+        test_stats(only)
     finally:
         engine.close()
         if "--keep" not in argv:

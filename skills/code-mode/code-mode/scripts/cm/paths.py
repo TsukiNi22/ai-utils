@@ -1,6 +1,7 @@
 """Paths, configuration and small helpers shared by every part of codemode (standard library only)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -8,17 +9,18 @@ import re
 import sys
 import tempfile
 import time
+from collections.abc import Generator
 from pathlib import Path
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 PROTOCOL = "2025-06-18"  # the MCP revision spoken first; a server or client asking an older one gets it
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
-CHARS_PER_TOKEN = 3.3  # measured on the JSON results of the bench (tiktoken o200k); an estimate, said as such
+CHARS_PER_TOKEN = 2.1  # measured on Opus 5.x tool results (usage of the API: JSON ~1.9, text ~2.3 chars a token); an estimate
 SCRIPT = Path(__file__).resolve().parent.parent / "codemode.py"
 PRIORITIES = ("tokens", "cost")
 PRESETS: dict = {  # the hook thresholds of each priority (a value set in config.json wins)
     "tokens": {},
-    "cost": {"remind_after": 2, "compress_over_tokens": 6000},  # switch to code sooner, cut later (a preview may cost a re-read)
+    "cost": {"remind_after": 2, "compress_over_tokens": 9000},  # switch to code sooner, cut later (a preview may cost a re-read)
 }
 RULES: dict = {  # what each priority asks of the model, one line (search, instructions, status)
     "tokens": "tokens first (subscription): keep the context small - one script for 3+ calls, print only what the answer needs; "
@@ -28,13 +30,14 @@ RULES: dict = {  # what each priority asks of the model, one line (search, instr
 }
 DEFAULTS: dict = {
     "priority": "tokens",  # tokens (subscription: the context) or cost (API: the $, fewer API calls); asked at setup
-    "inline_wait_s": 40,  # an execute still running after this goes on as a background job
+    "inline_wait_s": 40,  # an execute still running after this goes on as a background job (clients not listed in client_wait_s)
+    "client_wait_s": {"claude-code": 600, "cli": 100},  # the same wait for a client known to wait longer (MCP clientInfo name)
     "call_timeout_s": 300,  # one tool call
     "connect_timeout_s": 45,  # start + initialize of a server
     "job_timeout_s": 3600,  # a background job is killed after this
     "max_output_chars": 12000,  # a longer output goes to a file, its head is returned
-    "big_result_tokens": 1500,  # a tool known to return more is flagged in search
-    "compress_over_tokens": 2500,  # hook: a direct MCP result over this is replaced by a preview
+    "big_result_tokens": 2000,  # a tool known to return more is flagged in search
+    "compress_over_tokens": 6000,  # hook: a direct MCP result over this is replaced by a preview (measured: smaller ones are read back)
     "preview_chars": 2000,  # the size of that preview
     "remind_after": 3,  # hook: direct calls in a row on one server before the reminder
     "retry_attempts": 3,  # tries of one call on a usage limit / transient failure
@@ -106,6 +109,37 @@ def write_json(path: Path, data: object, mode: int = 0o600) -> None:
             pass  # the temporary file is already gone
         raise
 
+@contextlib.contextmanager
+def locked(path: Path, timeout: float = 5.0) -> Generator[bool, None, None]:
+    """An exclusive lock between processes on a file, held for the block; yields False when it could not be taken in time
+    (the caller goes on without it: a lock never blocks the work for long)."""
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    taken = False
+    deadline = time.time() + timeout
+    try:
+        while not taken:
+            try:
+                if sys.platform == "win32":
+                    import msvcrt  # only on Windows
+                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl  # only on POSIX
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                taken = True
+            except OSError:
+                if time.time() > deadline:
+                    break
+                time.sleep(0.02)
+        yield taken
+    finally:
+        if taken and sys.platform == "win32":
+            import msvcrt  # only on Windows
+            try:
+                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass  # closing releases it too
+        os.close(descriptor)  # closing releases the lock of flock
+
 def merge(base: dict, over: dict) -> dict:
     """The defaults with the values of the user over them (dicts merged key by key)."""
     out = dict(base)
@@ -155,6 +189,42 @@ def save_config(changes: dict) -> None:
     path = home() / "config.json"
     user = read_json(path, {})
     write_json(path, merge(user if isinstance(user, dict) else {}, changes))
+
+def claude_json() -> Path:
+    """The Claude Code file holding the user and local MCP servers."""
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json"
+
+def desktop_config() -> Path:
+    """The Claude Desktop file holding its local MCP servers."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "Claude" / "claude_desktop_config.json"
+
+def project_file(cwd: str) -> Path | None:
+    """The .mcp.json of the project: the first one found from the folder up."""
+    folder = Path(cwd).resolve()
+    for parent in [folder, *folder.parents]:
+        if (parent / ".mcp.json").is_file():
+            return parent / ".mcp.json"
+    return None
+
+def source_stamp(cwd: str) -> tuple:
+    """What changes when a server is declared, moved or removed (the files read by discover)."""
+    paths = [home() / "servers.json", claude_json(), desktop_config(), home() / "config.json"]
+    project = project_file(cwd)
+    if project is not None:
+        paths.append(project)
+    stamp = []
+    for path in paths:
+        try:
+            stamp.append((str(path), path.stat().st_mtime_ns))
+        except OSError:
+            stamp.append((str(path), 0))
+    return tuple(stamp)
 
 def est_tokens(chars: int) -> int:
     """About how many tokens a text of this many characters costs."""

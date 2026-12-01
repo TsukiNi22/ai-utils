@@ -1,0 +1,71 @@
+<!-- Source of ../stats.html (the page of `codemode.py stats --format html`), built with the html-style skill:
+     new_page.py body.html -o stats.html --css stats.css --js stats.js --set PROJECT=codemode TITLE="Code mode statistics"
+     VERSION= STORAGE_KEY=codemode-stats FOOTER="..." then set_logo.py --file ../logo.svg; audit.py puts the data in place
+     of the marker below. -->
+<main>
+<header>
+  <div class="page-eyebrow">codemode</div>
+  <h1>Code mode statistics</h1>
+  <p class="lead" id="lead">What code mode kept out of the context of the model, and what it cost.</p>
+</header>
+<div class="periods" role="group" aria-label="Period" id="periods">
+  <button type="button" data-period="session">This session</button>
+  <button type="button" data-period="1d">24 hours</button>
+  <button type="button" data-period="7d">7 days</button>
+  <button type="button" data-period="30d">30 days</button>
+  <button type="button" data-period="all">All time</button>
+</div>
+<div class="callout warn" id="empty" hidden><p>Nothing recorded in this period: choose a longer one.</p></div>
+<section id="total">
+  <h2>1. Total</h2>
+  <div class="kpis" id="kpis"></div>
+  <h3>The same work without code mode</h3>
+  <div class="hbars" id="compare"></div>
+</section>
+<section id="time">
+  <h2>2. Over time</h2>
+  <figure>
+    <div class="legend" aria-hidden="true"><span><i class="sw sw-accent"></i>Entered the context</span><span><i class="sw sw-ok"></i>Kept out by code mode</span></div>
+    <svg id="days-tokens" viewBox="0 0 760 220" role="img" aria-label="Tokens per day"></svg>
+    <figcaption>Figure 1: tokens per day - what entered the context and what code mode kept out of it.</figcaption>
+  </figure>
+  <figure>
+    <div class="legend" aria-hidden="true"><span><i class="sw sw-accent"></i>In scripts</span><span><i class="sw sw-ok"></i>Single calls</span><span><i class="sw sw-line"></i>Direct</span></div>
+    <svg id="days-calls" viewBox="0 0 760 180" role="img" aria-label="Tool calls per day"></svg>
+    <figcaption>Figure 2: MCP tool calls per day, by the way they were made.</figcaption>
+  </figure>
+  <details><summary>Numbers per day</summary><div id="table-day"></div></details>
+</section>
+<section id="categories">
+  <h2>3. By category</h2>
+  <div class="ctabs" data-tabs="by">
+    <button type="button" data-tab="kind">Kind of call</button>
+    <button type="button" data-tab="server">MCP servers</button>
+    <button type="button" data-tab="tool">Tools</button>
+    <button type="button" data-tab="profile">Profiles</button>
+    <button type="button" data-tab="failure">Failures</button>
+    <button type="button" data-tab="session">Sessions</button>
+  </div>
+  <div class="ctab-panel" data-tabs="by" data-tab="kind"><div class="hbars" id="bars-kind"></div><div id="table-kind"></div></div>
+  <div class="ctab-panel" data-tabs="by" data-tab="server"><div class="hbars" id="bars-server"></div><div id="table-server"></div></div>
+  <div class="ctab-panel" data-tabs="by" data-tab="tool"><div class="hbars" id="bars-tool"></div><div id="table-tool"></div></div>
+  <div class="ctab-panel" data-tabs="by" data-tab="profile"><div class="hbars" id="bars-profile"></div><div id="table-profile"></div></div>
+  <div class="ctab-panel" data-tabs="by" data-tab="failure"><div class="hbars" id="bars-failure"></div><div id="table-failure"></div></div>
+  <div class="ctab-panel" data-tabs="by" data-tab="session"><div class="hbars" id="bars-session"></div><div id="table-session"></div></div>
+</section>
+<section id="how">
+  <h2>4. How it is counted</h2>
+  <ul>
+    <li><strong>Saved</strong>: the results kept out of the context (what the tools of a script returned, less what the script printed; the
+      fields a <code>call</code> left out; what the compressor cut from a direct call), plus the arguments the model did not write,
+      less the code it wrote instead.</li>
+    <li><strong>Share</strong>: saved, out of all the MCP traffic of the period as it would have been without code mode.</li>
+    <li><strong>$</strong>: <span id="price"></span></li>
+    <li>Python-only runs, searches and job waits are shown, never counted as saved. A direct call to a server code mode cannot reach
+      (a claude.ai connector, a plugin server) is counted apart: there was no other way.</li>
+    <li>Tokens are estimated from the characters (<span id="ratio"></span> characters a token, measured on Opus 5.x tool results).
+      The journal stays on this computer.</li>
+  </ul>
+</section>
+</main>
+<script type="application/json" id="stats-data">@CODEMODE_DATA@</script>

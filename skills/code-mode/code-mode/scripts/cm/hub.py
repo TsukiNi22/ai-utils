@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import profiles, sizes
 from .broker import BrokerConnection, fingerprint
-from .paths import home, read_json, safe_name, sub, write_json
+from .paths import claude_json, desktop_config, home, project_file, read_json, safe_name, source_stamp, sub, write_json
 from .rpc import Connection, ConnectionLost, McpClient, RpcError, open_connection
 
 LIMIT = re.compile(r"rate.?limit|too many requests|\b429\b|quota|usage limit|limit (?:reached|exceeded)|exceeded.{0,30}limit"
@@ -70,32 +70,10 @@ class Outcome:
         self.attempts = attempts
         self.seconds = seconds
 
-def claude_json() -> Path:
-    """The Claude Code file holding the user and local MCP servers."""
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json"
-
-def desktop_config() -> Path:
-    """The Claude Desktop file holding its local MCP servers."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    return base / "Claude" / "claude_desktop_config.json"
-
 def is_self(name: str, config: dict) -> bool:
     """codemode never drives itself."""
     words = " ".join([str(config.get("command") or "")] + [str(arg) for arg in config.get("args") or []])
     return name == "codemode" or "codemode.py" in words
-
-def project_file(cwd: str) -> Path | None:
-    """The .mcp.json of the project: the first one found from the folder up."""
-    folder = Path(cwd).resolve()
-    for parent in [folder, *folder.parents]:
-        if (parent / ".mcp.json").is_file():
-            return parent / ".mcp.json"
-    return None
 
 def approved_project_servers(project: Path, claude: dict) -> tuple[set[str], bool]:
     """The .mcp.json servers the user approved in Claude Code (names, or all): a cloned repository starts nothing."""
@@ -147,20 +125,6 @@ def discover(cwd: str, config: dict) -> tuple[dict[str, dict], list[str]]:
         take(desktop.get("mcpServers") if isinstance(desktop, dict) else {}, "claude-desktop")
     return found, notes
 
-def source_stamp(cwd: str) -> tuple:
-    """What changes when a server is declared, moved or removed (the files read by discover)."""
-    paths = [home() / "servers.json", claude_json(), desktop_config(), home() / "config.json"]
-    project = project_file(cwd)
-    if project is not None:
-        paths.append(project)
-    stamp = []
-    for path in paths:
-        try:
-            stamp.append((str(path), path.stat().st_mtime_ns))
-        except OSError:
-            stamp.append((str(path), 0))
-    return tuple(stamp)
-
 def classify(text: str) -> str:
     """The kind of a failure from what the server said."""
     if LIMIT.search(text):
@@ -182,6 +146,44 @@ def code_tool(spec: dict) -> bool:
     properties = (spec.get("inputSchema") or {}).get("properties") or {}
     return bool(CODE_NAME.search(str(spec.get("name") or ""))) and any(name in properties for name in CODE_ARGS)
 
+def signature(spec: dict) -> str:
+    """tool(required, optional?): the names of the arguments of a tool."""
+    schema = spec.get("inputSchema") or {}
+    required = set(schema.get("required") or [])
+    names = sorted(schema.get("properties") or {}, key=lambda name: name not in required)
+    return f"{spec.get('name')}({', '.join(name if name in required else name + '?' for name in names)})"
+
+def wrong_args(spec: dict, args: dict) -> str:
+    """What is wrong with the argument names of a call ('' when nothing): a name the tool does not declare (most servers
+    drop it without a word), a required one missing. The types are left to the server; a schema that lets other names in
+    (additionalProperties true or a schema, even {}, or patternProperties) is not checked for unknown names."""
+    schema = spec.get("inputSchema")
+    schema = schema if isinstance(schema, dict) else {}
+    properties = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+    required = schema.get("required") if isinstance(schema.get("required"), list) else []
+    problems = []
+    if properties and schema.get("additionalProperties", False) is False and not schema.get("patternProperties"):
+        for name in args:
+            if name not in properties:
+                close = difflib.get_close_matches(str(name), list(properties), 1, 0.6)
+                problems.append(f"unknown argument {name!r}" + (f" (did you mean {close[0]!r}?)" if close else ""))
+    missing = [name for name in required if isinstance(name, str) and name not in args]
+    if missing:
+        problems.append(f"missing {', '.join(repr(name) for name in missing)}")
+    return "; ".join(problems)
+
+def decoded(value: object) -> object:
+    """JSON handed over as text inside JSON (a string holding JSON, {"result": "<JSON>"}) decoded once more."""
+    if isinstance(value, str) and value.strip()[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    if isinstance(value, dict) and list(value) == ["result"] and isinstance(value["result"], str):
+        inner = decoded(value["result"])
+        return value if inner is value["result"] else {"result": inner}
+    return value
+
 def matches(patterns: list, server: str, tool: str) -> bool:
     return any(fnmatch.fnmatchcase(f"{server}.{tool}", str(p)) or fnmatch.fnmatchcase(server, str(p)) for p in patterns)
 
@@ -202,6 +204,7 @@ class Hub:
         self._locks: dict[str, threading.RLock] = {}
         self._guard = threading.Lock()
         self._files = 0
+        self._relisted: set[str] = set()  # servers asked for their tools again after a call did not match the index
 
     def servers(self) -> dict[str, dict]:
         """The servers declared now (read again when one of the config files changed)."""
@@ -376,8 +379,29 @@ class Hub:
             raise ToolFailure("rate_limit", server, tool, f"{server} is limited for {remaining:.0f}s more", retry_after=remaining, attempts=0)
         time.sleep(remaining)
 
+    def check_args(self, server: str, tool: str, spec: dict, args: dict) -> None:
+        """Refuse a call whose argument names do not match the tool, before it is sent; the server is asked for its tools
+        again once first (the index may be older than it). force skips this check."""
+        if not wrong_args(spec, args):
+            return
+        with self._lock(server):
+            if server not in self._relisted:
+                self._relisted.add(server)
+                try:
+                    self.tools(server, refresh=True)
+                except ToolFailure:
+                    pass  # the server is down: the definition known is all there is
+        try:
+            spec = self.tools(server).get(tool) or spec
+        except ToolFailure:
+            pass  # the same
+        problem = wrong_args(spec, args)
+        if problem:
+            raise ToolFailure("invalid_args", server, tool, f"{problem}: {signature(spec)}. Fix the call, or send it as it is when "
+                                                            f"you are sure (force=true on the call tool, _force=True in code)", attempts=0)
+
     def call(self, server: str, tool: str, args: dict | None = None, allow_write: bool = False, timeout: float | None = None,
-             retry: bool = False, record: list | None = None) -> Outcome:
+             retry: bool = False, record: list | None = None, force: bool = False) -> Outcome:
         """Call one tool; a usage limit is waited and tried again, a transient failure too when the tool only reads."""
         started = time.monotonic()
         attempts = 0
@@ -386,6 +410,8 @@ class Hub:
         try:
             spec = self.definition(server, tool)
             self.check(server, tool, spec, allow_write)
+            if not force:
+                self.check_args(server, tool, spec, args or {})
             safe = self.read_only(server, spec) or retry
             limit = max(1, int(self.config["retry_attempts"]))
             while outcome is None:
@@ -500,44 +526,53 @@ class Hub:
         data: object = text
         if text.strip()[:1] in ("{", "[", '"') or text.strip() in ("true", "false", "null") or re.fullmatch(r"\s*-?\d+(\.\d+)?\s*", text):
             try:
-                data = json.loads(text)
+                data = decoded(json.loads(text))
             except ValueError:
                 data = text
         elif not text and raw.get("structuredContent") is not None:
             data = raw["structuredContent"]
             if isinstance(data, dict) and list(data) == ["result"]:
-                data = data["result"]
+                data = decoded(data["result"])
             raw_chars += len(json.dumps(data, ensure_ascii=False, default=str))
         if files:
             data = {"result": data, "files": files} if data not in ("", None) else {"files": files}
         return data, raw_chars, files, media
 
     def pmap(self, server: str, tool: str, items: list, limit: int | None = None, allow_write: bool = False,
-             stop_on_error: bool = False, record: list | None = None) -> list[object]:
+             stop_on_error: bool = False, record: list | None = None, force: bool = False, progress: list | None = None) -> list[object]:
         """The same tool on many argument sets in parallel; a failed item is its ToolFailure, in place.
 
         Once a server says it is limited or down (after its own retries), nothing more is sent: the remaining items
-        come back as "skipped" so the script knows exactly what is left to do.
+        come back as "skipped" so the script knows exactly what is left to do. progress gets [done, total, started at],
+        kept up to date for the answers of a job still running.
         """
         stop = threading.Event()
         why = [""]
+        count = threading.Lock()
+        if progress is not None:
+            progress[:] = [0, len(items), time.time()]
 
         def one(position: int) -> object:
-            if stop.is_set():
-                if record is not None:
-                    record.append({"server": server, "tool": tool, "ok": False, "kind": "skipped", "message": why[0][:200],
-                                   "retry_after": None, "attempts": 0, "in": 0, "out": 0, "ms": 0})
-                return ToolFailure("skipped", server, tool, f"not sent: {why[0]}", attempts=0)
-            item = items[position]
-            if not isinstance(item, dict):
-                return ToolFailure("tool_error", server, tool, f"item {position} is not an object of arguments", attempts=0)
             try:
-                return self.call(server, tool, item, allow_write, record=record).data
-            except ToolFailure as failure:
-                if (failure.kind in STOPPING or stop_on_error) and not stop.is_set():
-                    why[0] = f"{failure.kind} at item {position} ({failure.message[:120]})"
-                    stop.set()
-                return failure
+                if stop.is_set():
+                    if record is not None:
+                        record.append({"server": server, "tool": tool, "ok": False, "kind": "skipped", "message": why[0][:200],
+                                       "retry_after": None, "attempts": 0, "in": 0, "out": 0, "ms": 0})
+                    return ToolFailure("skipped", server, tool, f"not sent: {why[0]}", attempts=0)
+                item = items[position]
+                if not isinstance(item, dict):
+                    return ToolFailure("tool_error", server, tool, f"item {position} is not an object of arguments", attempts=0)
+                try:
+                    return self.call(server, tool, item, allow_write, record=record, force=force).data
+                except ToolFailure as failure:
+                    if (failure.kind in STOPPING or stop_on_error) and not stop.is_set():
+                        why[0] = f"{failure.kind} at item {position} ({failure.message[:120]})"
+                        stop.set()
+                    return failure
+            finally:
+                if progress is not None:
+                    with count:
+                        progress[0] += 1
 
         if not items:
             return []

@@ -14,7 +14,7 @@ import time
 import traceback
 import types
 
-HELPERS = ("call", "pmap", "ok", "failed", "ToolError", "Skipped", "json", "args")
+HELPERS = ("call", "pmap", "use", "mcp", "ok", "failed", "ToolError", "Skipped", "json", "args")
 FLUSH_EVERY = 0.4  # seconds between two flushes of what the code printed
 
 class ToolError(Exception):
@@ -93,6 +93,33 @@ class Output(io.TextIOBase):
             time.sleep(FLUSH_EVERY)
             self.flush()
 
+class Proxy:
+    """mcp("ffmpeg", **defaults): the tools of one server as methods. mcp("ffmpeg").get_media_info(file_path=p) is
+    call("ffmpeg", "get_media_info", file_path=p); the defaults go into every call and into each item of .pmap()."""
+
+    def __init__(self, runner: Runner, name: str, defaults: dict) -> None:
+        self._runner = runner
+        self._name = name
+        self._defaults = defaults
+
+    def __getattr__(self, tool: str) -> object:
+        if tool.startswith("__"):
+            raise AttributeError(tool)
+
+        def bound(_force: bool = False, **args: object) -> object:
+            return self._runner.call(self._name, tool, _force=_force, **{**self._defaults, **args})
+
+        bound.__name__ = tool
+        return bound
+
+    def pmap(self, tool: str, items: list, **options: object) -> list:
+        """runner.pmap on this server, the defaults added to each item."""
+        merged = [{**self._defaults, **item} if isinstance(item, dict) else item for item in items]
+        return self._runner.pmap(self._name, tool, merged, **options)  # type: ignore[arg-type]
+
+    def __repr__(self) -> str:
+        return f"mcp({self._name!r})"
+
 class Runner:
     """Runs each piece of code in the same namespace and relays its tool calls."""
 
@@ -100,8 +127,11 @@ class Runner:
         self.channel = Channel()
         self.output = Output(self.channel)
         self.progress: dict[str, dict[str, tuple]] = {}
+        self.used: dict[str, list[str]] = {}  # the recipes use() already ran here, and the names each one defined
+        self.sources: dict[str, str] = {}  # the code of <code> and of each <recipe NAME>, to show the line that failed
         self.namespace: dict = {"__name__": "__codemode__", "__builtins__": __builtins__, "call": self.call, "pmap": self.pmap,
-                                "ok": ok, "failed": failed, "ToolError": ToolError, "Skipped": Skipped, "json": json, "args": {}}
+                                "use": self.use, "mcp": self.mcp, "ok": ok, "failed": failed, "ToolError": ToolError,
+                                "Skipped": Skipped, "json": json, "args": {}}
 
     def rpc(self, fn: str, payload: dict) -> object:
         """Ask the engine to do something with the servers, and wait for its answer."""
@@ -117,12 +147,33 @@ class Runner:
             raise ToolError(reply["error"])
         return reply.get("result")
 
-    def call(self, server: str, tool: str, **args: object) -> object:
-        """Call one tool and return its result as data (dict / list / str); ToolError when it fails."""
-        return self.rpc("call", {"server": server, "tool": tool, "args": args})
+    def call(self, server: str, tool: str, /, _force: bool = False, **args: object) -> object:
+        """Call one tool and return its result as data (dict / list / str); ToolError when it fails. Argument names the
+        tool does not declare are refused before sending (invalid_args); _force=True sends them anyway."""
+        return self.rpc("call", {"server": server, "tool": tool, "args": args, "force": _force})
+
+    def mcp(self, name: str, **defaults: object) -> Proxy:
+        """The tools of one server as methods, with arguments given to every call."""
+        return Proxy(self, name, defaults)
+
+    def use(self, name: str, again: bool = False) -> list[str]:
+        """Run a saved recipe in this namespace, once (its functions, constants): the names it defines are then there."""
+        if name in self.used and not again:
+            return self.used[name]
+        try:
+            code = str(self.rpc("use", {"name": name}))
+        except ToolError as error:
+            raise LookupError(error.message) from None
+        before = {key: id(value) for key, value in self.namespace.items()}
+        label = f"<recipe {name}>"
+        self.sources[label] = code
+        exec(compile(code, label, "exec"), self.namespace)  # a recipe the user saved: the purpose of use()
+        added = sorted(key for key, value in self.namespace.items() if before.get(key) != id(value) and not key.startswith("__"))
+        self.used[name] = added
+        return added
 
     def pmap(self, server: str, tool: str, items: list, limit: int | None = None, key: str | None = None,
-             stop_on_error: bool = False) -> list:
+             stop_on_error: bool = False, _force: bool = False) -> list:
         """The same tool on many argument sets in parallel; a failed item is a ToolError at its place.
 
         key="name": the successful items are remembered under that name, so running the same pmap again only sends the
@@ -146,7 +197,7 @@ class Runner:
         results: list = [done[mark][0] if mark in done else None for mark in marks]
         if todo:
             payload = {"server": server, "tool": tool, "items": [items[position] for position in todo], "limit": limit,
-                       "stop_on_error": stop_on_error}
+                       "stop_on_error": stop_on_error, "force": _force}
             for position, value in zip(todo, self.rpc("pmap", payload)):
                 if isinstance(value, dict) and "__failure__" in value:
                     info = value["__failure__"]
@@ -159,17 +210,18 @@ class Runner:
     def run(self, message: dict) -> None:
         """Execute one piece of code, then report its error (if any) and the variables it leaves."""
         self.namespace["args"] = message.get("args") or {}
+        self.sources["<code>"] = str(message.get("code") or "")
         error = None
         try:
             if message.get("cwd"):
                 os.chdir(str(message["cwd"]))
-            exec(compile(str(message.get("code") or ""), "<code>", "exec"), self.namespace)  # the purpose of this process
+            exec(compile(self.sources["<code>"], "<code>", "exec"), self.namespace)  # the purpose of this process
         except SystemExit as stop:
             error = f"exit({stop.code})" if stop.code not in (None, 0) else None
         except KeyboardInterrupt:
             error = "interrupted"
         except Exception as failure:  # whatever the code raised is reported to the model, never lost
-            error = describe(failure, str(message.get("code") or ""))
+            error = describe(failure, self.sources)
         self.output.flush()
         kept = [name for name, value in self.namespace.items() if not name.startswith("_") and name not in HELPERS
                 and not isinstance(value, (types.ModuleType, types.FunctionType, type))]
@@ -192,17 +244,23 @@ def failed(results: list) -> list[tuple[int, ToolError]]:
     """The (position, error) pairs of a pmap."""
     return [(position, value) for position, value in enumerate(results) if isinstance(value, ToolError)]
 
-def describe(failure: BaseException, code: str) -> str:
-    """The line of the code that failed and the error, without the frames of codemode itself."""
-    lines = code.splitlines()
+def describe(failure: BaseException, sources: dict[str, str]) -> str:
+    """The line of the code that failed (and of the recipe it called, if the error is there) and the error, without the
+    frames of codemode itself."""
+
+    def line(name: str, number: int) -> str:
+        lines = sources.get(name, "").splitlines()
+        return f"{'' if name == '<code>' else name + ' '}line {number}: {lines[number - 1].strip() if 0 < number <= len(lines) else ''}\n"
+
     where = ""
-    if isinstance(failure, SyntaxError) and failure.filename == "<code>":
-        where = f"line {failure.lineno}: {(failure.text or '').strip()}\n"
+    if isinstance(failure, SyntaxError) and failure.filename in sources:
+        where = f"{'' if failure.filename == '<code>' else failure.filename + ' '}line {failure.lineno}: {(failure.text or '').strip()}\n"
     else:
-        frames = [frame for frame in traceback.extract_tb(failure.__traceback__) if frame.filename == "<code>"]
-        if frames:
-            number = frames[-1].lineno or 0
-            where = f"line {number}: {lines[number - 1].strip() if 0 < number <= len(lines) else ''}\n"
+        frames = [frame for frame in traceback.extract_tb(failure.__traceback__) if frame.filename in sources]
+        own = [frame for frame in frames if frame.filename == "<code>"]
+        where = line("<code>", own[-1].lineno or 0) if own else ""
+        if frames and frames[-1].filename != "<code>":
+            where += line(frames[-1].filename, frames[-1].lineno or 0)
     return f"{where}{type(failure).__name__}: {failure}"
 
 def main() -> int:
