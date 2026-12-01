@@ -29,10 +29,15 @@ Choose:
 - 1-2 calls with a small result you need as it is: `call` (or the server's own tool when it is loaded here).
 - 3 calls or more, a loop over items, a chain where a result feeds the next call, or a result to filter / count / aggregate (search shows `~Nk tok` on tools measured to return a lot): `execute` with one Python script.
 - An image you must look at: `call` (execute only gives file paths).
-Flow: `search` with server=NAME and no query (every tool name of that server, cheap), or with precise words (never the server name alone); detail=true for the arguments of the 2-5 tools you will use; then `execute`. In the code: call(server, tool, **args) returns parsed data; pmap(server, tool, [args, ...], key="a name") runs in parallel and puts a ToolError in place of each failed item; variables persist between executes, so look at the shape of one result first, then process everything. Print only what the answer needs: counts, a short table, ids, errors.
+Flow: `search` with server=NAME and no query (every tool name of that server, cheap), or with precise words (never the server name alone); detail=true for the arguments of the 2-5 tools you will use; then `execute`. In the code: call(server, tool, **args) returns parsed data; pmap(server, tool, [args, ...], key="a name") runs in parallel and puts a ToolError in place of each failed item; use("recipe") runs a saved recipe of helpers once; variables persist between executes, so look at the shape of one result first, then process everything. Print only what the answer needs: counts, a short table, ids, errors.{toolsearch}
 Failures: a usage limit is waited and tried again by itself; when it lasts, the batch stops, what already succeeded is kept and the footer lists what failed or was not sent. Never redo what succeeded: run the same pmap with the same key, it only sends the missing items.
 Writes: a tool without [ro] needs allow_write=true; set it only when the user's request asks for a change.
-An execute that outlasts its wait goes on as a job: `job` returns what it printed since."""
+A run longer than its wait goes on as a job: `job` with its id waits for its end (wait=0: a quick look)."""
+
+TOOLSEARCH = (" If the codemode tools are deferred, load the ones you need in one ToolSearch "
+              "(select:mcp__codemode__search,mcp__codemode__execute,mcp__codemode__job).")  # Claude Code only: Sonnet / Haiku
+# called them unloaded without it (arguments guessed, a call wasted), Opus loads them in one ToolSearch anyway (live bench)
+CLIENT = "CODEMODE_CLIENT"  # set across a reload in place: the client said its name at initialize, it never says it again
 
 APP_WIDE = ("One engine for the whole app (no session id: Claude Desktop): every conversation runs in it and sees the same variables, "
             "so keep your state under a name of your own task (a dict named after it), never in a bare global another conversation may "
@@ -55,36 +60,40 @@ TOOLS = [
          "server": {"type": "string"}, "tool": {"type": "string"},
          "args": {"type": "object", "description": "The arguments of the tool"},
          "pick": {"type": "string", "description": "Fields to keep, comma separated paths"},
-         "allow_write": {"type": "boolean", "description": "Needed by a tool without [ro]"}}},
+         "allow_write": {"type": "boolean", "description": "Needed by a tool without [ro]"},
+         "force": {"type": "boolean", "description": "Send even with argument names the tool does not declare"}}},
      "annotations": {"title": "Call one tool"}},
     {"name": "execute",
      "description": "Run Python against the local MCP servers; only what it prints comes back. Helpers: call(server, tool, **args), "
-                    "pmap(server, tool, items, key=\"a name\": resumable), ToolError, ok(results), failed(results), args. Variables persist between "
-                    "calls (fresh=true: a clean separate run). recipe= runs a saved script, save_as= keeps this one once it succeeded.",
+                    "pmap(server, tool, items, key=\"a name\": resumable), use(\"recipe\"), ToolError, ok(results), failed(results), args. "
+                    "Variables persist between calls (fresh=true: a clean separate run). recipe= runs a saved script, save_as= keeps this one "
+                    "once it succeeded.",
      "inputSchema": {"type": "object", "properties": {
          "code": {"type": "string", "description": "Python source"},
          "recipe": {"type": "string", "description": "Name of a saved recipe to run instead of code"},
          "args": {"type": "object", "description": "Values the code reads as args[...]"},
          "allow_write": {"type": "boolean", "description": "Let the code call tools without [ro]"},
          "fresh": {"type": "boolean", "description": "Separate process with an empty namespace"},
-         "wait": {"type": "integer", "description": "Seconds to wait before it goes on as a job (default 40)"},
+         "wait": {"type": "integer", "description": "Seconds before it goes on as a job (default: 600 in Claude Code, 40 elsewhere)"},
          "save_as": {"type": "string", "description": "Keep the code as a recipe under this name"},
          "description": {"type": "string", "description": "What the recipe does (with save_as)"}}},
      "annotations": {"title": "Run code on the servers"}},
     {"name": "job",
-     "description": "Follow a script still running in the background: what it printed since the last look, wait for its end, kill it, "
-                    "or list the jobs.",
+     "description": "A script gone on in the background: wait for its end and get what it printed (the default), look at it now "
+                    "(wait=0), kill it, or list the jobs.",
      "inputSchema": {"type": "object", "properties": {
          "id": {"type": "string", "description": "The job id; empty lists the jobs"},
-         "action": {"type": "string", "enum": ["status", "wait", "kill", "list"]},
-         "wait": {"type": "integer", "description": "Seconds to wait for its end"}}},
+         "action": {"type": "string", "enum": ["wait", "status", "kill", "list"]},
+         "wait": {"type": "integer", "description": "Seconds to wait for its end (0: a quick look)"}}},
      "annotations": {"title": "Follow a job"}},
 ]
 EMPTY = {"resources/list": {"resources": []}, "resources/templates/list": {"resourceTemplates": []}, "prompts/list": {"prompts": []}}
 
 def instructions(engine: Engine) -> str:
-    """The rules of use with the priority of the session; an app-wide engine also says how to keep conversations apart."""
+    """The rules of use with the priority of the session; Claude Code (where MCP tools may be deferred) is told to load them
+    in one ToolSearch, an app-wide engine how to keep conversations apart."""
     text = INSTRUCTIONS.replace("{priority}", "Priority: " + RULES[priority_of(engine.session)[0]])
+    text = text.replace("{toolsearch}", TOOLSEARCH if engine.client == "claude-code" else "")
     return text + ("\n" + APP_WIDE if engine.app_wide else "")
 
 class Server:
@@ -100,6 +109,7 @@ class Server:
         self._running = 0
         self._count = threading.Lock()
         self.resumed, self._buffer = resumed()
+        self.engine.client = os.environ.pop(CLIENT, "") or self.engine.client
         sys.stdout = sys.stderr  # nothing but the protocol may reach the real stdout
 
     def send(self, message: dict) -> None:
@@ -174,6 +184,7 @@ class Server:
         if close is not None:
             close()
         os.environ[RESUME] = str(path)
+        os.environ[CLIENT] = self.engine.client
         sys.stderr.flush()
         try:
             os.execv(sys.executable, [sys.executable, *sys.argv])
@@ -187,6 +198,8 @@ class Server:
             return  # an answer to nothing we asked, or a notification: nothing to reply
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
         if method == "initialize":
+            info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+            self.engine.client = str(info.get("name") or "")  # how long a tool may take before its answer depends on it
             asked = str(params.get("protocolVersion") or "")
             result: object = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOL, "capabilities": {"tools": {"listChanged": True}},
                               "serverInfo": {"name": "codemode", "title": "Code mode", "version": VERSION},

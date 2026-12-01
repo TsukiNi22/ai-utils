@@ -2,11 +2,13 @@
 """Code mode for the local MCP servers: drive them with code, so only what the code prints enters the context.
 
     codemode.py search [QUERY] [--server S] [--detail] [--refresh]    tools (and recipes): words or a regex; empty = the servers
-    codemode.py call SERVER.TOOL [name=value ...] [--json ARGS] [--pick PATHS] [--write]
+    codemode.py call SERVER.TOOL [name=value ...] [--json ARGS] [--pick PATHS] [--write] [--force]
     codemode.py run [FILE | -] [--write] [--fresh] [--wait N] [--args JSON] [--recipe NAME] [--save NAME --desc TEXT] [--standalone]
-    codemode.py job [ID] [--wait N] [--kill]           what a background run printed since, wait for it, kill it; no id = the list
+    codemode.py job [ID] [--wait N] [--kill]           wait for the end of a background run (--wait 0: a quick look), kill it;
+                                                       no id = the list
     codemode.py recipe [list | show NAME | rm NAME | prune]
-    codemode.py stats [--all]                          what code mode kept out of the context (this session / everything)
+    codemode.py stats [--all | --period session|1d|7d|30d|all] [--by kind|server|tool|profile|failure|day|session]
+                      [--format text|md|json|html] [--out FILE] [--top N]   what code mode saved and cost (default: this session)
     codemode.py status | doctor | off                  what is installed and running / check every server / stop this session's engine
     codemode.py priority [tokens | cost] [--global]    what to save first: tokens (subscription) or $ (API); this session or all
     codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress|none] [--sandbox on|off]
@@ -18,8 +20,10 @@
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
 `setup --move` took behind codemode. In a script: call(server, tool, **args), pmap(server, tool, items, key=None),
-ToolError, ok(results), failed(results), args; variables persist between runs of one session (--fresh: a clean separate
-process, --standalone: no shared engine at all, for cron and CI). A tool that changes things needs --write.
+use(recipe), mcp(server).tool(**args), ToolError, ok(results), failed(results), args; variables persist between runs of one
+session (--fresh: a clean separate process, --standalone: no shared engine at all, for cron and CI). A tool that changes
+things needs --write; arguments a tool does not declare are refused before sending (--force sends them anyway). run and job
+wait up to ~100 s (under the time the Bash tool gives a command: BASH_DEFAULT_TIMEOUT_MS), then the run goes on as a job.
 The session is --session, else $CODEMODE_SESSION, else $CLAUDE_CODE_SESSION_ID; data in $CODEMODE_HOME (default: the user
 data folder of the system). Standard library only, Python 3.9+, Linux / macOS / Windows.
 """
@@ -61,6 +65,7 @@ def parser() -> argparse.ArgumentParser:
     call.add_argument("--json", dest="json_args", default="", help="the arguments as one JSON object")
     call.add_argument("--pick", default="")
     call.add_argument("--write", action="store_true")
+    call.add_argument("--force", action="store_true", help="send arguments the tool does not declare")
     run = sub.add_parser("run", help="run a script against the servers")
     run.add_argument("file", nargs="?", help="a file, or - for stdin (default)")
     run.add_argument("--write", action="store_true")
@@ -73,13 +78,18 @@ def parser() -> argparse.ArgumentParser:
     run.add_argument("--desc", default="")
     job = sub.add_parser("job", help="follow a background run")
     job.add_argument("id", nargs="?", default="")
-    job.add_argument("--wait", type=int)
+    job.add_argument("--wait", type=int, help="seconds to wait for its end (0: a quick look; default: ~100)")
     job.add_argument("--kill", action="store_true")
     recipe = sub.add_parser("recipe", help="the saved recipes")
     recipe.add_argument("action", nargs="?", default="list", choices=["list", "show", "rm", "prune"])
     recipe.add_argument("name", nargs="?", default="")
-    stats = sub.add_parser("stats", help="what code mode saved")
-    stats.add_argument("--all", action="store_true")
+    stats = sub.add_parser("stats", help="what code mode saved and cost")
+    stats.add_argument("--all", action="store_true", help="every session (same as --period all)")
+    stats.add_argument("--period", default="", choices=["", "session", "1d", "7d", "30d", "all"])
+    stats.add_argument("--by", default="", choices=["", "kind", "server", "tool", "profile", "failure", "day", "session"])
+    stats.add_argument("--format", default="text", choices=["text", "md", "json", "html"])
+    stats.add_argument("--out", default="", help="write to this file (html: default <data>/stats/stats.html)")
+    stats.add_argument("--top", type=int, default=8, help="rows per table")
     for name, text in (("status", "what is installed and running"), ("doctor", "check every server"), ("off", "stop the engine of this session")):
         sub.add_parser(name, help=text)
     setup = sub.add_parser("setup", help="install for a project or the whole computer")
@@ -122,7 +132,19 @@ def install(args: argparse.Namespace, cwd: str, key: str) -> str:
     return setup.setup(args.scope, cwd, move, hooks, sandbox_on, args.desktop, names(args.desktop_move), args.shared, args.dry_run,
                        args.priority, key)
 
-def request_of(args: argparse.Namespace) -> tuple[str, dict]:
+def cli_wait(key: str) -> float:
+    """How long run and job wait for the end of a run before answering that it goes on: under the time the Bash tool of
+    Claude Code gives a command (BASH_DEFAULT_TIMEOUT_MS, 2 min by default), so the answer always comes back."""
+    from cm import paths
+    config = paths.load_config(key)
+    waits = config.get("client_wait_s")
+    seconds = float(waits.get("cli", config["inline_wait_s"])) if isinstance(waits, dict) else float(config["inline_wait_s"])
+    limit = os.environ.get("BASH_DEFAULT_TIMEOUT_MS", "")
+    if limit.isdigit():
+        seconds = int(limit) / 1000.0 - 15.0
+    return max(1.0, min(seconds, 3600.0))
+
+def request_of(args: argparse.Namespace, key: str) -> tuple[str, dict]:
     """The engine request a command line means."""
     if args.command == "search":
         return "search", {"query": args.query, "server": args.server, "detail": args.detail, "refresh": args.refresh}
@@ -132,16 +154,15 @@ def request_of(args: argparse.Namespace) -> tuple[str, dict]:
         for pair in args.values:
             name, _, value = pair.partition("=")
             values[name] = parse_value(value)
-        return "call", {"server": server, "tool": tool, "args": values, "pick": args.pick, "allow_write": args.write}
+        return "call", {"server": server, "tool": tool, "args": values, "pick": args.pick, "allow_write": args.write, "force": args.force}
     if args.command == "run":
         code = "" if args.recipe else read_code(args.file)
         return "execute", {"code": code, "recipe": args.recipe, "args": json.loads(args.args) if args.args else {}, "allow_write": args.write,
-                           "fresh": args.fresh, "wait": args.wait, "save_as": args.save, "description": args.desc}
+                           "fresh": args.fresh, "wait": args.wait if args.wait is not None else cli_wait(key), "save_as": args.save,
+                           "description": args.desc}
     if args.command == "job":
-        return "job", {"id": args.id, "action": "kill" if args.kill else "wait" if args.wait else "status", "wait": args.wait}
-    if args.command == "recipe":
-        return "recipe", {"action": args.action, "name": args.name}
-    return "stats", {"all": args.all}
+        return "job", {"id": args.id, "action": "kill" if args.kill else "wait", "wait": args.wait if args.wait is not None else cli_wait(key)}
+    return "recipe", {"action": args.action, "name": args.name}
 
 def main(argv: list[str]) -> int:
     if argv[1:2] == ["hook"]:
@@ -189,6 +210,11 @@ def main(argv: list[str]) -> int:
             text, code = update.update(args.scope, cwd, key)
             sys.stdout.write(text + "\n")
             return code
+        if args.command == "stats":
+            from cm import audit  # only reads the journal: no engine needed
+            asked = {"all": args.all, "period": args.period, "by": args.by, "format": args.format, "out": args.out, "top": args.top}
+            sys.stdout.write(audit.report(audit.options(asked, key)) + "\n")
+            return 0
         if args.command == "doctor":
             from cm import setup
             sys.stdout.write(setup.doctor(cwd) + "\n")
@@ -205,7 +231,7 @@ def main(argv: list[str]) -> int:
                 return 0
             sys.stdout.write(daemon.request(key, "stop", {}, cwd, autostart=False)["text"] + "\n")
             return 0
-        op, payload = request_of(args)
+        op, payload = request_of(args, key)
         if args.command == "run" and args.standalone:
             engine = Engine(cwd, f"standalone-{os.getpid()}")
             try:

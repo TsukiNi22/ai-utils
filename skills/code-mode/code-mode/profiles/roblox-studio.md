@@ -10,7 +10,7 @@ run: the ids and the helpers you will repeat (a `lu(code)` calling `execute_luau
 `if game.PlaceId ~= <id> then return "WRONG PLACE" end`, the result decoded; a paged read): they persist, so a later
 run is a line or two, never a prelude sent again (across sessions: a helpers file of the project, loaded with
 `exec(open(path).read())`). Several Studio open: the place the user named, by name, never the first of the list.
-Results: JSON comes back decoded (a dict or list: never `json.loads` it; a str may still hold JSON); the server cuts a
+Results: JSON comes back decoded, even JSON sent as text (a dict or list: never `json.loads` it); the server cuts a
 result at 100,000 chars, so big reads (sources, trees) go in pages of ~80 KB, each with its total and index. One
 `execute_luau` alone: `call` when its result is small, `execute` when it is big (over ~500 chars) and you print a
 digest. It is not [ro]: allow_write even to read, a read staying read-only by construction (no property set, Destroy,

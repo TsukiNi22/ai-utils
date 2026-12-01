@@ -23,6 +23,25 @@ OUTPUT_LIMIT = 4000000  # characters of output kept for one job
 PASS_MEDIA = 1500000  # base64 characters of images handed over as they are by `call`
 MAX_LINES = 20
 MAX_ARGS = 6  # arguments shown on a search line (detail=true gives all of them)
+CONTEXT_WORDS = {"id", "idx", "index", "handle", "session", "project", "studio", "workspace", "document", "doc", "instance"}
+
+def flag(value: object) -> bool:
+    """A yes / no argument: a model calling a deferred tool it did not load guesses the schema and sends "true" / "false"
+    (the string "false" must not allow a write)."""
+    return value.strip().lower() in ("true", "1", "yes", "on") if isinstance(value, str) else bool(value)
+
+def argument_names(spec: dict) -> set[str]:
+    schema = spec.get("inputSchema")
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    return set(properties) if isinstance(properties, dict) else set()
+
+def shared_context(specs: list[dict]) -> list[str]:
+    """The arguments that every one of these tools takes and that name an open thing (image_index, studio_id, projectPath):
+    a script chaining them most likely passes the same value each time. A path or name of an item (input_path) is not one."""
+    if len(specs) < 2:
+        return []
+    common = set.intersection(*(argument_names(spec) for spec in specs))
+    return sorted(name for name in common if CONTEXT_WORDS & {word.lower() for word in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", name)})
 
 class EngineError(Exception):
     """Something codemode itself could not do (bad argument, no runner, unknown job)."""
@@ -47,6 +66,11 @@ class Job:
         self.description = ""
         self.done = threading.Event()
         self.worker: Worker | None = None
+        self.progress: list = []  # [done, total, started at] of the pmap running now
+        self.returned = 0  # characters of the answers already given while it ran
+        self.final: tuple[str, bool] | None = None  # its last answer, made once it ended
+        self.answers = threading.Lock()  # an answer while it runs, or its last answer: never both at once
+        self.pieces = 0
         self._chunks: list[str] = []
         self._size = 0
         self._cursor = 0
@@ -137,18 +161,23 @@ class Worker:
     def _serve(self, job: Job, message: dict) -> dict:
         """One tool request of the running code, done by the hub."""
         hub = self.engine.hub
+        force = bool(message.get("force"))
         try:
             if message.get("fn") == "call":
                 outcome = hub.call(str(message.get("server")), str(message.get("tool")), message.get("args") or {}, job.allow_write,
-                                   record=job.calls)
+                                   record=job.calls, force=force)
                 return {"op": "reply", "result": outcome.data}
             if message.get("fn") == "pmap":
                 results = hub.pmap(str(message.get("server")), str(message.get("tool")), message.get("items") or [],
-                                   message.get("limit"), job.allow_write, bool(message.get("stop_on_error")), job.calls)
+                                   message.get("limit"), job.allow_write, bool(message.get("stop_on_error")), job.calls, force, job.progress)
                 return {"op": "reply", "result": [{"__failure__": r.as_dict()} if isinstance(r, ToolFailure) else r for r in results]}
+            if message.get("fn") == "use":
+                return {"op": "reply", "result": recipes.load(str(message.get("name") or ""))}
             return {"op": "reply", "error": {"kind": "tool_error", "message": f"unknown request {message.get('fn')}"}}
         except ToolFailure as failure:
             return {"op": "reply", "error": failure.as_dict()}
+        except (KeyError, OSError) as error:
+            return {"op": "reply", "error": {"kind": "unknown_recipe", "message": str(error.args[0] if error.args else error)}}
 
     def kill(self) -> None:
         try:
@@ -226,6 +255,7 @@ class Engine:
         self.session = session
         self.app_wide = session.startswith("mcp-")  # an MCP entry without a session id (Claude Desktop): every conversation of the app
         self.config = config if config is not None else load_config(session)
+        self.client = ""  # the MCP client (its clientInfo name), told at initialize: how long it waits for a tool
         self._told_priority = ""  # the priority last said in a search answer
         self.hub = Hub(cwd, self.config, session)
         self.jobs: dict[str, Job] = {}
@@ -236,6 +266,7 @@ class Engine:
         self._count = 0
         self._calls = 0
         self._noted: set[str] = set()  # servers whose profile notes were already shown in this session
+        self._hinted: set[str] = set()  # server.argument whose mcp() tip was already given in this session
         self._loaded: list[dict] | None = None
 
     def handle(self, op: str, args: dict) -> dict:
@@ -244,19 +275,23 @@ class Engine:
         parts: list[dict] = []
         try:
             if op == "search":
-                text, failed = self.search(str(args.get("query") or ""), str(args.get("server") or ""), bool(args.get("detail")),
-                                           bool(args.get("refresh"))), False
+                text, failed = self.search(str(args.get("query") or ""), str(args.get("server") or ""), flag(args.get("detail")),
+                                           flag(args.get("refresh"))), False
+                audit.log({"op": "search", "session": self.session, "server": str(args.get("server") or ""), "detail": flag(args.get("detail")),
+                           "chars": len(text)}, self.config)
             elif op == "call":
                 text, parts, failed = self.call(str(args.get("server") or ""), str(args.get("tool") or ""), args.get("args") or {},
-                                                str(args.get("pick") or ""), bool(args.get("allow_write")))
+                                                str(args.get("pick") or ""), flag(args.get("allow_write")), flag(args.get("force")))
             elif op == "execute":
                 text, failed = self.execute(args)
             elif op == "job":
-                text, failed = self.job(str(args.get("id") or ""), str(args.get("action") or "status"), args.get("wait"))
+                wait = args.get("wait")
+                text, failed = self.job(str(args.get("id") or ""), str(args.get("action") or "wait"),
+                                        wait if isinstance(wait, (int, float, str)) else None)
             elif op == "recipe":
                 text, failed = self.recipe(str(args.get("action") or "list"), str(args.get("name") or "")), False
             elif op == "stats":
-                text, failed = audit.stats(None if args.get("all") else self.session), False
+                text, failed = audit.report(audit.options(args, self.session)), False
             elif op == "status":
                 text, failed = self.status(), False
             else:
@@ -335,7 +370,7 @@ class Engine:
                     lines += [f"  {described[:700]}"] if len(described) > len(summary(spec)) + 5 else []
                     lines += schema_lines(spec)
             lines += [f"... {len(found) - limit} more: narrow the query" + ("" if detail else " or name a server")] if len(found) > limit else []
-            lines += extra
+            lines += extra + (self._context_tip(found[:limit]) if detail else [])
             quiet = bool(found) and not server
             lines = lines or [f"no tool matches {query!r}" + (f" on {server}" if server else "") + " (an empty query lists the servers)"]
         lines += [f"! {name}: unavailable ({message[:160]})" for name, message in sorted(errors.items())
@@ -354,6 +389,24 @@ class Engine:
             return []
         self._noted.add(server)
         return [f"notes({server}): {text}"]
+
+    def _context_tip(self, found: list[tuple]) -> list[str]:
+        """One line when the tools shown of a server all take an argument naming an open thing: mcp() sets it once for a
+        script. Once per session and argument (an app-wide engine: each time, its first showing may have gone elsewhere);
+        nothing anywhere else, so it costs no token to the sessions that never need it."""
+        by_server: dict[str, list[dict]] = {}
+        for _, _, name, spec in found:
+            if name and spec is not None:
+                by_server.setdefault(name, []).append(spec)
+        tips = []
+        for name, specs in by_server.items():
+            shared = [arg for arg in shared_context(specs) if self.app_wide or f"{name}.{arg}" not in self._hinted]
+            if not shared:
+                continue
+            self._hinted.update(f"{name}.{arg}" for arg in shared)
+            tips.append(f"tip: these tools all take {', '.join(shared)}; a script using several sets it once: "
+                        f"m = mcp(\"{name}\", {', '.join(arg + '=...' for arg in shared)}); m.{specs[0]['name']}(...)")
+        return tips
 
     def _profiles(self) -> list[dict]:
         if self._loaded is None:
@@ -380,14 +433,15 @@ class Engine:
             found = [entry for entry in entries if all(word in text(entry).lower() for word in words)]
         return sorted(found, key=lambda entry: not any(word in text(entry).split("(")[0].lower() for word in words))
 
-    def call(self, server: str, tool: str, args: dict, pick: str = "", allow_write: bool = False) -> tuple[str, list[dict], bool]:
+    def call(self, server: str, tool: str, args: dict, pick: str = "", allow_write: bool = False,
+             force: bool = False) -> tuple[str, list[dict], bool]:
         """One tool call through the proxy: its result compact, optionally reduced to some fields."""
         if "." in server and not tool:
             server, tool = server.split(".", 1)
         record: list[dict] = []
         self._calls += 1
         try:
-            outcome = self.hub.call(server, tool, args, allow_write, record=record)
+            outcome = self.hub.call(server, tool, args, allow_write, record=record, force=force)
         except ToolFailure as failure:
             wait = f" (retry after {failure.retry_after:.0f}s)" if failure.retry_after else ""
             tries = f" after {failure.attempts} tries" if failure.attempts > 1 else ""
@@ -405,7 +459,8 @@ class Engine:
 
     def _audit_call(self, server: str, tool: str, record: list[dict], out: int, success: bool) -> None:
         raw = sum(int(entry.get("out") or 0) for entry in record)
-        audit.log({"op": "call", "session": self.session, "server": server, "tool": tool, "ok": success, "out": out, "raw": raw},
+        kind = {} if success or not record else {"kind": str(record[-1].get("kind") or "tool_error")}
+        audit.log({"op": "call", "session": self.session, "server": server, "tool": tool, "ok": success, "out": out, "raw": raw, **kind},
                   self.config)
 
     def _session_worker(self) -> Worker:
@@ -413,8 +468,20 @@ class Engine:
             self._worker = Worker(self)
         return self._worker
 
+    def default_wait(self) -> float:
+        """How long an answer waits for a run before saying it goes on as a job: as long as the client waits for a tool
+        (Claude Code waits for hours: 10 min here, under its MCP_TOOL_TIMEOUT when set), 40 s for the others."""
+        waits = self.config.get("client_wait_s")
+        seconds = float(self.config["inline_wait_s"])
+        if isinstance(waits, dict) and self.client in waits:
+            seconds = float(waits[self.client])
+        limit = os.environ.get("MCP_TOOL_TIMEOUT", "") if self.client == "claude-code" else ""
+        if limit.isdigit():
+            seconds = min(seconds, int(limit) / 1000.0 - 10.0)
+        return max(1.0, min(seconds, 3600.0))
+
     def execute(self, args: dict) -> tuple[str, bool]:
-        """Run code (or a recipe); answer at its end, or after the inline wait with the job that goes on."""
+        """Run code (or a recipe); answer at its end, or after the wait with the job that goes on."""
         code = str(args.get("code") or "")
         recipe = str(args.get("recipe") or "")
         if recipe:
@@ -423,17 +490,17 @@ class Engine:
             raise EngineError("execute needs `code` (Python) or `recipe` (a saved name)")
         if args.get("save_as") and not recipes.NAME.match(str(args["save_as"])):
             raise EngineError(f"save_as {args['save_as']!r}: lowercase letters, digits, - and _, 40 characters at most")
-        wait = float(args["wait"]) if args.get("wait") not in (None, "") else float(self.config["inline_wait_s"])
+        wait = float(args["wait"]) if args.get("wait") not in (None, "") else self.default_wait()
         wait = max(1.0, min(wait, 3600.0))
         with self._guard:
             self._count += 1
-            job = Job(f"j{self._count}", code, bool(args.get("allow_write")), bool(args.get("fresh")), recipe)
+            job = Job(f"j{self._count}", code, flag(args.get("allow_write")), flag(args.get("fresh")), recipe)
         job.save_as = str(args.get("save_as") or "")
         job.description = str(args.get("description") or "")
         if job.fresh:
             worker = Worker(self)
         else:
-            if not self._busy.acquire(timeout=wait):
+            if not self._busy.acquire(timeout=min(wait, float(self.config["inline_wait_s"]))):
                 running = next((other.id for other in self.jobs.values() if other.state == "running"), "?")
                 raise EngineError(f"the code runner is busy with job {running}: wait for it (job), kill it, or pass fresh=true for a separate run")
             try:
@@ -444,13 +511,31 @@ class Engine:
         job.worker = worker
         self.jobs[job.id] = job
         threading.Thread(target=self._run, args=(job, worker, args.get("args") or {}), name=f"job-{job.id}", daemon=True).start()
-        finished = job.done.wait(wait)
-        if finished:
-            return self._final(job)
-        text = job.take()
-        text += "" if not text or text.endswith("\n") else "\n"
-        return (f"{text}[job {job.id} still running after {wait:.0f}s ({len(job.calls)} tool calls so far): `job` with this id returns "
-                f"what it printed since, action=kill stops it]"), False
+        if job.done.wait(wait):
+            return job.final or self._final(job)
+        return self._running(job)
+
+    def _where(self, job: Job) -> str:
+        """How far a running job is: its time, its tool calls, the pmap under way and the time it still needs."""
+        parts = [f"{time.time() - job.started:.0f}s", f"{len(job.calls)} tool calls"]
+        if len(job.progress) == 3 and job.progress[1] and job.progress[0] < job.progress[1]:
+            done, total, started = job.progress
+            left = f", ~{(time.time() - started) / done * (total - done):.0f}s left" if done else ""
+            parts.append(f"pmap {done}/{total}{left}")
+        return ", ".join(parts)
+
+    def _running(self, job: Job) -> tuple[str, bool]:
+        """The answer about a job still running: what it printed since the last answer, how far it is, how to follow it."""
+        with job.answers:
+            if job.final is not None:
+                return job.final  # it ended in the meantime
+            job.pieces += 1
+            text = self._fit(job.take(), None, f"job-{os.getpid()}-{job.id}-{job.pieces}")
+            text += "" if not text or text.endswith("\n") else "\n"
+            answer = (f"{text}[job {job.id} still running: {self._where(job)}. `job` with this id waits for its end "
+                      f"(wait=0: a quick look), action=kill stops it]")
+            job.returned += len(answer)
+            return answer, False
 
     def _run(self, job: Job, worker: Worker, args: dict) -> None:
         """Thread of a job: run it, time it out, record it."""
@@ -477,8 +562,13 @@ class Engine:
                     job.note = (job.note + " | " if job.note else "") + recipes.save(job.save_as, job.code, job.description, self.config)
                 except (ValueError, OSError) as error:
                     job.note = (job.note + " | " if job.note else "") + f"recipe not saved: {error}"
-            self._audit_job(job)
-            job.done.set()
+            try:
+                with job.answers:  # its last answer is made here, so the journal knows all that the model got back
+                    job.final = self._final(job)
+                    returned = job.returned + len(job.final[0])
+                self._audit_job(job, returned)
+            finally:
+                job.done.set()
 
     def _expire(self, job: Job) -> None:
         if job.state == "running" and job.worker is not None:
@@ -486,12 +576,12 @@ class Engine:
             job.error = f"stopped after {float(self.config['job_timeout_s']):.0f}s (job_timeout_s)"
             job.worker.kill()
 
-    def _audit_job(self, job: Job) -> None:
+    def _audit_job(self, job: Job, returned: int) -> None:
         calls = [[c["server"], c["tool"], 1 if c["ok"] else 0, c["kind"], c["in"], c["out"], c["ms"], c["attempts"]] for c in job.calls]
         limit = int(self.config.get("audit", {}).get("code_chars", 4000))
         audit.log({"op": "execute", "session": self.session, "job": job.id, "recipe": job.recipe, "state": job.state,
                    "write": job.allow_write, "fresh": job.fresh, "sandbox": bool(self.config.get("sandbox")),
-                   "ms": int((job.ended - job.started) * 1000), "out": job.size(), "code_chars": len(job.code),
+                   "ms": int((job.ended - job.started) * 1000), "out": job.size(), "returned": returned, "code_chars": len(job.code),
                    "sha": hashlib.sha256(job.code.encode("utf-8")).hexdigest()[:12], "code": job.code[:limit],
                    "error": job.error[:300], "calls": calls[:500], "calls_total": len(calls)}, self.config)
 
@@ -529,13 +619,15 @@ class Engine:
         blocks += [f"[{job.note}]"] if job.note else []
         return "\n".join(blocks), bool(job.error)
 
-    def job(self, ident: str, action: str = "status", wait: object = None) -> tuple[str, bool]:
-        """Follow, wait for, kill or list the jobs."""
+    def job(self, ident: str, action: str = "wait", wait: float | str | None = None) -> tuple[str, bool]:
+        """Wait for the end of a job (the default: as long as the client waits for a tool), look at it now (status or
+        wait=0), kill it, or list the jobs."""
         if action == "list" or not ident:
             if not self.jobs:
                 return "no job in this session", False
-            return "\n".join(f"{job.id} {job.state} {time.time() - job.started if job.state == 'running' else job.ended - job.started:.0f}s"
-                             f" {len(job.calls)} calls {job.size()} chars printed" for job in self.jobs.values()), False
+            return "\n".join(f"{job.id} {job.state}: " + (self._where(job) if job.state == "running" else
+                                                         f"{job.ended - job.started:.0f}s, {len(job.calls)} tool calls")
+                             + f", {job.size()} chars printed" for job in self.jobs.values()), False
         job = self.jobs.get(ident)
         if job is None:
             raise EngineError(f"no job {ident} in this session (known: {', '.join(self.jobs) or 'none'})")
@@ -545,13 +637,15 @@ class Engine:
                 job.error = "killed on request"
                 job.worker.kill()
                 job.done.wait(5)
-            return self._final(job)
-        seconds = float(wait) if wait not in (None, "") else (float(self.config["inline_wait_s"]) if action == "wait" else 0.0)
-        if job.done.wait(max(0.0, min(seconds, 3600.0))):
-            return self._final(job)
-        text = job.take()
-        text += "" if not text or text.endswith("\n") else "\n"
-        return f"{text}[job {job.id} still running: {time.time() - job.started:.0f}s, {len(job.calls)} tool calls so far]", False
+            answer = job.final or self._final(job)
+        else:
+            seconds = float(wait) if wait not in (None, "") else (0.0 if action == "status" else self.default_wait())
+            if job.done.wait(max(0.0, min(seconds, 3600.0))):
+                answer = job.final or self._final(job)
+            else:
+                answer = self._running(job)
+        audit.log({"op": "poll", "session": self.session, "job": job.id, "chars": len(answer[0]), "final": job.done.is_set()}, self.config)
+        return answer
 
     def recipe(self, action: str, name: str = "") -> str:
         """List, show, remove or prune the saved recipes (running one is execute with recipe=)."""

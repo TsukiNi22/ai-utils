@@ -7,7 +7,7 @@ No model is involved: each task is scripted twice (the calls a model would send 
 mode), run for real on the servers declared on this computer, and what each way puts in the context is counted:
 - direct: the definitions of the tools used (as the client loads them), every call and every whole result;
 - code mode: the four codemode tool definitions, the search lines, the script and what it prints.
-Tokens are estimated the same way on both sides: characters / 3.3 (measured on JSON results with tiktoken o200k).
+Tokens are estimated the same way on both sides: characters / 2.1 (measured on the tool results of Opus 5.x).
 
 Sets: generic (--media DIR: a folder of videos and a server with get_media_info, ex: ffmpeg), blender (Blender open,
 its MCP addon connected), roblox (Roblox Studio open with its MCP server). The blender and roblox sets call tools that
