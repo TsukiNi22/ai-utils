@@ -26,6 +26,7 @@ presentation
 full-permission
 rtk
 computer-clean
+erase
 memory-guard
 sliced-work
 multilingual-project

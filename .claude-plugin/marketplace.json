@@ -98,7 +98,7 @@
     },
     {
       "name": "system-skills",
-      "description": "System: free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end (skills: computer-clean, memory-guard, sliced-work)",
+      "description": "System: free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, files / texts / devices erased for good (zeros where they were, read back, their traces, the free space, RAM and swap), heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end (skills: computer-clean, erase, memory-guard, sliced-work)",
       "source": "./",
       "strict": false,
       "skills": [
