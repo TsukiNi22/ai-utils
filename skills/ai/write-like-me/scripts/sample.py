@@ -19,7 +19,7 @@ File Description:
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 
 """
-Usage: sample.py [count] - his prompts (claude-cluster histories, the newest Claude Code transcripts: only what he typed) and
+Usage: sample.py [count] - his prompts (xcluster histories, the newest Claude Code transcripts: only what he typed) and
 his .info notes. Local only: never paste the sample anywhere else.
 """
 
@@ -38,15 +38,15 @@ import sys # Used for argv
 HOME = os.path.expanduser("~")
 TRANSCRIPTS = 120          # newest Claude Code transcripts read
 TAIL = 3_000_000           # bytes read at the end of each
-GENERATED = re.compile(r"\[(reply|from|claude-cluster|scheduled|a turn)|^\(a turn|^(You are session|Fix in|Feature in|Change in) ")
+GENERATED = re.compile(r"\[(reply|from|xcluster|claude-cluster|scheduled|a turn)|^\(a turn|^(You are session|Fix in|Feature in|Change in) ")
 HABITS = ["???", "!!!", "...", "->", "/", "(", " ou autre", "ect", "tj", "genre", "truc", "fait en sorte", "rajoute", "check", "setup", "remove"]
 
 ##### Functions #####
 
 def read_cluster() -> list:
-    """Every prompt typed in claude-cluster (the main data folder and its instances)"""
+    """Every prompt typed in xcluster (the main data folder and its instances)"""
     texts = []
-    for path in glob.glob(f"{HOME}/.local/share/claude-cluster/**/history.jsonl", recursive=True):
+    for path in glob.glob(f"{HOME}/.local/share/xcluster/**/history.jsonl", recursive=True):
         for line in open(path, encoding="utf-8", errors="replace"):
             try:
                 entry = json.loads(line)

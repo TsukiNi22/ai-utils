@@ -1,8 +1,8 @@
 ---
 name: setup-context
-description: Set up everything this conversation needs before the work starts - read the current repository (tree, docs, rules files, build, code, git state), search the earlier and archived sessions on this computer (Claude Code transcripts and memory, claude-cluster sessions and their trash, Codex / Qwen / opencode, handover files) for what was asked, done, left and decided, then load the skills that fit the project (style, language, build, tests, docs, git) and check the MCP servers / tools it would use (configured, connected, missing), and hold it all as the working context; the questions only at the end. Use whenever the user says "setup le contexte", "prépare-toi", "charge tout ce qu'il faut", "lis le repo et les anciennes sessions", "setup les skills / mcp utiles", or summons /setup-context before a task.
+description: Set up everything this conversation needs before the work starts - read the current repository (tree, docs, rules files, build, code, git state), search the earlier and archived sessions on this computer (Claude Code transcripts and memory, xcluster sessions and their trash, Codex / Qwen / opencode, handover files) for what was asked, done, left and decided, then load the skills that fit the project (style, language, build, tests, docs, git) and check the MCP servers / tools it would use (configured, connected, missing), and hold it all as the working context; the questions only at the end. Use whenever the user says "setup le contexte", "prépare-toi", "charge tout ce qu'il faut", "lis le repo et les anciennes sessions", "setup les skills / mcp utiles", or summons /setup-context before a task.
 metadata:
-  summary: 'Equips the session before a task: reads the repository (tree, docs, rules files, build, code, history and pending work), the earlier **and archived** sessions on this computer (Claude Code transcripts / memory / background jobs, claude-cluster sessions and their trash, Codex / Qwen / opencode, handover files), loads the skills that fit the project and checks the MCP servers / tools it would use; read-only, the questions only at the end (`interactive-questions`)'
+  summary: 'Equips the session before a task: reads the repository (tree, docs, rules files, build, code, history and pending work), the earlier **and archived** sessions on this computer (Claude Code transcripts / memory / background jobs, xcluster sessions and their trash, Codex / Qwen / opencode, handover files), loads the skills that fit the project and checks the MCP servers / tools it would use; read-only, the questions only at the end (`interactive-questions`)'
 ---
 
 # Setup context: the project, its history, the right skills and tools
@@ -27,8 +27,8 @@ Search by the absolute path of the project (its parents, subfolders, worktrees t
 - **Claude Code**: `~/.claude/projects/<path with every / and . turned into ->/*.jsonl` (worktrees:
   `<repo>--claude-worktrees-<name>`), its `memory/` (MEMORY.md and its files), `~/.claude/jobs/*/state.json` (background
   jobs: their state, what they wait for).
-- **claude-cluster**: `claude-cluster list --rtk` and `claude-cluster external --rtk`; every instance
-  (`~/.local/share/claude-cluster/instances/*`); **the archived sessions too** (the trash of each instance, kept 7 days by
+- **xcluster**: `xcluster list --rtk` and `xcluster external --rtk`; every instance
+  (`~/.local/share/xcluster/instances/*`); **the archived sessions too** (the trash of each instance, kept 7 days by
   default) and their transcripts (`logs/`), the tasks, schedules and todo lists of the project. A running session is only
   read, never sent anything.
 - **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `opencode session list`, Gemini
@@ -49,7 +49,7 @@ Search by the absolute path of the project (its parents, subfolders, worktrees t
 ## 4. MCP servers and tools
 - The MCP servers configured (`claude mcp list`, the project's `.mcp.json`, `~/.claude.json`), connected or failing, and the
   deferred tools of this session (ToolSearch): which ones the task would use (GitHub, a browser, docs, a database, the
-  claude-cluster MCP...).
+  xcluster MCP...).
 - The CLI tools the project needs (compilers, `cmake`, `gh`, `xstyle`, package managers, linters): present
   (`command -v`) and their version, missing ones noted - **never installed or configured without asking**.
 - A useful server or tool missing: noted with its exact setup command, proposed at the end (never added silently).

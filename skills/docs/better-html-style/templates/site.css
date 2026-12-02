@@ -1,4 +1,4 @@
-/* better-html-style - the documentation site style (from the claude-cluster docs), on top of html-style: home hero, search
+/* better-html-style - the documentation site style (from the xcluster docs), on top of html-style: home hero, search
    box and results, section tiles, sidebar groups, page meta, changelog list, kinds of results; phone / tablet / print */
 .layout.wide { grid-template-columns: minmax(0, 1fr); max-width: 1040px; margin-left: auto; margin-right: auto; }
 /* a page without sidebar (the home): its column centered at every width (html-style puts main in column 2 from 1340px) */

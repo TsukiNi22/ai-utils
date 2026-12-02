@@ -1,11 +1,11 @@
 ---
 name: better-html-style
-description: The documentation-site look of the user's HTML (from the claude-cluster docs site) on top of html-style - a search box in the top bar and a big one on the home (typo tolerant, ranked on titles / descriptions / text, / or Ctrl+K, arrows + Enter, results with a kind pill, works from a site index, a server endpoint or the sections of the page itself), a home hero with version badge, section tiles with page counts, sidebar grouped by section with the current page, page meta (updated, edit link), changelog list, collapsible details, kbd keys, embed mode (?embed=1) and ?q= / ?lang= / ?theme= in the address, phone layout (search under the bar, 44px targets, 16px fields), print. Use for any page or small tool that should look like the claude-cluster docs ("le style de la doc de claude-cluster", "better", "avec recherche"); a whole documentation site: better-html-doc.
+description: The documentation-site look of the user's HTML (from the xcluster docs site) on top of html-style - a search box in the top bar and a big one on the home (typo tolerant, ranked on titles / descriptions / text, / or Ctrl+K, arrows + Enter, results with a kind pill, works from a site index, a server endpoint or the sections of the page itself), a home hero with version badge, section tiles with page counts, sidebar grouped by section with the current page, page meta (updated, edit link), changelog list, collapsible details, kbd keys, embed mode (?embed=1) and ?q= / ?lang= / ?theme= in the address, phone layout (search under the bar, 44px targets, 16px fields), print. Use for any page or small tool that should look like the xcluster docs ("le style de la doc de xcluster", "better", "avec recherche"); a whole documentation site: better-html-doc.
 metadata:
-  summary: 'The look of the claude-cluster docs site on top of `html-style`: a typo-tolerant search (top bar + big home search, `/` or Ctrl+K, a site index, a server endpoint or the sections of the page itself), home hero, section tiles, sidebar by section, page meta, changelog, embed mode, phone layout.'
+  summary: 'The look of the xcluster docs site on top of `html-style`: a typo-tolerant search (top bar + big home search, `/` or Ctrl+K, a site index, a server endpoint or the sections of the page itself), home hero, section tiles, sidebar by section, page meta, changelog, embed mode, phone layout.'
 ---
 
-# Better HTML style (the claude-cluster docs look)
+# Better HTML style (the xcluster docs look)
 
 `SKILL_DIR` = directory of this file. A **layer on `html-style`** (`../html-style`: tokens, components, rules, responsive,
 `check_style.py` - load it first, everything it says stays true). This skill adds `templates/site.css` + `templates/site.js`

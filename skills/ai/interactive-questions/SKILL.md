@@ -2,13 +2,13 @@
 name: interactive-questions
 description: Ask the user through the built-in interactive questions (AskUserQuestion, a QCM / Q&A popup with options) instead of a list in the text - questions, proposals, ideas, choices, rounds of ideas, a decision between approaches, what to do next - in Tsukini's way (French labels, 1-4 questions per call, 2-4 options each, the recommended one first, multi choice when they add up, previews to compare, the answers read and followed exactly). Use whenever the user says "propose en qcm", "q&a", "demande-moi", "pose-moi des questions", "propose plusieurs choix / idées", "laisse-moi choisir", or when several options exist and the choice is really theirs.
 metadata:
-  summary: 'Asks through the built-in QCM / Q&A popup (AskUserQuestion) instead of a list in the text: questions, proposals, ideas, choices, rounds of ideas; French labels, 1-4 questions × 2-4 options, the recommended one first, multi choice, previews to compare, the answers (and their notes) followed exactly. Works in claude-cluster too (its popups, the voice, *Global answers*).'
+  summary: 'Asks through the built-in QCM / Q&A popup (AskUserQuestion) instead of a list in the text: questions, proposals, ideas, choices, rounds of ideas; French labels, 1-4 questions × 2-4 options, the recommended one first, multi choice, previews to compare, the answers (and their notes) followed exactly. Works in xcluster too (its popups, the voice, *Global answers*).'
 ---
 
 # Interactive questions (QCM / Q&A)
 
 When the user has to choose, ask with the **AskUserQuestion** tool (the built-in popup: options, *Other* typed,
-multi choice, previews), never with a numbered list in the answer. It also works in claude-cluster: the question of a
+multi choice, previews), never with a numbered list in the answer. It also works in xcluster: the question of a
 sub-session pops up there (terminal, window, web page, phone, the voice), and *Global answers* lets its global session
 answer it.
 

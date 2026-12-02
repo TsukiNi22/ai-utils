@@ -26,7 +26,7 @@
     },
     {
       "name": "doc-skills",
-      "description": "Documentation: README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, update of every doc / site / package / install script after changes, documentation sites with search in the claude-cluster style (skills: better-explain-doc, better-html-doc, better-html-style, better-protocol-doc, docs-update, explain-doc, html-doc, html-style, protocol-doc, readme-style, report, wiki-style)",
+      "description": "Documentation: README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, update of every doc / site / package / install script after changes, documentation sites with search in the xcluster style (skills: better-explain-doc, better-html-doc, better-html-style, better-protocol-doc, docs-update, explain-doc, html-doc, html-style, protocol-doc, readme-style, report, wiki-style)",
       "source": "./",
       "strict": false,
       "skills": [
@@ -98,7 +98,7 @@
     },
     {
       "name": "system-skills",
-      "description": "System: free space on the computer and in the data of Claude Code / claude-cluster, chosen in a QCM, heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end (skills: computer-clean, memory-guard, sliced-work)",
+      "description": "System: free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end (skills: computer-clean, memory-guard, sliced-work)",
       "source": "./",
       "strict": false,
       "skills": [

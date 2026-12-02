@@ -7,7 +7,6 @@ plugin marketplace and the claude.ai chat.
  - [setup.sh](#setupsh)
  - [Selections](#selections)
  - [Every command](#every-command)
- - [Tools build](#tools-build)
  - [Moved skills](#moved-skills)
  - [Plugin marketplace (Claude Code)](#plugin-marketplace-claude-code)
  - [claude.ai](#claudeai)
@@ -35,29 +34,25 @@ other ones (`skills/<category>/<skill>/requires.txt`): `install` adds them.
 | `cpp-class` | one skill (and, for `install`, the skills it requires) |
 | `cpp/`, `@cpp` | every skill of a category (`skills/cpp/`) |
 | `skills` | every skill, nothing else |
-| `tools`, `tools/` | every tool (`claude-cluster`) |
-| `claude-cluster` | one tool |
 | `context` | the global context (`CLAUDE.md`, `RTK.md`, hooks, `sudo-askpass`) |
 
 ## Every command
 
 ```bash
-./setup.sh list                           # available categories, skills, tools and context
-./setup.sh status                         # what is installed (skills, tools, context)
-./setup.sh install                        # every skill, every tool and the context
+./setup.sh list                           # available categories, skills and context
+./setup.sh status                         # what is installed (skills, context)
+./setup.sh install                        # every skill and the context
 ./setup.sh install skills context         # kinds and names mix: every skill + the context
 ./setup.sh install --no-context           # everything but the context
 ./setup.sh install --project ~/my/project # in <project>/.claude/skills instead (never the context: it is global)
 ./setup.sh install --copy                 # copy instead of symlink
 ./setup.sh install --force                # replace a skill of the same name that does not come from this repository
 ./setup.sh install context --no-rtk       # the context without rtk (--no-hooks: settings.json untouched)
-./setup.sh install claude-cluster --prefix /usr/local
-./setup.sh update                         # git pull, repair the links of the moved skills, rebuild the installed tools
+./setup.sh update                         # git pull, repair the links of the moved skills
 ./setup.sh doctor                         # what is broken in the installed skills (exit 1 when something is)
 ./setup.sh doctor --fix                   # repair it: relink, copy again, remove, install the missing requirements
 ./setup.sh remove cpp-class               # remove only one (`remove context` restores the replaced files)
-./setup.sh remove tools                   # a tool: its binary and completion only
-./setup.sh remove --purge                 # also the build trees / logs of the tools and (curl / wget mode) the clone
+./setup.sh remove --purge                 # also the clone (curl / wget mode)
 ./setup.sh context status                 # only the context, with its own commands (context/README.md)
 ./setup.sh hook                           # xstyle pre-commit hook in the git repository of the current folder
 ./setup.sh hook --fail-on minor --shared  # its options: skills/git/pre-commit/scripts/install_hook.sh --help
@@ -67,28 +62,10 @@ other ones (`skills/<category>/<skill>/requires.txt`): `install` adds them.
 or left it, copies (`--copy`) of a skill removed or changed since, and skills required by an installed one but
 missing (installed the same way: link or copy).
 
-## Tools build
-A tool (`tools/<tool>/tool.txt`) is built with CMake (clang++, libutils) and installed in `~/.local/bin`
-(`--prefix <dir>`), with its bash / zsh / fish completion. A tool that can't be built is skipped with the reason,
-never fatal.
-
-The progress shows the steps (configure, build, install, completion), the percentage, a bar, the current file, the
-elapsed time and an ETA parsed from the build output, which goes to `~/.cache/tsukini-skills/build/<tool>.log`. On a
-terminal: one updating line (`NO_COLOR` honoured); in a pipe or CI: a line per 10% and per step. A failed build
-shows its step and the last 20 lines of the log.
-
-| Variable / option | Effect |
-|---|---|
-| `--verbose` | the raw build output instead of the progress |
-| `--quiet` | one line per tool (and the failures) |
-| `SETUP_PROGRESS=plain\|bar\|off` | force the display (default: `bar` on a terminal, `plain` otherwise) |
-| `SETUP_JOBS=N` | parallel jobs of the builds (default: the processors, fewer under ~1.5 GB free per job) |
-
 ## Moved skills
 > [!IMPORTANT]
-> The skills moved from `<category>/` to `skills/<category>/` and claude-cluster from `ai/` to `tools/`. An install
-> made before has links to the old places: `./setup.sh update` repairs them. A clone already pulled by an older
-> `setup.sh`: run `./setup.sh doctor --fix` once.
+> The skills moved from `<category>/` to `skills/<category>/`. An install made before has links to the old places:
+> `./setup.sh update` repairs them. A clone already pulled by an older `setup.sh`: run `./setup.sh doctor --fix` once.
 
 ## Plugin marketplace (Claude Code)
 The repository is also a Claude Code plugin marketplace ([`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)),

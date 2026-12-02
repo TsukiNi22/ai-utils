@@ -1,8 +1,8 @@
 ---
 name: computer-clean
-description: Free as much space as possible on the user's computer and in the data of Claude Code / claude-cluster - a deep scan of every ~/.cache folder, the caches of the language tools and of the Chromium / Electron / flatpak apps, build outputs and envs of old projects (never a git-tracked file), the trash, downloads (installers, archives already extracted), duplicated or big old files, core dumps, Docker / Podman (images, orphan volumes), flatpak (unused runtimes, SDKs, data of removed apps), dnf (cache, updates not installed), journals, old kernels, old Claude Code conversations, finished jobs, clean worktrees, claude-cluster leftovers - each with its size (real gain on btrfs), what it is for and what deleting it does, chosen in a QCM, then deleted for good. Use whenever the user wants to clean / free space / tidy their computer, their disk, their caches, Docker, or the leftovers of Claude Code / claude-cluster (old sessions, jobs, worktrees).
+description: Free as much space as possible on the user's computer and in the data of Claude Code / xcluster - a deep scan of every ~/.cache folder, the caches of the language tools and of the Chromium / Electron / flatpak apps, build outputs and envs of old projects (never a git-tracked file), the trash, downloads (installers, archives already extracted), duplicated or big old files, core dumps, Docker / Podman (images, orphan volumes), flatpak (unused runtimes, SDKs, data of removed apps), dnf (cache, updates not installed), journals, old kernels, old Claude Code conversations, finished jobs, clean worktrees, xcluster leftovers - each with its size (real gain on btrfs), what it is for and what deleting it does, chosen in a QCM, then deleted for good. Use whenever the user wants to clean / free space / tidy their computer, their disk, their caches, Docker, or the leftovers of Claude Code / xcluster (old sessions, jobs, worktrees).
 metadata:
-  summary: 'Frees as much space as possible: a deep scan of the caches (~/.cache, language tools, Chromium / Electron and flatpak apps), old build outputs and envs (never a git-tracked file), trash, downloads, duplicates, big old files, core dumps, Docker / Podman, flatpak, dnf, journals, old kernels and Claude Code / claude-cluster leftovers - each with its size (real gain on btrfs), what it is for and what deleting it does, chosen in a QCM, then deleted for good.'
+  summary: 'Frees as much space as possible: a deep scan of the caches (~/.cache, language tools, Chromium / Electron and flatpak apps), old build outputs and envs (never a git-tracked file), trash, downloads, duplicates, big old files, core dumps, Docker / Podman, flatpak, dnf, journals, old kernels and Claude Code / xcluster leftovers - each with its size (real gain on btrfs), what it is for and what deleting it does, chosen in a QCM, then deleted for good.'
 ---
 
 # Computer clean
@@ -39,9 +39,9 @@ Five groups:
   not installed** (`/var/lib/dnf/offline`, often GBs), Fedora upgrade leftovers, system crash dumps, old kernels (never
   the running one nor one fallback), flatpak runtimes no app uses, flatpak SDKs no app runs on (`--unused` keeps them),
   data of flatpak apps no longer installed. Root ones say so.
-- **Claude Code / claude-cluster**: conversations of `~/.claude/projects` older than `--days`, finished jobs of
+- **Claude Code / xcluster**: conversations of `~/.claude/projects` older than `--days`, finished jobs of
   `~/.claude/jobs` (never the running one), old shell snapshots / file history / todos, worktrees of
-  `.claude/worktrees` with nothing uncommitted (`git worktree remove`, the branch kept), claude-cluster: transcripts of
+  `.claude/worktrees` with nothing uncommitted (`git worktree remove`, the branch kept), xcluster: transcripts of
   sessions it no longer has, `logs/archive`, the showcase session, the debug trace, old pasted pictures.
 
 Last, the **biggest folders of the home** (information only, never candidates): what is big but not a leftover (AI
