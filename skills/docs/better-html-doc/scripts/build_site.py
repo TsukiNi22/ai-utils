@@ -258,7 +258,8 @@ def page_body(ctx: Context, page: dict, all_pages: list[dict]) -> str:
     return "".join(out)
 
 def changelog(ctx: Context) -> list[dict]:
-    """The versions of a Keep a Changelog file (## [1.2.0] - date / ## 1.2.0): the first line or bullet of each."""
+    """The versions of a Keep a Changelog file (## [1.2.0] - date / ## 1.2.0): the first line or bullet of each; a version
+    without any (## [pre-release] (empty)) is left out."""
     path = ctx.config.get("home", {}).get("changelog", "")
     if not path or not resolve(ctx, path).exists():
         return []
@@ -268,6 +269,8 @@ def changelog(ctx: Context) -> list[dict]:
             continue
         line = next((re.sub(r"^[-*]\s+|^###\s+", "", x).strip() for x in m.group(2).splitlines() if x.strip() and not x.startswith("###")), "")
         text = mdlib.plain_text(line)
+        if not text:
+            continue
         out.append({"version": m.group(1), "text": text if len(text) <= 160 else text[:159].rstrip() + "…"})
     return out
 
