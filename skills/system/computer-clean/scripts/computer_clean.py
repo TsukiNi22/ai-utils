@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Find what can be cleaned on this computer and in the data of Claude Code / claude-cluster, then delete the chosen ones.
+Find what can be cleaned on this computer and in the data of Claude Code / xcluster, then delete the chosen ones.
 
 Usage:
     computer_clean.py scan [--days N] [--min-mb N] [--root DIR]... [--top N] [--json]
@@ -11,13 +11,13 @@ Usage:
   envs of projects untouched for a while, the trash, downloads (big ones, installers, archives already extracted),
   duplicated big files, big old files, core dumps, big logs, containers (images, orphan volumes), flatpak (unused
   runtimes, SDKs no app runs on, data of removed apps), dnf (cache, updates waiting to be installed), journals, system
-  crash dumps, old kernels, Claude Code / claude-cluster leftovers. Each candidate: an id, its size (on btrfs, what it
+  crash dumps, old kernels, Claude Code / xcluster leftovers. Each candidate: an id, its size (on btrfs, what it
   frees for sure), its age, what it is for, what deleting it does, `safe` or `review`, its command; then the biggest
   folders of the home, for information.
 - clean: the candidates of these ids deleted for good (rm -rf, or their command); the scan is made again first
   (same options), an id that is gone or changed is skipped.
 - A candidate needing root is run with sudo -A (SUDO_ASKPASS) when set, else its command is told.
-- Never touched: a git-tracked file, a worktree with changes, the claude-cluster session running, this job's folder.
+- Never touched: a git-tracked file, a worktree with changes, the xcluster session running, this job's folder.
 """
 
 import argparse
@@ -566,7 +566,7 @@ def scan_system(min_bytes: int) -> list:
     return found + scan_flatpak(min_bytes) + old_kernels()
 
 # =========================
-# Claude Code / claude-cluster
+# Claude Code / xcluster
 # =========================
 def running_job() -> str:
     return os.environ.get("CLAUDE_JOB_DIR", "")
@@ -623,8 +623,8 @@ def scan_claude(days: float, min_bytes: int) -> list:
                                    "a git worktree made by Claude Code for an isolated task, with nothing uncommitted",
                                    "the folder goes, its branch and commits stay in the repository", "review",
                                    command=["git", "-C", str(main), "worktree", "remove", "--force", str(wt)]))
-    # claude-cluster: its trash, the transcripts of sessions it no longer has, its showcase, its debug log
-    data = Path(os.environ.get("CLAUDE_CLUSTER_DATA_DIR", HOME / ".local" / "share" / "claude-cluster"))
+    # xcluster: its trash, the transcripts of sessions it no longer has, its showcase, its debug log
+    data = Path(os.environ.get("XCLUSTER_DATA_DIR", HOME / ".local" / "share" / "xcluster"))
     if data.is_dir():
         known = set()
         try:
@@ -634,20 +634,20 @@ def scan_claude(days: float, min_bytes: int) -> list:
             pass
         archive = data / "logs" / "archive"
         if size_of(archive) >= min_bytes:
-            found.append(candidate("claude", "cluster", "claude-cluster: archived conversations (logs/archive)", size_of(archive), age_days(archive),
+            found.append(candidate("claude", "cluster", "xcluster: archived conversations (logs/archive)", size_of(archive), age_days(archive),
                                    "conversations of sessions started new (/clear), kept for reading only",
-                                   "no longer readable in claude-cluster", "review", str(archive)))
+                                   "no longer readable in xcluster", "review", str(archive)))
         orphans = [f for f in (data / "logs").glob("*.jsonl") if f.stem not in known and not f.stem.startswith("g")] if known else []
         size = sum(f.stat().st_size for f in orphans)
         if orphans and size >= min_bytes:
-            found.append(candidate("claude", "cluster", f"claude-cluster: {len(orphans)} transcript(s) of sessions it no longer has", size, 0,
+            found.append(candidate("claude", "cluster", f"xcluster: {len(orphans)} transcript(s) of sessions it no longer has", size, 0,
                                    "conversations of sessions deleted since", "nothing shows them any more: nothing changes", "safe",
                                    command=["rm", "-f"] + [str(f) for f in orphans]))
         for name, what in (("showcase", "the showcase session of the Debug page"), ("debug.log", "the debug trace"),
                            ("debug.log.1", "the old debug trace"), ("images", "pictures pasted in prompts")):
             path = data / name
             if path.exists() and size_of(path) >= min_bytes and (name != "images" or age_days(path) >= days):
-                found.append(candidate("claude", "cluster", f"claude-cluster: {name}", size_of(path), age_days(path), what,
+                found.append(candidate("claude", "cluster", f"xcluster: {name}", size_of(path), age_days(path), what,
                                        "made again when needed" if name != "images" else "old prompts show no picture",
                                        "safe" if name != "images" else "review", str(path)))
     return found
@@ -656,7 +656,7 @@ def scan_claude(days: float, min_bytes: int) -> list:
 # Program
 # =========================
 GROUPS = (("cache", "Caches"), ("build", "Build outputs and envs of old projects"), ("files", "Files: trash, downloads, duplicates, big / core / log files"),
-          ("system", "System and containers"), ("claude", "Claude Code / claude-cluster"))
+          ("system", "System and containers"), ("claude", "Claude Code / xcluster"))
 
 def scan(args: argparse.Namespace, measure: bool) -> list:
     roots = [Path(r).expanduser() for r in (args.root or [str(HOME)])]
@@ -751,7 +751,7 @@ def clean(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="What can be cleaned on this computer and in the data of Claude Code / claude-cluster.")
+    parser = argparse.ArgumentParser(description="What can be cleaned on this computer and in the data of Claude Code / xcluster.")
     parser.add_argument("command", choices=["scan", "clean"])
     parser.add_argument("ids", nargs="*", help="clean: the ids given by scan")
     parser.add_argument("--days", type=float, default=30, help="untouched for at least this many days (default 30; 7 for a deep clean)")

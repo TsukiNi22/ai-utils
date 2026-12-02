@@ -312,11 +312,11 @@ class Node:
             self.wake(event)
 
     def wake(self, event: dict) -> None:
-        """The wake-up hooks: a prompt to a claude-cluster session, a desktop notification"""
+        """The wake-up hooks: a prompt to an xcluster session, a desktop notification"""
         line = format_event(event, self.cfg["link"])
         session = self.cfg.get("cluster")
-        if session and shutil.which("claude-cluster"):
-            subprocess.Popen(["claude-cluster", "send", session, line + " (session-link: run `link.py events --new` to see it)"],
+        if session and shutil.which("xcluster"):
+            subprocess.Popen(["xcluster", "send", session, line + " (session-link: run `link.py events --new` to see it)"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if self.cfg.get("notify") and shutil.which("notify-send"):
             subprocess.Popen(["notify-send", "-a", "session-link", f"session-link {self.cfg['link']}", line[:300]],
@@ -820,7 +820,7 @@ def main() -> int:
     for p in (h, j):
         p.add_argument("--passphrase", default="")
         p.add_argument("--as", dest="as_name", default="")
-        p.add_argument("--cluster", default="", help="claude-cluster session woken up by each message / file")
+        p.add_argument("--cluster", default="", help="xcluster session woken up by each message / file")
         p.add_argument("--notify", action="store_true", help="a desktop notification for each message / file")
     s = sub.add_parser("send")
     s.add_argument("--to", default="all")

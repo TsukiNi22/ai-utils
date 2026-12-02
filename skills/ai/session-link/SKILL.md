@@ -1,8 +1,8 @@
 ---
 name: session-link
-description: Link several Claude sessions on different computers (Claude Code, the desktop app, claude-cluster) so they talk to each other - one hosts the link, the others join with a code and a passphrase; LAN, Tailscale or public internet (UPnP), the method, address and port chosen or found; mutual authentication from the passphrase, every message / file encrypted; messages and files of any size between named sessions, checked on arrival; a Monitor (or a claude-cluster prompt, a desktop notification) wakes the session when something arrives, and a request of the other session is handled and answered there (ex: record on the gaming PC, edit with /studio here, send it back). Asks first whether to host or join and what is missing (interactive-questions), with a danger warning. Use whenever the user wants to connect / link two or more Claude sessions or computers, send files or tasks between sessions, a client / server between sessions, or summons /session-link.
+description: Link several Claude sessions on different computers (Claude Code, the desktop app, xcluster) so they talk to each other - one hosts the link, the others join with a code and a passphrase; LAN, Tailscale or public internet (UPnP), the method, address and port chosen or found; mutual authentication from the passphrase, every message / file encrypted; messages and files of any size between named sessions, checked on arrival; a Monitor (or an xcluster prompt, a desktop notification) wakes the session when something arrives, and a request of the other session is handled and answered there (ex: record on the gaming PC, edit with /studio here, send it back). Asks first whether to host or join and what is missing (interactive-questions), with a danger warning. Use whenever the user wants to connect / link two or more Claude sessions or computers, send files or tasks between sessions, a client / server between sessions, or summons /session-link.
 metadata:
-  summary: 'Links Claude sessions on several computers: asks first whether to host or join (and what is missing: code, passphrase, method, with a danger warning), hosts on the LAN, Tailscale or the internet (UPnP) and gives the code / address / port, or joins one; mutual auth from a passphrase and every frame encrypted; messages and files of any size between named sessions; a Monitor (or claude-cluster, a notification) wakes the session on each arrival, the request is handled and answered there.'
+  summary: 'Links Claude sessions on several computers: asks first whether to host or join (and what is missing: code, passphrase, method, with a danger warning), hosts on the LAN, Tailscale or the internet (UPnP) and gives the code / address / port, or joins one; mutual auth from a passphrase and every frame encrypted; messages and files of any size between named sessions; a Monitor (or xcluster, a notification) wakes the session on each arrival, the request is handled and answered there.'
 ---
 
 # Session link: Claude sessions on several computers, talking to each other
@@ -12,7 +12,7 @@ metadata:
 name; the host relays between them, so two or ten sessions can share one link. Example: the gaming PC records and sends
 the clip, the studio PC edits it with `/studio` and sends the video back.
 
-It needs a shell on each computer: Claude Code (terminal or the desktop app), claude-cluster. claude.ai on the web runs
+It needs a shell on each computer: Claude Code (terminal or the desktop app), xcluster. claude.ai on the web runs
 in a sandbox that cannot reach the user's network: say so and stop there.
 
 ## 1. Ask first (`interactive-questions`, never a blind choice)
@@ -28,7 +28,7 @@ an answer opens new questions:
    - **Passphrase**: `En générer une forte (Recommended)` (about 140 bits) · `J'en donne une` (Other: at least 12
      characters; a short or common one is weak against someone who records the traffic).
    - **Nom de cette session** (default: the computer's name), **port** (default: the first free in 47200-47299), the
-     **wake-ups** (multi): the Monitor (always, in Claude Code), a claude-cluster session (`--cluster <session>`), a
+     **wake-ups** (multi): the Monitor (always, in Claude Code), an xcluster session (`--cluster <session>`), a
      desktop notification (`--notify`).
 3. Joining: the **join code** (`sl1....`) or `ADDRESS:PORT`, and the **passphrase** - asked when not given, never
    guessed or reused from another link; the name of this session; the wake-ups.
@@ -59,7 +59,7 @@ link runs):
 Monitor  command: python3 SKILL_DIR/scripts/link.py --link <name> events --follow --new
          description: "session-link <name>: messages and files"   timeout_ms: 1800000
 ```
-`--cluster <session>` makes the daemon send each message / file as a prompt to that claude-cluster session (it wakes
+`--cluster <session>` makes the daemon send each message / file as a prompt to that xcluster session (it wakes
 even idle); `--notify` shows a desktop notification. `link.py events` lists what already happened, `read <id>` gives
 a long message in full.
 

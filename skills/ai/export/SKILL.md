@@ -53,13 +53,13 @@ decoration, nothing said twice) - complete, not pretty.
 - `todo` is the core: ordered, each with **its next step** precise enough to start without asking.
 - What the next one must **not** do (destructive commands, processes to keep, settings not to change) goes in `rules`.
 - **Never a secret**: no token, password, key, cookie, private URL with credentials, personal data beyond what the
-  project needs; write where it lives instead (`keyring: claude-cluster`, `env: API_KEY`).
+  project needs; write where it lives instead (`keyring: xcluster`, `env: API_KEY`).
 - Long logs / diffs: never pasted; their path, or the 1-3 lines that matter.
 
 ## 3. The prompt for the new session
 A short prompt the user pastes into the new session (a code block, in the language the user writes to it, French by default
 here), that makes it pick the work up at once:
-- **The file reachable from there** (the new session works in the project folder, or in claude-cluster on that project, or
+- **The file reachable from there** (the new session works in the project folder, or in xcluster on that project, or
   on this machine with access to the path): no need to send it - the prompt says to read it first, by its absolute path:
   `lis <path>/PASSATION.md entièrement, charge les skills et vérifie les MCP listés dans "load", puis reprends au premier
   todo (P1) sans refaire ce qui est "done" ; respecte "rules"`.
@@ -75,5 +75,5 @@ here), that makes it pick the work up at once:
 - Measure (`wc -c`, ~4 chars per token) and keep it short: a big context compressed, not copied.
 - Tell the user the path, the size and the counts in one or two lines, then **the prompt** (its code block) and whether the
   file must be sent with it; not committed unless they ask (or the project's rules allow it and they asked for a commit).
-- With claude-cluster running and the user wanting it: the new session can be started with that prompt directly (a new
+- With xcluster running and the user wanting it: the new session can be started with that prompt directly (a new
   session in the project folder) - offered, never done without their go.

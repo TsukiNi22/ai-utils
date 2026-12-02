@@ -1,8 +1,8 @@
 ---
 name: onboard
-description: Set up the whole context of a project before working on it - read the folder (the current one or the one given) entirely - its tree, docs, code, build / config files, license and credits, links - its git history (log, branches, tags, worktrees, stashes, uncommitted and unpushed work), then find every earlier session on this computer that touched it (Claude Code, claude-cluster, Codex, Qwen, opencode, handover files like PASSATION.md) and read what was asked, done, left and decided; merge it all into a checked picture of the project (what it is, its state, what is done / in progress / left, the rules of the user, the traps) and report it tersely. Read-only. Use whenever the user asks to set up / load / get the context of a project or folder ("lis tout le repo", "prends connaissance du projet", "onboard", "regarde ce qui a été fait"; the skills and MCP of the session too: setup-context), or starts working on a project this conversation knows nothing about.
+description: Set up the whole context of a project before working on it - read the folder (the current one or the one given) entirely - its tree, docs, code, build / config files, license and credits, links - its git history (log, branches, tags, worktrees, stashes, uncommitted and unpushed work), then find every earlier session on this computer that touched it (Claude Code, xcluster, Codex, Qwen, opencode, handover files like PASSATION.md) and read what was asked, done, left and decided; merge it all into a checked picture of the project (what it is, its state, what is done / in progress / left, the rules of the user, the traps) and report it tersely. Read-only. Use whenever the user asks to set up / load / get the context of a project or folder ("lis tout le repo", "prends connaissance du projet", "onboard", "regarde ce qui a été fait"; the skills and MCP of the session too: setup-context), or starts working on a project this conversation knows nothing about.
 metadata:
-  summary: 'The whole context of a project before working on it: the folder read entirely (tree, docs, code, build / CI, license and credits, links), its git history (branches, tags, worktrees, stashes, pending and unpushed work), every earlier session on this computer that touched it (Claude Code, claude-cluster, Codex, Qwen, opencode, PASSATION.md) - merged, checked against the code, reported tersely; read-only.'
+  summary: 'The whole context of a project before working on it: the folder read entirely (tree, docs, code, build / CI, license and credits, links), its git history (branches, tags, worktrees, stashes, pending and unpushed work), every earlier session on this computer that touched it (Claude Code, xcluster, Codex, Qwen, opencode, PASSATION.md) - merged, checked against the code, reported tersely; read-only.'
 ---
 
 # Onboard: the context of a project, before working on it
@@ -41,8 +41,8 @@ it as the context of this conversation. Read-only: nothing built, changed, commi
 Search by the absolute path of the project (and its parents / subfolders / worktrees), newest first:
 - **Claude Code**: `~/.claude/projects/<the path, every / and . turned into ->/*.jsonl` (worktrees:
   `<repo>--claude-worktrees-<name>`), and its `memory/` (MEMORY.md and the files it lists); `~/.claude/todos`, plans.
-- **claude-cluster**: `claude-cluster list --rtk` and `claude-cluster external --rtk` (every instance: `instances/*` in
-  `~/.local/share/claude-cluster`), the sessions whose folder is the project, their transcripts (`logs/`), tasks, schedules
+- **xcluster**: `xcluster list --rtk` and `xcluster external --rtk` (every instance: `instances/*` in
+  `~/.local/share/xcluster`), the sessions whose folder is the project, their transcripts (`logs/`), tasks, schedules
   and todo lists; a running session is only read, never sent anything.
 - **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `opencode session list`, Gemini
   `~/.gemini` - grep the project path.

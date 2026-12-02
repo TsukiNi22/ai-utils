@@ -14,7 +14,7 @@ push, leave the changes uncommitted, remove the branch... For these permissions,
 of the context (the rest still counts for style, language and how the project works).
 
 **Scope given with the skill:** the text after `/full-permission` if any (a repository, a folder, a branch, a task:
-"sur ce repo", "dans tools/claude-cluster", "sur la branche feat/x"), otherwise **the repository of the current work**
+"sur ce repo", "dans src/server", "sur la branche feat/x"), otherwise **the repository of the current work**
 and everything the current request touches. Outside the scope, the usual rules apply.
 
 ## What is allowed (in the scope, without asking)

@@ -81,11 +81,11 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | README, Markdown docs | `readme-style` | `doc` |
 | GitHub wiki | `wiki-style` | `doc` |
 | HTML docs, project graph | `html-doc` | `doc` |
-| documentation site with search (claude-cluster docs style) | `better-html-doc` (+ `better-explain-doc` / `better-protocol-doc` for its explanation / protocol pages; one page in that look: `better-html-style`) | `doc` |
+| documentation site with search (xcluster docs style) | `better-html-doc` (+ `better-explain-doc` / `better-protocol-doc` for its explanation / protocol pages; one page in that look: `better-html-style`) | `doc` |
 | explanation page (how something works), simple + technical | `explain-doc` | `doc` |
 | protocol of a networking project (frames, handshake, codes, commands, storage) | `protocol-doc` | `doc` |
 | any other HTML page, palette / color / font | `html-style` | `doc` |
-| free space, deep clean: caches, old builds, downloads, duplicates, Docker, flatpak, dnf updates, old kernels, Claude Code / claude-cluster leftovers | `computer-clean` | - |
+| free space, deep clean: caches, old builds, downloads, duplicates, Docker, flatpak, dnf updates, old kernels, Claude Code / xcluster leftovers | `computer-clean` | - |
 | careful with the RAM / swap / memory, a heavy build / render / model on this machine, a session or job killed (OOM) | `memory-guard` | - |
 | a job of several minutes (render, generation, encode, batch) resumable after a crash, "en slicing", "par morceaux" | `sliced-work` (uses `memory-guard`) | - |
 | set up / scan / refresh the creative tools (audio, image, video, 3D, simulation / VFX / rendering, their MCP servers) as skills | `setup-studio` (then `/studio` routes the creative requests) | - |

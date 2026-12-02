@@ -8,7 +8,7 @@ metadata:
 # Session log: the progress of this session, sent where the user wants
 
 `SKILL_DIR` = the directory of this file. `log.py` = `python3 SKILL_DIR/scripts/log.py` (Python 3 only, `claude` for the
-Haiku summaries). It needs a shell on the user's computer (Claude Code, the desktop app, claude-cluster); claude.ai on the
+Haiku summaries). It needs a shell on the user's computer (Claude Code, the desktop app, xcluster); claude.ai on the
 web cannot run it: say so and stop there. Outbound only: to receive requests from another session, `session-link`.
 
 ## 1. Read what is given

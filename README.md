@@ -2,11 +2,11 @@
 
 > [!TIP]
 > [Graph explorer](https://tsukini22.github.io/ai-utils/): the project graph of any public GitHub / GitLab repository,
-> in the browser. [claude-cluster docs](https://tsukini22.github.io/ai-utils/claude-cluster/).
+> in the browser.
 
 [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills) built from my own projects and habits: each
 one teaches the assistant how I work (code style, file layout, tooling), so that what it writes looks like my code.
-One installer, [`setup.sh`](setup.sh), for the skills, the [tools](#tools) and the global [context](#context).
+One installer, [`setup.sh`](setup.sh), for the skills and the global [context](#context).
 
 <!-- generated:counts -->
 **66 skills** in 14 categories and **9 routers**.
@@ -19,7 +19,6 @@ One installer, [`setup.sh`](setup.sh), for the skills, the [tools](#tools) and t
  - [Routers](#routers)
  - [Skills](#skills)
  - [Code mode](#code-mode)
- - [Tools](#tools)
  - [Context](#context)
  - [Layout](#layout)
 
@@ -41,10 +40,10 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/ai-utils/main/setup.sh | b
 >
 > | After `bash -s --` | Effect |
 > |---|---|
-> | `list` | what is available: categories, skills, tools, context (nothing installed) |
+> | `list` | what is available: categories, skills, context (nothing installed) |
 > | `install cpp-class git` | only these skills (+ the skills they require) |
 > | `install cpp/ docs/` | whole categories (`@cpp` works too) |
-> | `install skills` / `install tools` / `install context` | one kind only: every skill, every tool (claude-cluster), the global context |
+> | `install skills` / `install context` | one kind only: every skill, the global context |
 > | `install skills context` | kinds and names mix |
 > | `status`, `update`, `doctor --fix`, `remove` | the other commands, the same as from a clone (next part) |
 
@@ -53,15 +52,15 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/ai-utils/main/setup.sh | b
 ```bash
 git clone git@github.com:TsukiNi22/ai-utils.git
 cd ai-utils
-./setup.sh install              # every skill (symlinks in ~/.claude/skills), the tools and the context
+./setup.sh install              # every skill (symlinks in ~/.claude/skills) and the context
 ```
 
 ```bash
-./setup.sh list                 # what is available: categories, skills, tools, context
+./setup.sh list                 # what is available: categories, skills, context
 ./setup.sh status               # what is installed
 ./setup.sh install cpp-class    # one skill, and the skills it requires
 ./setup.sh install cpp/ docs/   # whole categories
-./setup.sh update               # pull the last version, repair the links, rebuild the tools
+./setup.sh update               # pull the last version, repair the links
 ./setup.sh doctor --fix         # repair the installed skills (moved, removed, missing requirements)
 ./setup.sh remove               # remove everything this repository installed
 ```
@@ -118,7 +117,8 @@ Invoked by hand, they read the request, the project and the language, then load 
 
 ## Skills
 One folder per category in [`skills/`](skills/README.md); the README of each category has the detailed table (what
-each skill does, what it installs with it) and examples.
+each skill does, what it installs with it) and examples. The style is checked by
+[`xstyle`](https://github.com/TsukiNi22/xstyle) (`sudo dnf install xstyle` from [my-universe](https://tsukini22.github.io/my-universe/)).
 
 <!-- generated:categories -->
 | Category | What it covers | Skills |
@@ -128,13 +128,13 @@ each skill does, what it installs with it) and examples.
 | [libutils](skills/libutils/README.md) | API reference, exceptions, install / update, setup in a project | `libutils`, `libutils-exception`, `libutils-install`, `libutils-setup` |
 | [Tests](skills/tests/README.md) | GoogleTest (C++), the other frameworks, coverage | `coverage`, `cpp-tests`, `tests` |
 | [Style](skills/style/README.md) | Code style and comments for the other languages | `coding-style`, `comments` |
-| [Documentation](skills/docs/README.md) | README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, update of every doc / site / package / install script after changes, documentation sites with search in the claude-cluster style | `better-explain-doc`, `better-html-doc`, `better-html-style`, `better-protocol-doc`, `docs-update`, `explain-doc`, `html-doc`, `html-style`, `protocol-doc`, `readme-style`, `report`, `wiki-style` |
+| [Documentation](skills/docs/README.md) | README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, update of every doc / site / package / install script after changes, documentation sites with search in the xcluster style | `better-explain-doc`, `better-html-doc`, `better-html-style`, `better-protocol-doc`, `docs-update`, `explain-doc`, `html-doc`, `html-style`, `protocol-doc`, `readme-style`, `report`, `wiki-style` |
 | [Git](skills/git/README.md) | Git conventions and local commit of the pending diff (commits, branches, pull requests, changelog), the pre-commit hooks and the CI/CD workflows | `ci-cd`, `git-commit`, `git-conventions`, `pre-commit` |
 | [Audit](skills/audit/README.md) | Bugs / UB, security (passes fixing every flaw until a clean one), quality, dependencies (licenses, vulnerabilities), benchmark / profiling | `audit-bugs`, `audit-deps`, `audit-quality`, `audit-security`, `benchmark` |
 | [Legal](skills/legal/README.md) | Its license, and the compliance check and setup - GDPR / RGPD, cookies, legal notice, terms, consumer law, accessibility (RGAA, EAA), language, licenses and credits, mandatory mentions, DSA, AI Act, CRA, NIS2, Data Act - global or web | `legal-check`, `legal-setup`, `license` |
 | [UX](skills/ux/README.md) | Several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website) | `color-modes-project`, `color-modes-website`, `multilingual-project`, `multilingual-website` |
 | [Studio](skills/studio/README.md) | Scans the audio, image, video, 3D and simulation / VFX / rendering tools of the computer (programs, MCP servers, connectors, GPU), finds free tools for what is missing and installs the accepted ones, then generates a /studio router and one skill per domain saying which tool to use, where, how and why | `setup-studio` |
-| [System](skills/system/README.md) | Free space on the computer and in the data of Claude Code / claude-cluster, chosen in a QCM, heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end | `computer-clean`, `memory-guard`, `sliced-work` |
+| [System](skills/system/README.md) | Free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end | `computer-clean`, `memory-guard`, `sliced-work` |
 | [AI workflow](skills/ai/README.md) | --rtk outputs, QCM questions, clarification, ideation, a run without interruption, a clean pause resumed at the next continue, session context, the user's voice, handover, onboarding, presentations, full git permission, linked sessions, session progress logged to Discord / files / APIs | `ask-at-end`, `clarify`, `continue-work`, `export`, `full-permission`, `ideation`, `interactive-questions`, `onboard`, `pause`, `presentation`, `rtk`, `session-link`, `session-log`, `setup-context`, `write-like-me` |
 | [Code mode](skills/code-mode/README.md) | The local MCP servers driven by one Python script whose printed output alone enters the context (-50 to -90% tokens on batches, chains and big results), MCP tools and a command line on one engine, background jobs, usage limits and partial failures resumed, recipes, profiles for Blender and Roblox Studio, hooks, an optional sandbox | `code-mode` |
 <!-- /generated:categories -->
@@ -154,14 +154,6 @@ One Python script calls the tools; only what it prints enters the context.
 /code-mode setup      # a project, the whole computer or Claude Desktop: servers moved behind it, hooks, sandbox
 ```
 
-## Tools
-
-| Tool | Description |
-|---|---|
-| [`claude-cluster`](tools/claude-cluster/README.md) | Several Claude Code sessions (and other agents) driven from one terminal (FTXUI) or window (Qt6): transcripts, skills, git, tokens, permissions, a global session driving the others, voice, headless commands. Built and installed by `setup.sh` (`~/.local/bin`). |
-| [`xstyle`](https://github.com/TsukiNi22/xstyle) | Own repository: checker / fixer of my coding style used by the skills, the pre-commit hook and the CI images (`sudo dnf install xstyle` from [my-universe](https://tsukini22.github.io/my-universe/)). |
-| [Graph explorer](https://tsukini22.github.io/ai-utils/) | Web page of the `gh-pages` branch: the project graph of [`html-doc`](skills/docs/html-doc/SKILL.md) for any public GitHub / GitLab repository (`?repo=owner/name`). |
-
 ## Context
 What every Claude Code session loads on my computers, not a skill: the global `CLAUDE.md`, `RTK.md`, the session
 hooks and `sudo-askpass`. Installed by the same `setup.sh` in `~/.claude` (`./setup.sh context <command>` for it
@@ -172,12 +164,11 @@ alone); details in [`context/README.md`](context/README.md).
 ```text
 ai-utils/
 ├── skills/       the skills, one folder per category (skills/README.md); the routers in skills/routers/
-├── tools/        the programs built by setup.sh (claude-cluster)
 ├── context/      the global context of Claude Code (CLAUDE.md, RTK.md, hooks, sudo-askpass)
 ├── claude-ai/    the claude.ai packaging (build.py, preferences.md)
 ├── scripts/      repository scripts: the README tables (readme.py), the checks run by the CI (check.py)
 ├── audit/        reports of the audits run on this repository
-├── setup.sh      installer of the skills, the tools and the context
+├── setup.sh      installer of the skills and the context
 └── INSTALL.md    every command of setup.sh, the plugin marketplace, claude.ai
 ```
 
