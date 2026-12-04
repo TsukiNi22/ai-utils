@@ -34,6 +34,7 @@ multilingual-website
 color-modes-project
 color-modes-website
 setup-studio
+gameplay-mockups
 session-link
 session-log
 code-mode

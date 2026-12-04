@@ -91,6 +91,7 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | a job of several minutes (render, generation, encode, batch) resumable after a crash, "en slicing", "par morceaux" | `sliced-work` (uses `memory-guard`) | - |
 | set up / scan / refresh the creative tools (audio, image, video, 3D, simulation / VFX / rendering, their MCP servers) as skills | `setup-studio` (then `/studio` routes the creative requests) | - |
 | a creative request: sound, music, voice, image, video, 3D model, simulation, render | the `studio` router when it was generated (`/studio`), else propose `setup-studio` | - |
+| show a game idea: fake gameplay screenshots, concept screenshots, art direction of a game, "maquettes de gameplay" | `gameplay-mockups` | - |
 | commit the current diff locally ("fais le commit") | `git-commit` | `git` |
 | update every doc / site / wiki / package / install script after changes or a new version | `docs-update` | `doc` |
 | commit message, branch, PR, tag, release, CHANGELOG | `git-conventions` | `git` |
