@@ -107,7 +107,7 @@
     },
     {
       "name": "studio-skills",
-      "description": "Creative studio: scans the audio, image, video, 3D and simulation / VFX / rendering tools of the computer (programs, MCP servers, connectors, GPU), finds free tools for what is missing and installs the accepted ones, then generates a /studio router and one skill per domain saying which tool to use, where, how and why; fake gameplay screenshots of a game idea (real low-poly 3D with a HUD) and its art direction brief (skills: gameplay-mockups, setup-studio)",
+      "description": "Creative studio: scans the audio, image, video, 3D and simulation / VFX / rendering tools of the computer (programs, MCP servers, connectors, GPU), finds free tools for what is missing and installs the accepted ones, then generates a /studio router and one skill per domain saying which tool to use, where, how and why; fake gameplay screenshots and concept art of a game idea (real 3D, realistic or low-poly, with a HUD) and its art direction brief (skills: gameplay-mockups, setup-studio)",
       "source": "./",
       "strict": false,
       "skills": [

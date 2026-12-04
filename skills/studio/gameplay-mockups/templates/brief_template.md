@@ -19,7 +19,8 @@
 <view per mode: on foot, vehicle, building>
 
 ## 6. Art direction
-- **Rendering**: <matte low-poly / toon with outlines / pixel>, with the shape rules (chamfers, flat shading, detail density)
+- **Rendering**: <realistic / matte low-poly / toon with outlines / pixel>, with the shape rules (bevels, materials,
+  detail density)
 - **Palette**: <the keys and their hex, and what each color is for>
 - **Light and post-process**: <time of day, shadows, bloom limited to emissives, depth of field, filters per zone>
 - **HUD**: <theme, and what each corner of the screen holds>

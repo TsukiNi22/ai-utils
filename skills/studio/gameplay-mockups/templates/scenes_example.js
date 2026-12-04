@@ -39,3 +39,24 @@ SCENES.iso=()=>{ seed(9); const S=new Builder();
   return {S,P,theme:'pixel',hud:r=>hudPanel('left:24px;top:20px',`<div class="row" style="gap:26px;font-size:20px">${icon('box',26)} 124 ${icon('coin',26)} 860 ${icon('user',26)} 12</div>`)+
     hudHotbar([['build','House'],['box','Warehouse'],['wrench','Workshop'],['gear','Mill',null,true]],0)};
 };
+SCENES.real=()=>{ seed(7); const S=new Builder();
+  // realistic style: physically based materials with small patterns (world units), smooth shapes, a greebled hall, fog and shafts
+  const wall=GREEBLE('#3a3f47',{s:1.2}), plate=METAL('#4a5059',{s:0.8}), floor={c:'#2a2e34',r:0.5,m:0.6,p:'grate',s:0.4};
+  S.at([0,-0.1,-24],[0,0,0],1,()=>S.box(16,0.2,64,floor));
+  for(const x of [-7,7]) S.at([x,8,-24],[0,0,0],1,()=>S.sbox(2,16,64,wall,0.03,8));
+  S.at([0,16.5,-24],[0,0,0],1,()=>S.box(16,1,64,wall));
+  for(let z=-2;z>-52;z-=6) for(const s of [-1,1]){
+    S.at([s*5.4,4,z],[0,0,0],1,()=>S.sbox(0.9,8,0.9,plate,0.12,12));                          // pillar
+    S.at([s*5.2,0.9,z-3],[0,0,0],1,()=>greebleBlock(S,1.2,1.8,2.2,{lights:0.5}));             // machine block
+    S.at([s*5.4,7.2,z+0.5],[0,0,0],1,()=>S.ssphere(0.09,{c:'#ffb25a',e:1},8)); S.light([s*5.2,7,z+0.5],'#ffb25a',1.4,9); }
+  cable(S,[-5.4,7.6,-8],[5.4,7.6,-14],1.6,0.05,plate);                     // a hanging cable
+  S.at([0,7,-55.9],[0,0,0],1,()=>S.box(6,9,0.2,{c:'#cfe0ff',e:0.7}));                          // bright opening at the end
+  S.at([0,0,-5],[0,165,0],1,()=>figure(S,{build:'f',accent:'#62cfe2',led:'#45dcff',slots:['#45dcff','#45dcff'],
+    armL:{fwd:-18,abd:8,el:20},armR:{fwd:22,abd:8,el:30},legL:{fwd:16,knee:10},legR:{fwd:-14,knee:22}}));
+  const cam={pos:[1.3,1.75,-0.6],target:[-0.2,1.5,-12],fov:52};
+  const P={style:'real',cam,bg:{mode:'solid',color:[0.03,0.033,0.04]},sun:[-0.3,0.8,0.3],sunCol:[0.45,0.45,0.5],
+    sky:[0.08,0.09,0.11],gnd:[0.05,0.045,0.04],emisK:2.6,fog:0.016,fogCol:[0.05,0.055,0.065],ao:{r:0.45,k:0.9},
+    greeble:{k:1,density:1,c1:'#ffb25a',c2:'#cfe6ff'},shafts:{pos:[0,6,-56],k:0.6,th:0.6},shadow:{c:[0,0,-6],r:8},dof:{focus:4.6,range:8,max:3},
+    grade:{expo:1.0,bloom:0.8,bloomTh:0.85,vig:0.45,con:1.1,sat:0.92,grain:0.03}};
+  return {S,P,theme:'scifi',hud:r=>{ const p=r.project([-5.2,2,-8]); return hudPrompt(p[0]+20,p[1]-20,'E','Open','maintenance block'); }};
+};

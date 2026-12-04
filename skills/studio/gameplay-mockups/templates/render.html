@@ -10,6 +10,6 @@ const hud=document.getElementById('hud'); hud.style.width=W+'px'; hud.style.heig
 try{ const sc=SCENES[n](); const t0=performance.now(); const r=render(sc.S,sc.P,cv);
   if(W!==1920){ const k=W/1920; const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k,v[1]/k,v[2]]; }; }
   hud.innerHTML=hudTheme(sc.theme||'flat',sc.themeOver||{})+(sc.hud?sc.hud(r):'');
-  window.__info={tris:Object.values(sc.S.batches).reduce((a,b)=>a+b.data.length/33,0)|0,ms:(performance.now()-t0)|0}; window.__done=true; }
+  window.__info={tris:sc.S.triCount(),ms:(performance.now()-t0)|0}; window.__done=true; }
 catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
 </script></body></html>
