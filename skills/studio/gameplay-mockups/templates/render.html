@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;overflow:hidden;background:#000}#c,#hud{position:absolute;left:0;top:0}</style>
+<script src="engine.js"></script><script src="models.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="scenes.js"></script>
+</head><body><canvas id="c"></canvas><div id="hud"></div>
+<script>
+const q=new URLSearchParams(location.search); const n=q.get('s'); const W=+(q.get('w')||1920), H=+(q.get('h')||1080);
+document.body.style.width=W+'px'; document.body.style.height=H+'px';
+const cv=document.getElementById('c'); cv.width=W; cv.height=H; cv.style.width=W+'px'; cv.style.height=H+'px';
+const hud=document.getElementById('hud'); hud.style.width=W+'px'; hud.style.height=H+'px'; hud.style.transform=`scale(${W/1920})`; hud.style.transformOrigin='0 0';
+try{ const sc=SCENES[n](); const t0=performance.now(); const r=render(sc.S,sc.P,cv);
+  if(W!==1920){ const k=W/1920; const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k,v[1]/k,v[2]]; }; }
+  hud.innerHTML=hudTheme(sc.theme||'flat',sc.themeOver||{})+(sc.hud?sc.hud(r):'');
+  window.__info={tris:Object.values(sc.S.batches).reduce((a,b)=>a+b.data.length/33,0)|0,ms:(performance.now()-t0)|0}; window.__done=true; }
+catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
+</script></body></html>

@@ -90,7 +90,7 @@ handy on another machine or in a Claude Code on the web session:
 | `audit-skills` | audit-bugs, audit-deps, audit-quality, audit-security, benchmark |
 | `legal-skills` | legal-check, legal-setup, license |
 | `ux-skills` | color-modes-project, color-modes-website, multilingual-project, multilingual-website |
-| `studio-skills` | setup-studio |
+| `studio-skills` | gameplay-mockups, setup-studio |
 | `system-skills` | computer-clean, erase, memory-guard, sliced-work |
 | `ai-skills` | ask-at-end, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me |
 | `code-mode-skills` | code-mode |

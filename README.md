@@ -9,7 +9,7 @@ one teaches the assistant how I work (code style, file layout, tooling), so that
 One installer, [`setup.sh`](setup.sh), for the skills and the global [context](#context).
 
 <!-- generated:counts -->
-**67 skills** in 14 categories and **9 routers**.
+**68 skills** in 14 categories and **9 routers**.
 <!-- /generated:counts -->
 
 ### Table of Contents
@@ -90,6 +90,7 @@ Once installed, a skill is used **automatically** when the request matches it, o
 | link sessions on two computers (files, requests) | `/session-link` (host on one, join on the other) |
 | follow a session from Discord, Telegram, the phone (ntfy), Slack, a file, an API or a port | `/session-log <url or path...>`, `/session-log stop` |
 | use my audio / image / video / 3D / VFX tools | `/setup-studio` once (scans, fills the gaps, generates `/studio`), then `/studio` |
+| see what a game idea would look like | `/gameplay-mockups <the idea>` (~10 fake screenshots and a brief) |
 | free disk space | *"clean my computer"* (`computer-clean`) |
 | erase a file or a secret for good, traces included | *"efface ~/old/keys sans laisser de trace"* (`erase`) |
 | keep the RAM / swap safe during heavy jobs | *"fais gaffe à la mémoire"* (`memory-guard`) |
@@ -134,7 +135,7 @@ each skill does, what it installs with it) and examples. The style is checked by
 | [Audit](skills/audit/README.md) | Bugs / UB, security (passes fixing every flaw until a clean one), quality, dependencies (licenses, vulnerabilities), benchmark / profiling | `audit-bugs`, `audit-deps`, `audit-quality`, `audit-security`, `benchmark` |
 | [Legal](skills/legal/README.md) | Its license, and the compliance check and setup - GDPR / RGPD, cookies, legal notice, terms, consumer law, accessibility (RGAA, EAA), language, licenses and credits, mandatory mentions, DSA, AI Act, CRA, NIS2, Data Act - global or web | `legal-check`, `legal-setup`, `license` |
 | [UX](skills/ux/README.md) | Several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website) | `color-modes-project`, `color-modes-website`, `multilingual-project`, `multilingual-website` |
-| [Studio](skills/studio/README.md) | Scans the audio, image, video, 3D and simulation / VFX / rendering tools of the computer (programs, MCP servers, connectors, GPU), finds free tools for what is missing and installs the accepted ones, then generates a /studio router and one skill per domain saying which tool to use, where, how and why | `setup-studio` |
+| [Studio](skills/studio/README.md) | Scans the audio, image, video, 3D and simulation / VFX / rendering tools of the computer (programs, MCP servers, connectors, GPU), finds free tools for what is missing and installs the accepted ones, then generates a /studio router and one skill per domain saying which tool to use, where, how and why; fake gameplay screenshots of a game idea (real low-poly 3D with a HUD) and its art direction brief | `gameplay-mockups`, `setup-studio` |
 | [System](skills/system/README.md) | Free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, files / texts / devices erased for good (zeros where they were, read back, their traces, the free space, RAM and swap), heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end | `computer-clean`, `erase`, `memory-guard`, `sliced-work` |
 | [AI workflow](skills/ai/README.md) | --rtk outputs, QCM questions, clarification, ideation, a run without interruption, a clean pause resumed at the next continue, session context, the user's voice, handover, onboarding, presentations, full git permission, linked sessions, session progress logged to Discord / files / APIs | `ask-at-end`, `clarify`, `continue-work`, `export`, `full-permission`, `ideation`, `interactive-questions`, `onboard`, `pause`, `presentation`, `rtk`, `session-link`, `session-log`, `setup-context`, `write-like-me` |
 | [Code mode](skills/code-mode/README.md) | The local MCP servers driven by one Python script whose printed output alone enters the context (-50 to -90% tokens on batches, chains and big results), MCP tools and a command line on one engine, background jobs, usage limits and partial failures resumed, recipes, profiles for Blender and Roblox Studio, hooks, an optional sandbox | `code-mode` |
