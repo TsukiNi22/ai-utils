@@ -123,3 +123,132 @@ function fpArm(S,cam,o){
   else if(T==='pickaxe'){ S.tube([0,-0.13,0],[0,0.33,0],0.016,6,'#6b4a33'); S.at([0,0.34,0],[0,0,0],1,()=>{ S.hull([[0,-0.02,-0.2],[0,0.02,-0.2],[0.015,0,0.0],[-0.015,0,0],[0,-0.02,0.2],[0,0.02,0.2],[0,0.035,0],[0,-0.035,0]],m); tip=S.wp([0,0,0.2]); }); }
   S.pop(); S.pop(); S.pop(); return {tip};
 }
+
+// =====================================================================
+//  Smooth models for the 'real' style (smooth surfaces, PBR materials, procedural patterns)
+// =====================================================================
+// material helpers: metal, painted plate, fabric, skin (fields r / m / p / s / g read by the 'real' style only)
+const METAL=(c,o={})=>({c,r:0.38,m:0.85,p:'panels',s:1,g:0.3,...o});
+const PAINT=(c,o={})=>({c,r:0.5,m:0.15,p:'panels',s:0.6,g:0.25,...o});
+const GREEBLE=(c,o={})=>({c,r:0.45,m:0.6,p:'greeble',s:2,g:0.45,...o});
+const CLOTH=(c,o={})=>({c,r:0.8,m:0,p:'fabric',s:0.4,...o});
+const SKIN=(c,o={})=>({c,r:0.5,m:0,p:'skin',s:0.2,...o});
+
+// ---------- smooth character with a pose (feet on y=0, looking towards +Z, its left hand on +X) ----------
+// o: {h: height (1.75), build: 'f'|'m', suit, plate, skin, glove, boot: materials; hair: color | null, hairStyle: 'short'|'long'|'tail',
+//     helmet: bool, visor: material, plates: bool (armor plates), accent: color of the emissive piping | null, led: color of a temple LED | null,
+//     slots: [colors] (glowing modules on the back), spine / head: [rx,ry,rz] degrees,
+//     armL / armR: {fwd: swing forward, abd: away from the body, el: elbow bend, tw: twist} or false (torn off), legL / legR: {fwd, abd, knee},
+//     toolL / toolR: fn(S) drawn in the fist (origin in the fist, +Z where the thumb points, -Y towards the finger tips), eye: camera pos (LED glow)}
+// returns world points {head, eyes, led, chest, back, handL, handR, footL, footR, hip}
+function figure(S,o={}){
+  const f=(o.build||'f')==='f', k=(o.h||1.75)/1.75, J={};
+  const suit=o.suit||CLOTH('#26324d'), plate=o.plate||PAINT('#33415f',{s:0.3}), skin=o.skin||SKIN('#d3ad97');
+  const glove=o.glove||{c:'#1b1d22',r:0.55,p:'fabric',s:0.2}, boot=o.boot||{c:'#17191d',r:0.45,m:0.2,p:'panels',s:0.25};
+  const acc=o.accent?{c:o.accent,e:0.8,r:0.3}:null;
+  // limb lofted along -Y: prof = [[t (0 top .. 1 bottom), width, depth, z offset]], piping on the outer side (sx)
+  const limb=(L,prof,m,sx,pipe)=>{ const rings=prof.map(([t,w,d,zo])=>Builder.ring(w,d,-t*L,18,2.2,[0,zo])).reverse();
+    S.loft(rings,m,{caps:true});
+    if(acc&&pipe){ const pts=prof.filter(([t])=>t>=pipe[0]&&t<=pipe[1]).map(([t,w,d,zo])=>[sx*(w/2-0.002),-t*L,zo]);
+      for(let i=0;i+1<pts.length;i++) S.capsule(pts[i],pts[i+1],0.0055,0.0055,acc,6); } };
+  const g=f?1:1.06;
+  const TH=[[0,0.165*g,0.17*g,0],[0.12,0.158*g,0.165*g,0.006],[0.45,0.13*g,0.14*g,0.008],[0.8,0.104*g,0.112*g,0.002],[1,0.096*g,0.1*g,0]];
+  const SH=[[0,0.092*g,0.098*g,0],[0.14,0.096*g,0.108*g,-0.008],[0.32,0.1*g,0.114*g,-0.012],[0.62,0.072*g,0.08*g,-0.004],[0.9,0.058*g,0.062*g,0],[1,0.058*g,0.062*g,0]];
+  const BT=[[0.5,0.084*g,0.094*g,-0.004],[0.62,0.08*g,0.088*g,-0.003],[0.9,0.072*g,0.076*g,0],[1,0.074*g,0.078*g,0]];
+  const UA=f?[[0,0.088,0.094,0],[0.25,0.084,0.09,0],[0.6,0.074,0.076,0],[1,0.062,0.062,0]]:[[0,0.104,0.11,0],[0.25,0.1,0.106,0],[0.6,0.088,0.09,0],[1,0.072,0.072,0]];
+  const FA=f?[[0,0.062,0.062,0],[0.25,0.068,0.064,0.003],[0.7,0.052,0.044,0],[1,0.046,0.036,0]]:[[0,0.072,0.072,0],[0.25,0.08,0.074,0.003],[0.7,0.06,0.05,0],[1,0.052,0.04,0]];
+  S.push([0,0,0],[0,0,0],k);
+  // ----- legs -----
+  for(const [sx,L] of [[1,o.legL||{}],[-1,o.legR||{}]]){ const hx=sx*(f?0.094:0.092);
+    S.push([hx,0.93,0],[-(L.fwd||0),0,sx*(L.abd||0)],1);
+      limb(0.44,TH,suit,sx,[0.1,1]);
+      if(o.plates) S.at([sx*0.004,-0.21,0.064],[5,0,0],1,()=>S.sbox(0.1*g,0.19,0.036,plate,0.45,12));
+      S.push([0,-0.44,0],[L.knee||0,0,0],1);
+        S.ssphere([0.048*g,0.05,0.052*g],suit,12); if(o.plates) S.at([0,-0.01,0.05*g],[-6,0,0],1,()=>S.sbox(0.07*g,0.085,0.03,plate,0.48,12));
+        limb(0.42,SH,suit,sx,null); limb(0.42,BT,boot,sx,[0.5,0.9]);
+        if(o.plates) S.at([0,-0.17,0.05],[-4,0,0],1,()=>S.sbox(0.07*g,0.17,0.03,plate,0.45,12));
+        S.at([0,-0.455,0.05],[(L.fwd||0)-(L.knee||0),0,0],1,()=>{ S.sbox(0.088*g,0.07,0.25,boot,0.38,14); J[sx>0?'footL':'footR']=S.wp([0,-0.035,0]); });
+      S.pop();
+    S.pop(); }
+  // ----- pelvis -----
+  S.at([0,0.975,0],[0,0,0],1,()=>S.ssphere([f?0.172:0.16,0.12,f?0.12:0.112],suit,18));
+  J.hip=S.wp([0,0.97,0]);
+  // ----- spine: torso, arms, head -----
+  S.push([0,0.98,0],o.spine||[0,0,0],1); S.push([0,-0.98,0],[0,0,0],1);
+    const R=(y,w,d,zo=0)=>Builder.ring(w,d,y,22,2.5,[0,zo]);
+    const T=f?[R(0.98,0.3,0.19),R(1.06,0.27,0.175),R(1.13,0.235,0.165,0.004),R(1.2,0.245,0.17,0.006),R(1.26,0.265,0.19,0.016),R(1.31,0.28,0.21,0.026),R(1.36,0.295,0.195,0.014),R(1.42,0.29,0.155,0.002),R(1.47,0.2,0.12),R(1.5,0.1,0.095)]
+             :[R(0.98,0.28,0.18),R(1.06,0.28,0.18),R(1.14,0.29,0.19,0.004),R(1.23,0.32,0.205,0.008),R(1.32,0.36,0.215,0.012),R(1.4,0.38,0.2,0.006),R(1.46,0.33,0.155),R(1.5,0.2,0.12),R(1.53,0.11,0.1)];
+    S.loft(T,suit,{caps:true});
+    if(o.plates){ if(f) S.at([0,1.41,0.07],[-14,0,0],1,()=>S.sbox(0.2,0.07,0.04,plate,0.45,14));
+      else S.at([0,1.33,0.088],[-6,0,0],1,()=>S.sbox(0.27,0.2,0.055,plate,0.45,16));
+      S.at([0,1.04,0.08],[4,0,0],1,()=>S.sbox(0.17,0.08,0.035,plate,0.4,12)); }
+    if(acc){ for(const x of [-0.05,0.05]) S.capsule([x*1.1,1.02,f?0.093:0.09],[x*0.9,f?1.2:1.42,f?0.084:0.108],0.0055,0.0055,acc,6);
+      S.lathe([[f?0.148:0.142,1.0],[f?0.15:0.144,1.01]],acc,{seg:32}); }
+    J.chest=S.wp([0,1.32,0.13]); J.back=S.wp([0,1.3,-0.13]);
+    // back slots (modules)
+    S.at([0,1.29,-0.1],[0,0,0],1,()=>{ S.sbox(0.19,0.3,0.06,o.plates?plate:{c:'#2a2e35',r:0.5,m:0.5,p:'panels',s:0.2},0.35,14);
+      (o.slots||[]).forEach((c,i)=>S.at([0,0.09-i*0.09,-0.033],[0,0,0],1,()=>{ S.sbox(0.13,0.06,0.03,{c:'#1d2026',r:0.4,m:0.6},0.3,10);
+        S.at([0,0,-0.016],[0,0,0],1,()=>S.sbox(0.1,0.025,0.01,{c,e:1},0.4,8)); })); });
+    // arms
+    for(const [sx,A,tool,key] of [[1,o.armL===false?false:(o.armL||{}),o.toolL,'handL'],[-1,o.armR===false?false:(o.armR||{}),o.toolR,'handR']]){
+      if(A===false){ S.at([sx*(f?0.16:0.19),f?1.42:1.445,0],[0,0,sx*20],1,()=>{ // torn off: a dark socket and cut wires
+        S.ssphere([0.042,0.046,0.044],{c:'#1b1d21',r:0.45,m:0.7},12); S.at([0,-0.03,0],[0,0,0],1,()=>S.scyl(0.03,0.036,0.04,{c:'#2a2d33',r:0.4,m:0.8},12));
+        for(let i=0;i<5;i++) S.capsule([rnd(-0.015,0.015),-0.04,rnd(-0.015,0.015)],[rnd(-0.05,0.05),-rnd(0.07,0.13),rnd(-0.05,0.05)],0.005,0.004,i%2?{c:'#e0883a',e:0.5}:{c:'#121315',r:0.5},6);
+        J[key]=S.wp([0,-0.05,0]); }); continue; }
+      S.push([sx*(f?0.16:0.19),f?1.42:1.445,0],[-(A.fwd||0),A.tw||0,sx*(A.abd===undefined?7:A.abd)],1);
+        S.at([-sx*0.004,-0.01,0],[0,0,0],1,()=>S.ssphere([f?0.047:0.058,f?0.052:0.062,f?0.05:0.062],o.plates?plate:suit,14));
+        limb(0.28,UA,suit,sx,[0.2,1]);
+        S.push([0,-0.28,0],[-(A.el||0),0,0],1);
+          S.ssphere(f?0.032:0.037,suit,10);
+          limb(0.25,FA,suit,sx,null);
+          if(o.plates) S.at([0,-0.12,0.006],[0,0,0],1,()=>S.sbox(f?0.07:0.08,0.15,f?0.064:0.072,plate,0.48,12));
+          S.push([0,-0.255,0],[0,0,0],1);
+            S.at([0,-0.045,0],[0,0,0],1,()=>S.sbox(f?0.064:0.072,0.09,0.032,glove,0.45,12));
+            S.at([0,-0.076,0.012],[0,0,0],1,()=>S.sbox(f?0.062:0.07,0.05,0.048,glove,0.5,12));
+            S.capsule([-sx*0.03,-0.02,0.012],[-sx*0.034,-0.06,0.035],0.011,0.009,glove,8);
+            J[key]=S.wp([0,-0.065,0]);
+            if(tool) S.at([0,-0.065,0.012],[0,0,0],1,()=>tool(S));
+          S.pop();
+        S.pop();
+      S.pop(); }
+    // neck and head
+    S.capsule([0,1.47,-0.004],[0,1.59,0.01],f?0.046:0.054,f?0.042:0.05,skin,14);
+    S.at([0,1.495,0],[0,0,0],1,()=>S.torus(f?0.052:0.06,0.028,0.01,{c:'#1b1e24',r:0.4,m:0.7},{seg:28,ss:8,p:6}));
+    S.push([0,1.665,0.008],o.head||[0,0,0],1);
+      const hs=f?0.94:1;
+      if(o.helmet){ S.ssphere([0.108*hs,0.13*hs,0.118*hs],plate,22); S.at([0,0.0,0.07*hs],[0,0,0],1,()=>S.sbox(0.19*hs,0.06,0.07,o.visor||{c:'#101820',r:0.08,m:0.9},0.45,16)); }
+      else {
+        const H=[[-0.108,0.04,0.035,0.058],[-0.1,0.07,0.07,0.048],[-0.078,0.108,0.12,0.028],[-0.045,0.13,0.162,0.012],[-0.008,0.142,0.184,0.002],
+                 [0.032,0.15,0.195,-0.005],[0.072,0.146,0.19,-0.011],[0.104,0.122,0.162,-0.014],[0.124,0.075,0.104,-0.015],[0.132,0.02,0.03,-0.015]];
+        S.push([0,0,0],[0,0,0],hs);
+        S.loft(H.map(([y,w,d,zo])=>Builder.ring(w,d,y,24,2.3,[0,zo])),skin,{caps:true});
+        S.at([0,-0.022,0.094],[-8,0,0],1,()=>S.ssphere([0.011,0.022,0.013],skin,10));
+        const eyeM={c:'#101317',r:0.12,m:0.2}, brow={c:o.hair||'#3a3026',r:0.7};
+        for(const x of[-0.03,0.03]){ S.at([x,0.004,0.084],[0,0,0],1,()=>S.ssphere([0.011,0.0048,0.004],eyeM,10));
+          S.at([x*1.04,0.024,0.087],[0,0,x>0?-6:6],1,()=>S.ssphere([0.015,0.0028,0.004],brow,8)); }
+        S.at([0,-0.06,0.087],[0,0,0],1,()=>S.ssphere([0.017,0.0036,0.004],shade(skin,0.62),8));
+        for(const x of[-0.071,0.071]) S.at([x,-0.004,-0.008],[0,0,0],1,()=>S.ssphere([0.01,0.024,0.016],skin,8));
+        if(o.hair){ const hm={c:o.hair,r:0.62,p:'fabric',s:0.06};
+          S.at([0,0.056,-0.014],[-14,0,0],1,()=>S.ssphere([0.0805,0.09,0.104],hm,22));
+          for(const x of[-1,1]) S.at([x*0.05,0.06,0.05],[0,0,x*-30],1,()=>S.ssphere([0.034,0.022,0.04],hm,10));
+          if(o.hairStyle==='long') S.at([0,-0.04,-0.06],[10,0,0],1,()=>S.ssphere([0.082,0.12,0.045],hm,14));
+          if(o.hairStyle==='tail'){ S.capsule([0,0.06,-0.1],[0,-0.13,-0.135],0.03,0.012,hm,10); S.at([0,0.045,-0.1],[25,0,0],1,()=>S.torus(0.02,0.012,0.008,{c:'#15171b',r:0.4},{seg:16,ss:6})); } }
+        S.pop(); }
+      J.head=S.wp([0,0,0]); J.eyes=S.wp([0,0.005,0.09]);
+      if(o.led){ S.at([0.068*hs,0.03,0.042],[0,-28,-90],1,()=>{ S.scyl(0.014,0.015,0.006,{c:'#22262c',r:0.3,m:0.8},16); S.at([0,0.004,0],[0,0,0],1,()=>S.scyl(0.0095,0.0095,0.004,{c:o.led,e:1},16)); });
+        J.led=S.wp([0.075*hs,0.03,0.044]); S.light([0.09,0.03,0.05],o.led,0.05,0.5);
+        if(o.eye){ const prev=S.cur; S.use('fx','add',{noShadow:1}); S.flare([0.077*hs,0.03,0.044],0.022,o.led,o.eye,{a:0.8}); S.cur=prev; } }
+    S.pop();
+  S.pop(); S.pop();
+  S.pop();
+  return J;
+}
+// ---------- greebled block: a rounded box with a greeble surface, a few real parts on top for the silhouette ----------
+// o: {mat, parts (count of extra boxes / pipes), seed, lights: chance of a small lamp}
+function greebleBlock(S,w,h,d,o={}){ const m=o.mat||GREEBLE('#4a4f57'); S.sbox(w,h,d,m,0.06,16);
+  const n=o.parts===undefined?6:o.parts;
+  for(let i=0;i<n;i++){ const fx=rnd(-0.42,0.42)*w, fz=rnd(-0.42,0.42)*d, bw=rnd(0.08,0.25)*w, bd=rnd(0.08,0.25)*d, bh=rnd(0.04,0.15)*h;
+    if(rnd()<0.6) S.at([fx,h/2+bh/2,fz],[0,0,0],1,()=>S.sbox(bw,bh,bd,shade(m,rnd(0.75,1.15)),0.08,12));
+    else { const r=Math.min(bw,bd)*0.25; S.at([fx,h/2+r,fz],[0,rnd(0,180),0],1,()=>S.capsule([-bw,0,0],[bw,0,0],r,r,shade(m,0.8),10)); }
+    if(o.lights&&rnd()<o.lights) S.at([fx,h/2+bh+0.02*h,fz],[0,0,0],1,()=>S.ssphere(Math.min(0.03,0.12*Math.min(bw,bd,h)),{c:o.lightCol||'#ffb25a',e:1},8)); }
+}

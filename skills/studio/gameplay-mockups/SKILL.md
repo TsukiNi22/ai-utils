@@ -1,8 +1,8 @@
 ---
 name: gameplay-mockups
-description: Makes about ten fake gameplay screenshots (1920x1080, real low-poly 3D in a small WebGL2 engine rendered in headless Chrome, matte, toon or pixel style, with an HTML HUD on top) and an art direction brief for a game idea, after a questionnaire on the gameplay and the style or from reference images - screenshots that look like a real game, not AI art. Use whenever the user wants to see what a game idea would look like, gameplay mockups / fake screenshots / concept screenshots of a game, a visual pitch or art direction for a game, "maquettes de gameplay", "à quoi ressemblerait mon jeu", "fausses captures".
+description: Makes about ten fake gameplay screenshots, concept art and model sheets (1920x1080, real 3D built in code in a small WebGL2 engine rendered in headless Chrome - realistic style with physically based materials, greebled megastructures, smooth characters and volumetric light, or matte low-poly, toon or pixel - with an HTML HUD on the screenshots) and an art direction brief for a game idea, after a questionnaire on the gameplay and the style or from reference images - images that look like a real game, not AI art. Use whenever the user wants to see what a game idea would look like, gameplay mockups / fake screenshots / concept screenshots / concept art renders of a game, a visual pitch, the images of a GDD or an art direction for a game, "maquettes de gameplay", "à quoi ressemblerait mon jeu", "fausses captures".
 metadata:
-  summary: 'Fake gameplay screenshots of a game idea (~10 images 1920x1080: real low-poly 3D rendered in headless Chrome, matte / toon / pixel, HTML HUD) and an art direction brief, after a questionnaire on the gameplay and the style or from reference images.'
+  summary: 'Fake gameplay screenshots and concept renders of a game idea (~10 images 1920x1080: real 3D rendered in headless Chrome, realistic PBR / matte / toon / pixel, HTML HUD) and an art direction brief, after a questionnaire on the gameplay and the style or from reference images.'
   author: MaxPeix
 ---
 
@@ -14,6 +14,7 @@ metadata:
 - **About ten 1920x1080 images** that look like **screenshots of a real game**, not like AI-generated art. They are real
   3D scenes built in code with the mini WebGL2 engine of `templates/`, rendered in headless Chrome, with the HUD drawn
   in HTML on top.
+- When asked (a GDD, a pitch), **concept art and model sheets** made the same way, without HUD or labels.
 - **An art direction brief** in Markdown, usable by a developer or by Claude Code.
 
 Do not use an AI image generator for the screenshots unless the person explicitly asks for it: the "AI" look is
@@ -87,12 +88,13 @@ Cover what applies, with options invented for this concept:
 - **When reference images were given:**
   1. Look at them.
   2. Run `python3 palette.py <images>` to get their dominant colors.
-  3. Sum them up in 4 to 6 bullets: kind of rendering (matte low-poly / toon with outlines / pixel), palette in hex,
-     light and shadows, camera and focal length, detail density, UI style if any.
+  3. Sum them up in 4 to 6 bullets: kind of rendering (realistic / matte low-poly / toon with outlines / pixel),
+     palette in hex, light and shadows, camera and focal length, detail density, UI style if any.
   4. Pick the closest preset, then **have it confirmed in one question**: what is kept and what is adapted to the game.
   5. Never copy their logos, characters or brands.
 - **Otherwise, ask:**
-  - rendering: matte low-poly, toon with outlines, or pixel, with previews;
+  - rendering: realistic (physically based materials, greeble, fog and light shafts), matte low-poly, toon with
+    outlines, or pixel, with previews;
   - palette and mood: bright, pastel, dark and contrasted, desaturated, or per zone;
   - light: day, sunset, night, space;
   - HUD: `flat`, `scifi`, `cartoon`, `fantasy` or `pixel`, with ASCII previews;
@@ -124,10 +126,18 @@ Write `game.js` in the folder:
 Then write `scenes.js`: `const SCENES={};` then one function per scene, with the keys `'01'`, `'02'`... Each function
 returns `{S, P, theme, hud}`.
 
-Start from `scenes_example.js` (and `game_example.js`): a scene in space, a toon forest and an isometric pixel view.
+Start from `scenes_example.js` (and `game_example.js`): a scene in space, a toon forest, an isometric pixel view and a
+realistic sci-fi hall (`real`). In the realistic style, share the light presets in `env(zone)` (one per kind of place:
+outside, hall, studio...) and wrap the material presets in names of the game (`HULL`, `PLATE`...).
 
 **Keep the images consistent**: the same HUD numbers progressing from one scene to the next (credits, rank, level), the
 same names and the same palette everywhere.
+
+**Screenshot or concept art**:
+- A game screenshot carries the HUD.
+- A concept art, a model sheet or a logo has no HUD and no labels.
+- The information (parts, flows, numbers, states) goes in a readable schematic next to the image (an SVG), never as
+  labels over a render.
 
 ---
 
@@ -138,7 +148,12 @@ same names and the same palette everywhere.
 2. **Render everything**: `python3 shoot.py .`. Then `python3 sheet.py .` makes `out/sheet.jpg`, an overview.
 3. **Open each image at full size** and fix what is wrong. Deliver nothing you have not looked at.
 
-An image takes about 3 to 8 s in software rendering. When a scene crashes, `shoot.py` prints the JavaScript stack.
+An image takes about 3 to 8 s in software rendering (5 to 15 s in the realistic style). When a scene crashes,
+`shoot.py` prints the JavaScript stack.
+
+Render **one call at a time**: each `shoot.py` holds a headless Chrome of about 1 GB. On a small machine, run it
+through the memory guard of the computer (`memory-guard` skill) and `nice`. A small `r.sh` in the folder that renders,
+names `out/NN_name.png` and writes a small preview saves turns on a long series.
 
 ### Recipes and pitfalls (learned in practice)
 - **Placing a subject on screen**: compose in the camera frame, with `S.pushM(camFrame(cam)); S.at([x, y, -dist], …);
@@ -176,6 +191,49 @@ An image takes about 3 to 8 s in software rendering. When a scene crashes, `shoo
   - `pixel` turns off the depth blur, reduces the colors and enlarges the pixels. The terrain must go past the frame,
     or the background shows in bands.
 - **No brand, logo or existing character** in the images.
+- **Black or broken image**: a NaN from a degenerate shape (tube or capsule of length 0, zero normal) blacks out the
+  bloom. Find it by halves: comment out parts of the scene or `return` early.
+- **HUD in HTML**:
+  - no double quotes inside a `style="..."` attribute (`font-family:DejaVu Sans Mono,monospace`);
+  - styles shared through one `<style>` string with classes, instead of repeating them on every element.
+
+### Realistic style (`style: 'real'`)
+- **Materials**:
+  - Use the presets of `models.js`: `METAL`, `PAINT`, `GREEBLE`, `CLOTH`, `SKIN` (`(color, overrides)`), or
+    `{c, r, m, p, s, g, L}` (see the API).
+  - The pattern scale `s` is in world units. On a model scaled x40, raise `s` as much (6 to 8), or the pattern looks
+    like wicker or bricks.
+  - `p: 0` gives a plain surface (containers, crates).
+- **Shapes**:
+  - Use the smooth bricks (`sbox`, `scyl`, `ssphere`, `capsule`, `lathe`, `loft`, `torus`), not plain boxes, for
+    characters and machines.
+  - `lathe` and `torus` turn around Y and take `a0` / `a1` (degrees) for a partial ring.
+  - A disc and its rim must share the same axis, or the rim shows as a hoop.
+- **Megastructures**:
+  - Big surfaces in `GREEBLE` (its cells light up with `P.greeble`), plus a few `greebleBlock` for the silhouette.
+  - The scale comes from human-sized details: railings, ladders, lit windows, lamps.
+  - Lights go in rows or clusters, never scattered at random (it looks like confetti).
+  - Close the space (walls, a ceiling) so no empty void shows past a wall.
+- **Characters**:
+  - `figure(S, {...})` poses each limb (`{fwd, abd, el}`, `{fwd, knee}`, `false` = torn off) and returns its joints.
+  - To put a camera or a climber on a model, build the model first in a throwaway `new Builder()` (a dry run), read
+    its joints, then build the real scene.
+- **On a surface**: `S.pushM(M4.basis(side, normal, axis, origin))` orients anything on a slanted surface, and `S.wp(p)`
+  reads a point in the world.
+- **Lights**:
+  - `S.light(pos, col, power, range, {vol})`. At most 8 lights with `vol`, keep `vol` at 0.05 or less, or the image
+    fills with haze (an optic near the camera: 0.02).
+  - `S.flare` for a glow, `S.beam` for jets, light cones and lasers, both in an `'add'` batch.
+- **Atmosphere**:
+  - `fog` between 0.005 and 0.02 in the halls;
+  - `P.shafts = {pos, k}` on a bright point of the screen (an opening, a jet), which must stay bright enough to pass
+    the threshold `th`;
+  - `P.ao` is on by default;
+  - `grade.ca` (chromatic aberration) and `grade.bloomWide` for a lens look, `grain` 0.02 to 0.03.
+- **Bloom greys black objects** in front of a strong emissive: lower the bloom, or move the object.
+- **Text on a hologram**: draw it on a panel facing the camera (`S.decal`, or the HTML HUD). On a strongly slanted panel
+  it cannot be read.
+- **Sparks**: 6 to 10, small and close to the contact, or they read as confetti.
 
 ---
 
@@ -225,11 +283,33 @@ fresh agent that has not seen the work.
 | `S.use(name,'opaque'/'alpha'/'add',{noShadow})`, `S.ovr` | Render batch; forced material. |
 | `S.wp(p)` | Local point -> world. |
 
+Smooth shapes (realistic style):
+
+| Call | Effect |
+|---|---|
+| `S.sbox(w,h,d,mat,r=0.15,seg)` | Box with rounded edges (`r` = roundness). |
+| `S.scyl(rTop,rBottom,h,mat,seg,caps)` | Smooth cylinder or cone. |
+| `S.ssphere(r \| [rx,ry,rz],mat,seg)` | Smooth sphere or ellipsoid (`ellipsoid` = alias). |
+| `S.capsule(a,b,r0,r1,mat,seg)` | Capsule between two points, tapered (`limb` = alias). |
+| `S.lathe(profile,mat,{seg,a0,a1,caps,flip})` | Profile `[[r,y]...]` turned around Y (`a0` / `a1`: partial, degrees). |
+| `S.loft(rings,mat,{caps,out,flip})` | Skin through rings of points. |
+| `S.surf(nu,nv,fn(u,v),mat)` | Free parametric surface (`fn` returns a point). |
+| `S.torus(R,w,t,mat,{seg,ss,p,sx,sz,a0,a1})` | Ring around Y; `p` 2 = round to 12 = square; `sx` / `sz` = oval. |
+| `S.light(pos,col,power,range,{vol})` | Point light (`vol`: volumetric glow, 8 at most). |
+| `S.flare(pos,size,col,eye,{a})` | Glow facing the camera (in an `'add'` batch). |
+| `S.beam(a,b,w0,w1,col,eye,{a0,a1,n})` | Light cone, jet or laser (in an `'add'` batch). |
+
 ### Materials and helpers
 - Material: `'#hex'` or `{c:'#hex', e: emissive 0-1, a: alpha, j: variation per face}`. Also `EM(hex, e)`, `GLASS()`,
   `shade(mat, k)`.
+- Realistic material fields:
+  - `r` roughness (0.65), `m` metal;
+  - `p` pattern: `none`, `panels`, `greeble`, `grate`, `fabric`, `suit`, `rust`, `skin`, `rock`, `hex`, `stripes`;
+  - `s` pattern scale in world units, `g` grime, `L` tiny lights of the greeble (1 by default).
+- Presets: `METAL(hex, over)`, `PAINT`, `GREEBLE`, `CLOTH`, `SKIN`.
 - Randomness and noise: `seed(n)`, `rnd(a,b)`, `rndi`, `pick(list)`, `vnoise`, `fbm`, `relief(x, z, scale, amplitude)`.
-- Vectors: `add`, `sub`, `mul`, `norm`, `cross`, `lerp3`.
+- Vectors: `add`, `sub`, `mul`, `norm`, `cross`, `lerp3`, `dot`, `len`.
+- Frames: `M4.basis(x, y, z, origin)` (a matrix for `S.pushM`).
 - Camera: `camFrame(cam)`, `camToWorld(cam, p)`.
 - Scenery: `buildPlanet(S, {R, alt, detail:7, capY:0.85, rot, colors, clouds})`,
   `terrain(S, w, d, n, hFn(x,z), cFn(x,y,z,slope))`.
@@ -239,6 +319,14 @@ fresh agent that has not seen the work.
 - Nature: `pineTree`, `roundTree`, `bush`, `rockPile`, `cloudPuff`, `water`.
 - Objects: `crate`, `barrel`, `gem`, `coin`, `house`, `lampPost`, `fence`, `car` (with `{hover}`).
 - Character: `humanoid(S, {body, legs, skin, accent, helmet, pack, armL:[rx,rz], armR, legL, legR})`.
+- Smooth character (realistic): `figure(S, {...})`:
+  - feet on y = 0, facing +Z;
+  - options: `h`, `build:'f'|'m'`, materials `suit` / `plate` / `skin` / `glove` / `boot`, `hair`,
+    `hairStyle:'short'|'long'|'tail'`, `helmet`, `visor`, `plates`, `accent`, `led`, `slots`, `spine`, `head`;
+  - limbs: `armL` / `armR` `{fwd, abd, el, tw}`, `legL` / `legR` `{fwd, abd, knee}`, `false` = torn off;
+  - `toolL` / `toolR` = `fn(S)` drawn in the fist, `eye` = the camera position;
+  - returns the world joints `{head, eyes, led, chest, back, handL, handR, footL, footR, hip}`.
+- Greebled machine: `greebleBlock(S, w, h, d, {mat, parts, seed, lights, lightCol})`.
 - First-person view: `fpArm(S, cam, {tool:'hammer'|'sword'|'pistol'|'torch'|'pickaxe'|fn, fist, handle, fore, scale,
   sleeve, glove})`, which returns `{tip}`.
 
@@ -249,10 +337,15 @@ fresh agent that has not seen the work.
 - `sun` (direction towards the sun), `sunCol`, `sky` (ambient light from above), `gnd` (from below), `fogCol`, `fog`,
   `emisK`
 - `shadow: {c, r}`
-- `style: 'flat' | 'toon' | 'pixel'`
+- `style: 'real' | 'flat' | 'toon' | 'pixel'`
 - `dof: {focus, range, max, sky, nearSharp}`
-- `grade: {tint, lift, sat, con, vig, expo, bloom, bloomTh, frost, heat, blurAll, grain, pixel, poster, outline,
-  outlineTh, outlineCol}`
+- `grade: {tint, lift, sat, con, vig, expo, bloom, bloomTh, bloomWide, ca, frost, heat, blurAll, grain, pixel, poster,
+  outline, outlineTh, outlineCol}`
+- Realistic style:
+  - `ao: {r, rk, pow, k} | false` (ambient occlusion, on by default), `rim`, `bump`, `shadowSoft`;
+  - `greeble: {k, density, c1, c2}` (the tiny lights of the `greeble` pattern);
+  - `shafts: {pos, k, th, decay, len, col}` (light shafts from a bright point), `vol`, `volSky` (the volumetric lights);
+  - space: `space` (color), `sunDisc`, `galaxy: {k, n, core, w, col, dust, galaxies}`.
 
 ### HUD (`hud.js`)
 - Theme chosen by the scene with `theme: 'flat'|'scifi'|'cartoon'|'fantasy'|'pixel'` (and `themeOver` to override it).
