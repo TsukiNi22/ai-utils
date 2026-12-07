@@ -1,7 +1,8 @@
 name: Check - repository (CI)
 
 # The repository holds together (scripts/check.py): every skill (frontmatter, summary, requires.txt, the files it
-# names), the routers, the marketplace, the generated tables of the READMEs, the links of the READMEs, setup.sh.
+# names), the routers, the marketplace, the generated tables of the READMEs, the links of the READMEs, setup.sh; every
+# script answers --help (scripts/smoke.py), the self tests of code-mode and erase pass, shellcheck finds no warning.
 # Run on every push / pull request and by hand.
 
 on:
@@ -42,3 +43,25 @@ jobs:
           python3 "$project/.claude/skills/python-class/scripts/new_file.py" --help > /dev/null
           echo "✓ install, doctor and a copied script work"
         timeout-minutes: 5
+
+      - name: Smoke test of the scripts (--help)
+        run: |
+          set -euo pipefail
+          python3 scripts/smoke.py
+        timeout-minutes: 10
+
+      - name: Self tests (code-mode, erase)
+        run: |
+          set -euo pipefail
+          python3 skills/code-mode/code-mode/scripts/selftest.py
+          python3 skills/system/erase/scripts/selftest.py --no-ext4
+        timeout-minutes: 10
+
+      - name: Shellcheck of the shell scripts
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq shellcheck > /dev/null
+          find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck -S warning
+          echo "✓ shellcheck: no warning"
+        timeout-minutes: 10

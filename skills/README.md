@@ -43,6 +43,6 @@ A skill names another one's folder as `<name>/...`: `~/.claude/skills/<name>` on
    `metadata.summary` (the line of the README tables), then its `requires.txt`.
 2. The routers that should load it (`routers/<router>/SKILL.md` and its `requires.txt`), the plugin of its category
    in [`.claude-plugin/marketplace.json`](../.claude-plugin/marketplace.json).
-3. `python3 scripts/readme.py` (the tables of the READMEs), then `python3 scripts/check.py` (run by the CI too).
+3. `python3 scripts/readme.py` (the tables of the READMEs), then `python3 scripts/check.py` and `scripts/smoke.py`.
 
 [Back to the README](../README.md) · [Installation](../INSTALL.md)

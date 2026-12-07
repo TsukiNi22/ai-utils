@@ -43,7 +43,7 @@ The user only wants a list of ideas or an opinion after all: say so in one line 
 ## 2. The rounds
 **Popup rules** (load `interactive-questions` and follow it):
 - xcluster (the `ask` tool, `mcp__xcluster__ask`; AskUserQuestion is not there): one call per round with `categories`
-  (a theme or a section each, up to 8 categories × 8 questions × 12 options).
+  (a theme or a section each, its sizes: `interactive-questions`).
 - Plain Claude Code: AskUserQuestion (its sizes: `interactive-questions`), several calls per round.
 - No popup tool (claude.ai chat): one numbered round in the message, lettered options, the recommended first; wait.
 - Labels in the user's language, the recommended option first (`(Recommended)`), `multiSelect` when options add up, a

@@ -62,6 +62,8 @@ other ones (`skills/<category>/<skill>/requires.txt`): `install` adds them.
 or left it, copies (`--copy`) of a skill removed or changed since, and skills required by an installed one but
 missing (installed the same way: link or copy).
 
+It also warns when this marketplace's plugins sit next to `setup.sh` skills (`--fix` leaves that choice to you).
+
 ## Moved skills
 > [!IMPORTANT]
 > The skills moved from `<category>/` to `skills/<category>/`. An install made before has links to the old places:
@@ -101,6 +103,9 @@ The skills of a plugin are named `<plugin>:<skill>` (ex: `cpp-skills:cpp-class`)
 repository, so a skill finds the scripts of the others. In a cloud session the marketplace has to be added again in
 each session; `/plugin marketplace update tsukini-skills` gets the new versions. The context is not a plugin (a plugin
 can't write `~/.claude/CLAUDE.md`).
+
+> [!WARNING]
+> The plugins or `setup.sh`, not both: each skill would load twice (`cpp-class` and `cpp-skills:cpp-class`).
 
 ## claude.ai
 The same skills in the claude.ai chat (web, desktop, mobile): `python3 claude-ai/build.py` builds one archive per
