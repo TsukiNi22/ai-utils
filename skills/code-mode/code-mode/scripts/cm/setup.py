@@ -23,7 +23,7 @@ from .daemon import engines
 from .hub import Hub, claude_json, desktop_config, is_self
 from .paths import PRESETS, PRIORITIES, RULES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
 
-HOOK_FLAGS = ("remind", "compress")
+HOOK_FLAGS = ("remind", "compress", "cap")  # cap: the Bash outputs too (matcher widened to Bash)
 
 class SetupError(Exception):
     """A step of the setup that could not be done."""
@@ -91,7 +91,8 @@ def set_hooks(path: Path, flags: list[str] | None) -> None:
         hooks = data.setdefault("hooks", {})
         kept = [item for item in hooks.get("PostToolUse") or [] if not (isinstance(item, dict) and is_ours(item))]
         if flags is not None:
-            kept.append({"matcher": "mcp__.*", "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
+            matcher = "mcp__.*|Bash" if "cap" in flags else "mcp__.*"
+            kept.append({"matcher": matcher, "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
         if kept:
             hooks["PostToolUse"] = kept
         else:

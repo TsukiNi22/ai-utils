@@ -12,7 +12,7 @@ already declared on a computer, with nothing to host.
 <!-- generated:skills -->
 | Skill | What it does | Installs with it |
 |---|---|---|
-| [`code-mode`](code-mode/SKILL.md) | Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
+| [`code-mode`](code-mode/SKILL.md) | Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor, Bash output cap), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 <!-- /generated:skills -->
 
 The *Installs with it* column comes from each `requires.txt`: `./setup.sh install <skill>` installs them too.
@@ -59,9 +59,9 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
   common. A server that keeps one client (Roblox Studio) is reached by every session through **one shared connection**
   of the computer, so two sessions no longer take it from each other.
 - **Priority**: tokens by default (a subscription), or $ (an API key: fewer API calls). Asked at setup.
-- **Hooks** (Claude Code): a reminder after 3 direct calls in a row on one server, and a compressor that replaces a
-  direct result over ~2,500 tokens by a preview and the path of the full text (a smaller one handed over escaped twice
-  comes back as its plain text: 5 to 25% fewer tokens).
+- **Hooks** (Claude Code): a reminder after 3 direct calls in a row on one server, a compressor that replaces a
+  direct result over ~6,000 tokens by a preview and the path of the full text (an escaped one comes back as plain text:
+  5 to 25% fewer tokens), and the [Bash cap](#bash-cap).
 
 ## Where it works
 
@@ -97,15 +97,32 @@ python3 scripts/bench.py        # direct calls against code mode on scripted tas
 
 | Key | Default | Meaning |
 |---|---|---|
-| `priority` | `tokens` | `tokens` (subscription) or `cost` ($, API); `cost` sets `remind_after` 2, `compress_over_tokens` 6000 |
+| `priority` | `tokens` | `tokens` (subscription) or `cost` ($, API); `cost` sets `remind_after` 2, `compress_over_tokens` 9000 |
 | `inline_wait_s` | 40 | a run still going after this continues as a job |
 | `max_output_chars` | 12000 | a longer output goes to a file, its head and tail come back |
 | `retry_attempts`, `retry_max_wait_s` | 3, 30 | tries on a usage limit; a longer wait is reported, not slept |
-| `compress_over_tokens`, `remind_after` | 2500, 3 | thresholds of the two hooks |
+| `compress_over_tokens`, `remind_after` | 6000, 3 | thresholds of the MCP hooks |
+| `bash_cap` | `chars` 4000, `head_chars` 1500, `keep_files` 200, `exclude` | the [Bash cap](#bash-cap); `chars` 0 = off |
 | `recipes` | `ttl_days` 30, `max_count` 200, `max_bytes` 5 MB | the recipe cache |
 | `rules` | `deny`, `read_only`, `write`: `[]` | patterns `server.tool` on top of read only by default |
 | `sandbox`, `sandbox_hide`, `sandbox_writable` | off | the OS sandbox of the code and its extra paths |
 | `sources`, `disabled_servers` | all on, none | where the servers are read from, which to ignore |
+
+## Bash cap
+Flag `cap` (runs after rtk's rewrite): an output over `bash_cap.chars` keeps head and tail, this line between:
+
+```text
+[full output: <file> - lines 179-1750 of 2000 cut here (~7.1k tok); read only the part you need (Read with offset / limit, Grep)]
+```
+
+| Left whole | Why |
+|---|---|
+| a `[full output: ...]` line | rtk or xcluster-run already kept it |
+| `CODEMODE_CAP=0` in the command or the session env | another number: that cap |
+| `bash_cap.exclude`, or a saved output read back | asked for that slice |
+| failed commands | Claude Code cuts them itself (~10k chars) |
+
+Excluded by default: `head`, `tail`, `sed -n`, `git diff`, `git show`.
 
 ## Security
 | Rule | Effect |

@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -490,6 +491,50 @@ def hooked() -> None:
     check("hook: no reminder for a server codemode cannot reach, its calls recorded apart", far == [{}, {}, {}] and len(records) == 3
           and not any(entry.get("reach") for entry in records), (far, records))
 
+def bash_hook(command: str, stdout: str, call: str = "", **response: object) -> dict:
+    """One Bash PostToolUse event through the hook with the cap flag; the output it gives back ({} = left whole)."""
+    event = {"hook_event_name": "PostToolUse", "session_id": "bashcap", "tool_name": "Bash", "tool_use_id": call or f"toolu_{os.urandom(6).hex()}",
+             "tool_input": {"command": command}, "tool_response": {"stdout": stdout, "stderr": "", "interrupted": False, "isImage": False, **response}}
+    done = subprocess.run([*CODEMODE, "hook", "remind", "compress", "cap"], input=json.dumps(event), capture_output=True, text=True, timeout=30, check=False)
+    return (json.loads(done.stdout).get("hookSpecificOutput", {}).get("updatedToolOutput") or {}) if done.stdout.strip() else {}
+
+def test_bash_cap() -> None:
+    lines = "".join(f"line {n}\n" for n in range(1, 2001))
+    check("cap: a short Bash output is left whole", bash_hook("seq 1 5", "1\n2\n3\n4\n5") == {})
+    text = str(bash_hook("make", lines).get("stdout") or "")
+    found = re.search(r"\[full output: (\S+) - lines (\d+)-(\d+) of (\d+) cut", text)
+    whole = Path(found.group(1)).read_text(encoding="utf-8") if found else ""
+    check("cap: a long one keeps its head and its tail, the whole in a file", bool(found) and len(text) < 4400 and text.startswith("line 1\n")
+          and text.endswith("line 2000\n") and whole == lines, text[:120] + " ... " + text[-120:])
+    first, last, total = (int(found.group(2)), int(found.group(3)), int(found.group(4))) if found else (0, 0, 0)
+    shown = "\n" + text
+    check("cap: the cut lines are named right", total == 2000 and f"\nline {first - 1}\n" in shown and f"\nline {first}\n" not in shown
+          and f"\nline {last + 1}\n" in shown and f"\nline {last}\n" not in shown, (first, last, total))
+    check("cap: an output already holding a [full output: ...] line is left whole (rtk, xcluster-run)",
+          bash_hook("cargo test", lines + "[full output: rtk recall 1a2b]\n") == {})
+    check("cap: CODEMODE_CAP=0 in the command leaves it whole, another value is the cap of that call",
+          bash_hook("CODEMODE_CAP=0 make", lines) == {} and 8000 < len(str(bash_hook("CODEMODE_CAP=8000 make", lines).get("stdout") or "")) < 8400)
+    check("cap: the excluded commands are left whole", bash_hook("git diff", lines) == {} and bash_hook("\\git show HEAD", lines) == {}
+          and bash_hook("tail -n 3000 build.log", lines) == {})
+    saved = HOME / "tool-results" / "big.txt"
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    big = "".join(f"row {n}\n" for n in range(1, 30001))
+    saved.write_text(big, encoding="utf-8")
+    cut = bash_hook("build", big[:30000], persistedOutputPath=str(saved), persistedOutputSize=len(big))
+    text = str(cut.get("stdout") or "")
+    check("cap: an output Claude Code saved keeps its tail too, read from its file (no second copy)", f"[full output: {saved} - " in text
+          and text.endswith("row 30000\n") and len(text) < 4400 and not any(key.startswith("persisted") for key in cut), text[-300:])
+    check("cap: reading a saved output back is never cut", bash_hook(f"sed -n 1,9000p {saved}", lines) == {} and bash_hook(f"cat {found.group(1) if found else ''}", lines) == {})
+    event = json.dumps({"hook_event_name": "PostToolUse", "session_id": "bashcap", "tool_name": "Bash", "tool_use_id": "toolu_capped_twice",
+                        "tool_input": {"command": "make"}, "tool_response": {"stdout": lines, "stderr": ""}})
+    both = [subprocess.Popen([*CODEMODE, "hook", "cap"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(2)]
+    answers = [process.communicate(event, timeout=30)[0] for process in both]
+    check("cap: a call seen by two hooks is cut once", sum(1 for answer in answers if answer.strip()) == 1, answers)
+    plain = subprocess.run([*CODEMODE, "hook", "remind", "compress"], input=event.replace("twice", "plain"), capture_output=True, text=True, timeout=30, check=False)
+    check("cap: without the cap flag a Bash output is left whole", plain.stdout.strip() == "", plain.stdout[:200])
+    cuts = [entry for entry in audit.records() if entry.get("op") == "cut" and entry.get("server") == "Bash"]
+    check("cap: what was kept out of the context is counted for the stats", len(cuts) >= 3 and all(entry.get("cut", 0) > 10000 for entry in cuts), cuts[:3])
+
 def test_priority() -> None:
     saved = read_json(home() / "config.json", {})
     check("priority: tokens by default, the default thresholds", load_config("p1")["priority"] == "tokens" and load_config("p1")["compress_over_tokens"] == 6000)
@@ -522,14 +567,15 @@ def test_priority() -> None:
 
 def test_setup() -> None:
     write_json(HOME / ".claude.json", {"mcpServers": {"alpha": {"command": "alpha-server"}, "beta": {"command": "beta-server"}}, "other": 1})
-    done = subprocess.run([*CODEMODE, "setup", "--scope", "user", "--move", "alpha", "--hooks", "remind,compress", "--sandbox", "off"],
+    done = subprocess.run([*CODEMODE, "setup", "--scope", "user", "--move", "alpha", "--hooks", "remind,compress,cap", "--sandbox", "off"],
                           capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
     config = json.loads((HOME / ".claude.json").read_text(encoding="utf-8"))
     settings = json.loads((HOME / ".claude" / "settings.json").read_text(encoding="utf-8"))
     moved = json.loads((home() / "servers.json").read_text(encoding="utf-8"))
     check("setup: codemode registered, the chosen server moved, the others kept", "codemode" in config["mcpServers"] and "alpha" not in config["mcpServers"] and "beta" in config["mcpServers"] and config["other"] == 1, done.stdout + done.stderr)
     check("setup: the moved server is kept for codemode", moved.get("alpha", {}).get("config") == {"command": "alpha-server"}, moved)
-    check("setup: the hook is installed", " hook remind compress" in settings["hooks"]["PostToolUse"][0]["hooks"][0]["command"], settings)
+    check("setup: the hook is installed, on Bash too for the cap", " hook remind compress cap" in settings["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
+          and settings["hooks"]["PostToolUse"][0]["matcher"] == "mcp__.*|Bash", settings)
     status = subprocess.run([*CODEMODE, "status"], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False).stdout
     check("setup: status shows it", "this computer (user)" in status and "alpha (from claude-code user)" in status, status)
     refused = subprocess.run([*CODEMODE, "setup", "--scope", "project", "--move", "beta"], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
@@ -637,7 +683,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

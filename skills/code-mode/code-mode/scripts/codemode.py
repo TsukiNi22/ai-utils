@@ -11,12 +11,12 @@
                       [--format text|md|json|html] [--out FILE] [--top N]   what code mode saved and cost (default: this session)
     codemode.py status | doctor | off                  what is installed and running / check every server / stop this session's engine
     codemode.py priority [tokens | cost] [--global]    what to save first: tokens (subscription) or $ (API); this session or all
-    codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress|none] [--sandbox on|off]
+    codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
     codemode.py uninstall [--scope project|user|all] [--purge]
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
-    codemode.py hook [remind] [compress]               the Claude Code PostToolUse hook (event JSON on stdin)
+    codemode.py hook [remind] [compress] [cap]         the Claude Code PostToolUse hook (event JSON on stdin; cap: Bash outputs)
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
 `setup --move` took behind codemode. In a script: call(server, tool, **args), pmap(server, tool, items, key=None),
@@ -96,7 +96,7 @@ def parser() -> argparse.ArgumentParser:
     setup.add_argument("--scope", default="session", choices=["session", "project", "user"])
     setup.add_argument("--shared", action="store_true", help="project scope: write .mcp.json (shared) instead of the private local scope")
     setup.add_argument("--move", default="", help="user scope servers to put behind codemode (a,b or all)")
-    setup.add_argument("--hooks", default=None, help="remind,compress | remind | compress | none")
+    setup.add_argument("--hooks", default=None, help="remind,compress,cap | any of them | none (cap: Bash outputs cut to head + tail)")
     setup.add_argument("--sandbox", default=None, choices=["on", "off"])
     setup.add_argument("--priority", default=None, choices=["tokens", "cost"], help="tokens (subscription) or cost ($, API)")
     priority = sub.add_parser("priority", help="tokens (subscription) or cost ($, API) first")
