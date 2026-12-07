@@ -28,7 +28,7 @@
 # Context (context/, name `context`): the global instructions of Claude Code (CLAUDE.md, RTK.md, session hooks,
 # rtk, sudo-askpass) installed in ~/.claude and ~/.local/bin (symlinks, the replaced files are saved and restored by
 # remove). Part of the default `install` / `remove` / `status` (not with --project: it is global), `--no-context`
-# skips it, `--no-rtk` / `--no-hooks` are given to it, see context/README.md.
+# skips it, `--no-rtk` / `--no-hooks` / `--no-deny` are given to it, see context/README.md.
 #
 # Options:
 #   --project <dir>      target <dir>/.claude/skills instead of ~/.claude/skills
@@ -37,7 +37,8 @@
 #   --force              replace an already existing skill that doesn't come from this repo
 #   --no-context         leave the context aside (default install / remove / status handle it)
 #   --no-rtk             context: don't install rtk
-#   --no-hooks           context: don't touch ~/.claude/settings.json
+#   --no-hooks           context: don't merge the hooks in ~/.claude/settings.json
+#   --no-deny            context: don't merge the denied tools (permissions.deny) in ~/.claude/settings.json
 #   --purge              with remove: also delete the managed clone (curl/wget mode)
 #   -h, --help           show this help
 #
@@ -209,7 +210,7 @@ while [[ $# -gt 0 ]]; do
         --force) FORCE=true ;;
         --purge) PURGE=true ;;
         --no-context) CONTEXT=false ;;
-        --no-rtk|--no-hooks) CONTEXT_OPTS+=("$1") ;;
+        --no-rtk|--no-hooks|--no-deny) CONTEXT_OPTS+=("$1") ;;
         -h|--help) usage 0 ;;
         -*) error "unknown option '$1'" ;;
         *) SKILLS+=("$1") ;;
