@@ -47,7 +47,9 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | compact a text / output for an AI, save tokens, add an `--rtk` mode to a program | `rtk` | - |
 | choices / ideas / questions to ask the user ("propose en qcm", "demande-moi", several approaches) | `interactive-questions` | - |
 | request unclear / ambiguous / incomplete, "clarifie", "vérifie que tu as compris", ask before acting | `clarify` (uses `interactive-questions`) | - |
+| a short prompt to turn into a full written spec, every question asked, no blind spot ("fais une vraie spec", a project in one line) | `better-clarify` (deep `clarify`) | - |
 | ideas, recommendations, an opinion on ideas, variants ("des idées ?", "ton avis", "améliore cette idée", brainstorm) | `ideation` (uses `interactive-questions`) | - |
+| a seed to grow into a full idea document (a game into a GDD, an app into a PRD, a feature spec, a business, a world, an event) | `better-ideation` (deep `ideation`) | - |
 | hand the work over to another session / machine / model ("export", "passation", "handoff", PASSATION.md) | `export` (uses `rtk`) | - |
 | link Claude sessions on several computers: send files / requests between them, a client / server between sessions ("connecte les deux sessions", /session-link) | `session-link` (uses `interactive-questions`) | - |
 | log the progress of this session to Discord, a file, an API or a socket ("logge l'avancement sur discord", a webhook, /session-log) | `session-log` (uses `interactive-questions`) | - |
@@ -91,7 +93,7 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | a job of several minutes (render, generation, encode, batch) resumable after a crash, "en slicing", "par morceaux" | `sliced-work` (uses `memory-guard`) | - |
 | set up / scan / refresh the creative tools (audio, image, video, 3D, simulation / VFX / rendering, their MCP servers) as skills | `setup-studio` (then `/studio` routes the creative requests) | - |
 | a creative request: sound, music, voice, image, video, 3D model, simulation, render | the `studio` router when it was generated (`/studio`), else propose `setup-studio` | - |
-| show a game idea: fake gameplay screenshots, concept screenshots, art direction of a game, "maquettes de gameplay" | `gameplay-mockups` | - |
+| show a game idea: fake gameplay screenshots, concept screenshots, character / model sheets, art direction of a game, "maquettes de gameplay" | `gameplay-mockups` | - |
 | commit the current diff locally ("fais le commit") | `git-commit` | `git` |
 | update every doc / site / wiki / package / install script after changes or a new version | `docs-update` | `doc` |
 | commit message, branch, PR, tag, release, CHANGELOG | `git-conventions` | `git` |
