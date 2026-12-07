@@ -1,15 +1,25 @@
 <!doctype html><html><head><meta charset="utf-8">
-<style>html,body{margin:0;overflow:hidden;background:#000}#c,#hud{position:absolute;left:0;top:0}</style>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas,#hud{position:absolute;left:0;top:0}</style>
 <script src="engine.js"></script><script src="models.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="scenes.js"></script>
-</head><body><canvas id="c"></canvas><div id="hud"></div>
+</head><body><div id="hud"></div>
 <script>
-const q=new URLSearchParams(location.search); const n=q.get('s'); const W=+(q.get('w')||1920), H=+(q.get('h')||1080);
+// One page renders any number of scenes: __run(name) builds a fresh canvas (the WebGL context of the previous scene is released),
+// renders, fills the HUD, then sets __done once the fonts are loaded and two frames are drawn. ?s=name renders one scene at load.
+const q=new URLSearchParams(location.search); const W=+(q.get('w')||1920), H=+(q.get('h')||1080);
 document.body.style.width=W+'px'; document.body.style.height=H+'px';
-const cv=document.getElementById('c'); cv.width=W; cv.height=H; cv.style.width=W+'px'; cv.style.height=H+'px';
 const hud=document.getElementById('hud'); hud.style.width=W+'px'; hud.style.height=H+'px'; hud.style.transform=`scale(${W/1920})`; hud.style.transformOrigin='0 0';
-try{ const sc=SCENES[n](); const t0=performance.now(); const r=render(sc.S,sc.P,cv);
-  if(W!==1920){ const k=W/1920; const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k,v[1]/k,v[2]]; }; }
-  hud.innerHTML=hudTheme(sc.theme||'flat',sc.themeOver||{})+(sc.hud?sc.hud(r):'');
-  window.__info={tris:sc.S.triCount(),ms:(performance.now()-t0)|0}; window.__done=true; }
-catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
+let cv=null;
+function __run(n){
+  window.__done=false; window.__err=null; window.__info=null; hud.innerHTML='';
+  if(cv){ const old=cv.getContext('webgl2'); const lose=old&&old.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext(); cv.remove(); }
+  cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.style.width=W+'px'; cv.style.height=H+'px'; document.body.insertBefore(cv,hud);
+  try{ if(!SCENES[n]) throw new Error(`no scene '${n}' in scenes.js`);
+    const sc=SCENES[n](); const t0=performance.now(); const r=render(sc.S,sc.P,cv);
+    if(W!==1920){ const k=W/1920; const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k,v[1]/k,v[2]]; }; }
+    hud.innerHTML=hudTheme(sc.theme||'flat',sc.themeOver||{})+(sc.hud?sc.hud(r):'');
+    window.__info={tris:sc.S.triCount(),ms:(performance.now()-t0)|0,name:sc.name||null};
+    document.fonts.ready.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__done=true; }))); }
+  catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
+}
+if(q.get('s')) __run(q.get('s'));
 </script></body></html>

@@ -39,12 +39,22 @@ def main() -> int:
         print("Playwright missing: pip install playwright (then, without Chrome: python3 -m playwright install chromium)")
         return 1
     exe = next((path for path in CHROME_PATHS if path and os.path.exists(path)), None)
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=exe, args=GL_ARGS)
-        page = browser.new_page()
-        page.set_content("<canvas id=c></canvas>")
-        ok = page.evaluate(WEBGL2_FLOAT)
-        browser.close()
+    from playwright.sync_api import Error as PwError
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=exe, args=GL_ARGS)
+            page = browser.new_page()
+            page.set_content("<canvas id=c></canvas>")
+            ok = page.evaluate(WEBGL2_FLOAT)
+            browser.close()
+    except PwError as err:
+        if exe or "Executable doesn't exist" not in str(err):
+            print(f"Browser {exe or 'Chromium of Playwright'} does not start: {str(err).splitlines()[0][:300]}")
+            return 1
+        print("No Chrome / Chromium found and the Chromium of Playwright is not installed. Install it (about 150 MB):")
+        print(f"  {sys.executable} -m playwright install --only-shell chromium")
+        print("or set CHROME_PATH to an installed Chrome / Chromium.")
+        return 1
     print(f"Browser: {exe or 'Chromium of Playwright'} - WebGL2 + float: {'OK' if ok else 'FAILED'}")
     if importlib.util.find_spec("PIL"):
         print("Pillow: OK (contact sheet)")
