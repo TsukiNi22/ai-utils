@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: Make the local commit(s) of the diff that currently exists in the repository, the way Tsukini does it in his repositories - the pending changes grouped in logical commits, each message = its title only (type(scope): message, one short line, no body, no description, no Co-Authored-By), local only (never pushed). Use whenever the user asks to commit the current changes / the diff / "fais le commit", "commit tout", "commit les modifs locales".
+description: Make the local commit(s) of the diff that currently exists in the repository, the way Tsukini does it in his repositories - the pending changes grouped in logical commits, each message = its title only (type(scope): message, one short line, no body, no Co-Authored-By unless the repository's CLAUDE.md allows it), local only (never pushed). Use whenever the user asks to commit the current changes / the diff: "commit the changes", "commit everything", "fais le commit", "fait les commits", "commit tout", "commit les modifs locales".
 metadata:
   summary: 'Commits the diff that exists right now, locally: reads the changes, groups them in logical commits (CHANGELOG last), stages by path, one title-only message each (`type(scope): message`, no body, no co-author, per `git-conventions`), never pushes; the ai-utils repository keeps its own trailer.'
 ---

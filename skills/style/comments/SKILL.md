@@ -1,6 +1,6 @@
 ---
 name: comments
-description: How Tsukini writes comments and file headers in any language - C, C++, CMake, Makefile, shell, Python, Lua, YAML (GitHub workflows), Markdown/HTML docs, and a fallback for any other language - section separators/banners, trailing vs above comments, notations, tone. Use whenever writing, adding, rewriting or reviewing comments or file headers in any file of the user (for C++ details also see cpp-comments).
+description: How Tsukini writes comments and file headers in any language - C, C++, CMake, Makefile, shell, Python, Lua, YAML (GitHub workflows), Markdown/HTML docs, and a fallback for any other language - section separators/banners, trailing vs above comments, notations, tone. Use whenever writing, adding, rewriting or reviewing comments or file headers in any file of the user (C++ details: cpp-comments; Python: python-comments): "comment this", "add file headers", "commente le code", "ajoute des commentaires", "mets les headers".
 metadata:
   summary: 'My comment style for every language (C, C++, CMake, Makefile, shell, Python, Lua, YAML, Markdown) and which file header goes where.'
 ---

@@ -1,6 +1,6 @@
 ---
 name: tests
-description: Set up and write unit tests for a project in any language - detects the languages and build system, reuses the test framework already in place or asks the user which framework/method to use (GTest, Catch2, doctest, Criterion, pytest, vitest/jest, cargo test, go test, bats...), then sets it up, inventories what to test, writes test files mirroring the source tree, runs them and adds the CI step. For C++ it follows cpp-tests. Use whenever the user wants unit tests, a test setup, more coverage or "test the whole project" and the project is not (only) C++.
+description: Set up and write unit tests for a project in any language - detects the languages and build system, reuses the test framework already in place or asks the user which framework/method to use (GTest, Catch2, doctest, Criterion, pytest, vitest/jest, cargo test, go test, bats...), then sets it up, inventories what to test, writes test files mirroring the source tree, runs them and adds the CI step. For C++ it follows cpp-tests. Use whenever the user wants unit tests, a test setup, more coverage or "test the whole project" and the project is not (only) C++: "add tests", "write unit tests", "ecris des tests", "ajoute des tests", "teste le projet".
 metadata:
   summary: 'Unit tests for any language: detects the existing framework or asks which one to use, then setup, tests, CI (defers to `cpp-tests` for C++).'
 ---

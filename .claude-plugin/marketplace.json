@@ -26,7 +26,7 @@
     },
     {
       "name": "doc-skills",
-      "description": "Documentation: README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, update of every doc / site / package / install script after changes, documentation sites with search in the xcluster style (skills: better-explain-doc, better-html-doc, better-html-style, better-protocol-doc, docs-update, explain-doc, html-doc, html-style, protocol-doc, readme-style, report, wiki-style)",
+      "description": "Documentation: README, GitHub wiki, uniform HTML docs with the project graph, HTML style, explanation pages (simple + technical), protocol / wire format docs, Markdown / PDF reports, every doc / site / package updated after changes, documentation sites with search in the xcluster style (skills: better-explain-doc, better-html-doc, better-html-style, better-protocol-doc, docs-update, explain-doc, html-doc, html-style, protocol-doc, readme-style, report, wiki-style)",
       "source": "./",
       "strict": false,
       "skills": [
@@ -35,7 +35,7 @@
     },
     {
       "name": "ai-skills",
-      "description": "AI workflow: --rtk outputs, QCM questions, clarification and ideation (quick or deep: a full spec, a GDD-like document), uninterrupted runs, pause / continue, session context, the user's voice, handover, onboarding, slides, git permission, linked sessions, progress logs (skills: ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me)",
+      "description": "AI workflow: rtk outputs, QCM questions, clarify / ideation (quick or deep), questions at the end, pause / continue, context, onboarding, the user's voice, handover, slides, git permission, linked sessions, logs (skills: ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me)",
       "source": "./",
       "strict": false,
       "skills": [
