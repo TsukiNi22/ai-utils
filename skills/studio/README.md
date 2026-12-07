@@ -6,14 +6,16 @@ Creative work with the tools of the computer: `setup-studio` scans what is insta
 simulation / VFX / rendering (programs, flatpaks, Python packages, MCP servers, claude.ai connectors, GPU), fills the
 gaps with free tools the user accepts, then **generates** the skills that use them. Those generated skills describe
 one computer, so they live in `~/.claude/skills` (or as a claude.ai personal skill), never in this repository.
-`gameplay-mockups` (by [MaxPeix](https://github.com/MaxPeix)): a game idea as ~10 fake screenshots (realistic, low-poly, toon,
-pixel, isometric, side view, top-down or a custom look), model sheets and a brief.
+`gameplay-mockups` (by [MaxPeix](https://github.com/MaxPeix)): a game idea (or a product, a place, a landscape, a map) as ~10
+fake screenshots or renders - real 3D built in code with realistic light, sky and water, procedural worlds, cities, people
+and custom VFX, or a composable look (toon, anime, ink, watercolor, pixel, voxel, clay...) - plus turntables, sprite
+sheets, 4k, model sheets and a brief with the licences of any outside file.
 
 ## Skills
 <!-- generated:skills -->
 | Skill | What it does | Installs with it |
 |---|---|---|
-| [`gameplay-mockups`](gameplay-mockups/SKILL.md) | Fake gameplay screenshots and concept renders of a game idea (~10 images 1920x1080: real 3D rendered in headless Chrome, realistic PBR / matte / toon / pixel / isometric / side / top-down / custom, post passes, HTML HUD) and an art direction brief, after a questionnaire on the gameplay and the style or from reference images. | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`clarify`](../ai/clarify/SKILL.md), [`ideation`](../ai/ideation/SKILL.md) |
+| [`gameplay-mockups`](gameplay-mockups/SKILL.md) | Fake gameplay screenshots, concept art and other 3D renders of any idea (~10 images 1920x1080 or 4k, turntables, sprite sheets: real 3D rendered in headless Chrome, realistic light / water / worlds / VFX or a composable look, HTML HUD) and an art direction brief, after a questionnaire or from reference images. | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`clarify`](../ai/clarify/SKILL.md), [`ideation`](../ai/ideation/SKILL.md) |
 | [`setup-studio`](setup-studio/SKILL.md) | Scans the creative tools of the computer (audio, image, video, 3D, simulation / VFX / rendering: programs, flatpaks, Python packages, MCP servers, claude.ai connectors, GPU), asks what to cover and whether the work is commercial, finds free tools without subscription for what is missing (license checked, MCP servers too) and installs the accepted ones, then generates a `/studio` router and one `studio-<domain>` skill per domain (which tool for each task, where, how, why, commands, licenses) in `~/.claude/skills` or as a claude.ai personal skill; run again to refresh. | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`clarify`](../ai/clarify/SKILL.md), [`better-clarify`](../ai/better-clarify/SKILL.md), [`ideation`](../ai/ideation/SKILL.md), [`better-ideation`](../ai/better-ideation/SKILL.md), [`memory-guard`](../system/memory-guard/SKILL.md), [`sliced-work`](../system/sliced-work/SKILL.md), [`gameplay-mockups`](../studio/gameplay-mockups/SKILL.md) |
 <!-- /generated:skills -->
 
@@ -45,5 +47,6 @@ tools with their license, install commands and MCP servers.
 - */studio a parametric box for 3D printing, 80 x 60 x 40 mm*
 - *render the animation of scene.blend on the GPU*
 - */gameplay-mockups a cozy farming game on a floating island*
+- */gameplay-mockups a product shot of my perfume bottle, then a turntable GIF*
 
 [All the categories](../README.md) · [Installation](../../INSTALL.md)
