@@ -59,7 +59,7 @@ Example: `allow to hide some flag in the usage display` / `avoir un type Coord<T
   ending (`tu peut`, `il prenen`) - about one per sentence, never on names, paths, commands or code.
 
 ## More fidelity: a fresh sample
-`python3 scripts/sample.py [count]` reads his real writing on this computer (xcluster histories, the newest Claude
+`\python3 scripts/sample.py [count]` reads his real writing on this computer (xcluster histories, the newest Claude
 Code transcripts - only his own typed messages -, his `.info` notes) and prints counts of his habits and a random sample:
 read it before a long text in his voice. Local only: never paste the sample anywhere else.
 

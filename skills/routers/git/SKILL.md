@@ -11,13 +11,13 @@ metadata:
 **Request given with `/git`:** $ARGUMENTS
 
 Load the skills with the Skill tool (never the other routers: they are manual-only), then do the task. The request is the text given with `/git` (or the latest
-request; if none, run `git status` / `git log --oneline -10` and propose: commit message for the pending changes,
+request; if none, run `\git status` / `\git log --oneline -10` and propose: commit message for the pending changes,
 release, PR...).
 
 ## Context
-- `git status`, `git branch -a`, `git log --oneline -15`, `git remote -v`, tags (`git tag --sort=-creatordate | head`).
-- Solo or team project: `git shortlog -sn --all | head` (team = several authors) -> branches/PR rules.
-- CI keywords used? `grep -l "\[build\]\|\[release\]\|\[ignore\]" .github/workflows/* 2>/dev/null`.
+- `\git status`, `\git branch -a`, `\git log --oneline -15`, `\git remote -v`, tags (`\git tag --sort=-creatordate | head`).
+- Solo or team project: `\git shortlog -sn --all | head` (team = several authors) -> branches/PR rules.
+- CI keywords used? `\grep -l "\[build\]\|\[release\]\|\[ignore\]" .github/workflows/* 2>/dev/null`.
 
 ## Skills
 | Situation | Skills |

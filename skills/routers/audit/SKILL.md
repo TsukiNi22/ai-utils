@@ -14,8 +14,8 @@ Load the skills with the Skill tool (never the other routers: they are manual-on
 audit that offers parallel agents asks the user first (its own rule).
 
 ## 1. Context
-- Project root: `git rev-parse --show-toplevel` (or the current folder outside a repository), languages / build
-  system, `git log --oneline -1` (the commit audited).
+- Project root: `\git rev-parse --show-toplevel` (or the current folder outside a repository), languages / build
+  system, `\git log --oneline -1` (the commit audited).
 - Output folder: `audit/` at that root (created if missing), never `docs/` unless asked.
 
 ## 2. Ask (one call of the questions popup, French questions)
@@ -43,8 +43,8 @@ scope, mode, iterations, fixes) are asked by that audit when it starts, in one c
 
 `xstyle` (when installed: `command -v xstyle`) is always run with **`--rtk`** by the audits (compact output made for
 the assistant; `-o <file>.json` for counters kept in a report): `audit-quality` uses all its rules, `audit-bugs` the ones
-that hide bugs. Not installed: say once that `curl -fsSL https://tsukini22.github.io/my-universe/install.sh | bash -s` then `sudo dnf install xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle))
-(no curl: `wget -qO-` instead of `curl -fsSL`) would add those checks.
+that hide bugs. Not installed: say once that `\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf install xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle))
+(no curl: `\wget -qO-` instead of `\curl -fsSL`) would add those checks.
 
 ## 3. Run (in this order, sequentially)
 1. `audit-deps` first when selected: its JSON (`/tmp/deps.json`, `/tmp/vulns.json`) is reused by `audit-quality`

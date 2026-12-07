@@ -17,8 +17,8 @@ C++ project: copied from the local clone `~/personal_delivery/cpp/cpp_project_te
 `setup.sh`; section 5 of `cpp-project` says what each one does).
 
 **Called by the project setup skills** (`cpp-project`, `python-project`) when the project is a GitHub repository
-(`git remote -v` shows `github.com`, or the user creates it with `gh repo create`): they hand over the CI/CD step here.
-Check: `python3 SKILL_DIR/scripts/check_workflows.py [files]` (YAML, actionlint when installed, the conventions below).
+(`\git remote -v` shows `github.com`, or the user creates it with `\gh repo create`): they hand over the CI/CD step here.
+Check: `\python3 SKILL_DIR/scripts/check_workflows.py [files]` (YAML, actionlint when installed, the conventions below).
 
 ## 1. Ask first, always (questions popup, French)
 Even when the request looks clear, confirm what the CI/CD must do (multiSelect), with the project's obvious choices
@@ -34,7 +34,7 @@ Then, in the fourth question (or a second call) when not obvious: **déclencheur
 
 ## 2. Images: the user's first, else the smallest that fits
 Read the current list and versions in the docker-image repository (`~/personal_delivery/other/docker-image`, else
-`gh repo clone TsukiNi22/docker-image`): `README.md` (tools table), `*.Dockerfile`, `CHANGELOG.md`.
+`\gh repo clone TsukiNi22/docker-image`): `README.md` (tools table), `*.Dockerfile`, `CHANGELOG.md`.
 | Need | Image |
 |---|---|
 | C / C++ build (clang, cmake, ccache, libutils + debug/asan, openssl, python3, xstyle) | `ghcr.io/tsukini22/ci:latest` |
@@ -53,8 +53,8 @@ Pinned version (`ci:v2.1.0`) instead of `latest` only if the user asks for repro
 ### A tool is missing in one of the user's images
 Propose (questions popup) to add it to the image instead of installing it in every run. If yes, in the docker-image
 repository:
-1. the `*.Dockerfile`: the package in the matching commented group of `dnf install` (or a build block like xstyle's
-   in `ci.Dockerfile`), `dnf clean all` kept last;
+1. the `*.Dockerfile`: the package in the matching commented group of `\dnf install` (or a build block like xstyle's
+   in `ci.Dockerfile`), `\dnf clean all` kept last;
 2. the version: `VERSION` of `.github/workflows/build-image-<image>.yml` (minor for an added tool, patch for a fix,
    major for a base change);
 3. `CHANGELOG.md`: `## [<image>:vX.Y.Z] - <date>` with `### Added` / `### Fixed` / `### Changed` under
@@ -63,7 +63,7 @@ repository:
 5. ask (questions popup): **a local commit** like the other commits of that repository (`feat(ci-image): add <tool>
    ...`, `fix(package): ...`, no AI attribution unless its `CLAUDE.md` allows it) or the change **left uncommitted**
    with the commit command to run; **never pushed** either way: tell the user to push (the push builds and publishes
-   the image). Optionally build it locally first: `podman build -f <image>.Dockerfile -t test .`.
+   the image). Optionally build it locally first: `\podman build -f <image>.Dockerfile -t test .`.
 
 ## 3. Conventions (from the user's workflows)
 - `name:` `<Name> - <Kind>` / `<Name> (CI)` / `(CD)` / `(CI/CD)` (`CI - Executables`, `Unit Tests - Libraries (CI)`,
@@ -76,13 +76,13 @@ repository:
   and tests, errors as annotations `echo "::error title=<Title>,file=<file>::<message>"` (no space after `,`, `::` before
   the message: checked), `✓ <thing> ok` on success.
 - Lint: `lint.yml` (cpp_project_template, libutils) on every push of `main`: `shellcheck -S warning` on
-  `git ls-files '*.sh' '.githooks/*'`, `actionlint -shellcheck= -pyflakes=`, `xstyle -F major`; a tool that cannot be
+  `\git ls-files '*.sh' '.githooks/*'`, `actionlint -shellcheck= -pyflakes=`, `\xstyle -F major`; a tool that cannot be
   installed is a `::warning`, an issue found an error. Fits any repository (copy it, adapt the `-e` exclusions).
 - C / C++ unit tests twice: Debug, then `-DCMAKE_BUILD_TYPE=Asan` in `build-asan/`; the leaks made on purpose in
   `tests/lsan.supp` (`ENVIRONMENT "LSAN_OPTIONS=suppressions=..."` on the tests), the tests that cannot run under ASan
   skipped (GPU drivers not instrumented, a failing `operator new`).
 - Packages: a tag whose version is not `project(... VERSION X.Y.Z)` is refused before the build; a push on `gh-pages`
-  (docs, packages, manual pushes share it) is retried: `git pull --rebase origin gh-pages`, 5 attempts.
+  (docs, packages, manual pushes share it) is retried: `\git pull --rebase origin gh-pages`, 5 attempts.
 - `dispatch.yml` ignores the pushes changing only `*.md`, `*.txt` or `docs/**` (`paths-ignore`): `docs.yml` publishes
   `docs/` on `gh-pages` (without its sources, ex: `docs/site/`).
 - Dispatch chain: `dispatch.yml` decides (`[build]` -> pre-release packages, tag `vX.Y.Z` -> stable, `[ignore]` ->
@@ -94,10 +94,10 @@ repository:
   `notify-unit-tests` and `needs.notify-unit-tests.result == 'success'`: failed tests skip the packages job, and a
   `skipped` packages job is accepted (a `[release]` commit without packages), so without it the downstream repository
   is notified of a version that was never built.
-- Windows unit tests under `wine`: `ctest --repeat until-pass:2` (a test can hang on exit while wine starts / stops its
+- Windows unit tests under `wine`: `\ctest --repeat until-pass:2` (a test can hang on exit while wine starts / stops its
   server for the parallel processes), `timeout-minutes: 8`.
-- Secrets / variables are never created by the skill: list them for the user (`gh variable set RUNNER --body ...`,
-  `gh secret set GIT_TOKEN`, GPG secrets of the packages: see `cpp-project`).
+- Secrets / variables are never created by the skill: list them for the user (`\gh variable set RUNNER --body ...`,
+  `\gh secret set GIT_TOKEN`, GPG secrets of the packages: see `cpp-project`).
 
 ## 4. Style check (xstyle)
 `templates/style.yml`: on a pull request only the lines it changes (`--diff-ref origin/<base>`), on a push the whole
@@ -123,6 +123,6 @@ that is not clean yet: start with `--fail-on unforgivable` or the PR-only trigge
 - Never publish from a pull request; secrets / environments / pypi.org settings are listed for the user, never created.
 
 ## 6. Check and hand over
-`python3 SKILL_DIR/scripts/check_workflows.py .github/workflows/*.yml` (+ `xstyle --rtk .github` for the generic rules), then
+`\python3 SKILL_DIR/scripts/check_workflows.py .github/workflows/*.yml` (+ `\xstyle --rtk .github` for the generic rules), then
 list for the user: the workflows written, the images used, the secrets / variables to create, what triggers what.
 Commits follow `git-conventions` (`feat(ci): ...`); nothing is pushed without a request.

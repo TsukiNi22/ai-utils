@@ -13,7 +13,7 @@ metadata:
 > included). Only exception: a repository whose `CLAUDE.md` allows it, or the user asks for it (ex: ai-utils and
 > the xsuite repositories).
 >
-> Never `git commit` / `git push` / tag / release / open a PR without an explicit request in the
+> Never `\git commit` / `\git push` / tag / release / open a PR without an explicit request in the
 > current message: by default write the message and **suggest** the command.
 
 ## Commits
@@ -87,7 +87,7 @@ Title = the tag (`v2.13.2`). Body from `templates/release.md`:
 
 ## Branches
 **Solo project: only `main`**, every commit goes directly on it. The flow below only applies to a
-project **with several people** (ask if unsure: `git shortlog -sn --all` / collaborators of the repository).
+project **with several people** (ask if unsure: `\git shortlog -sn --all` / collaborators of the repository).
 
 | Branch | Role | Created from | Merged into |
 |---|---|---|---|
@@ -101,7 +101,7 @@ project **with several people** (ask if unsure: `git shortlog -sn --all` / colla
   `sub/network-v2`). Delete the branch once merged.
 - When the repository is set up with `gh` (only on request), protect `main` so that it only accepts PRs:
   ```bash
-  gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input - <<'JSON'
+  \gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input - <<'JSON'
   {"required_status_checks": null, "enforce_admins": true,
    "required_pull_request_reviews": {"required_approving_review_count": 1},
    "restrictions": null, "allow_force_pushes": false, "allow_deletions": false}
@@ -119,11 +119,11 @@ Only for a project **with several people**, and only **when the user asks** (sam
   summary of 1-3 sentences, then the list of what was done **CHANGELOG style** (`### Added` / `### Changed` /
   `### Fixed` / `### Removed`, one line per change, code in backticks, `**[MAJOR]**` for breaking changes),
   then `### Tests` (what was run), optional `> [!IMPORTANT]` for what the reviewer must check.
-  Build the list from `git log --oneline <parent>..HEAD` and the diff, never invent.
+  Build the list from `\git log --oneline <parent>..HEAD` and the diff, never invent.
 - Classify it with `gh`: assignee, labels (create them if missing: `feat`, `fix`, `docs`, `chore`, `test`,
   `breaking`, `release`), reviewer, milestone when the project uses them:
   ```bash
-  gh pr create --base dev --head feat/<name> --title "feat(<scope>): <message>" --body-file <body.md> \
+  \gh pr create --base dev --head feat/<name> --title "feat(<scope>): <message>" --body-file <body.md> \
       --assignee @me --label feat [--reviewer <login>] [--milestone <vX.Y.Z>]
   ```
   Ask the user who to assign / request a review from when it isn't them.

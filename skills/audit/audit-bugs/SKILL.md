@@ -10,7 +10,7 @@ metadata:
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it.
@@ -19,7 +19,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
 the checklist also covers other languages.
 
 ## 1. Ask first (one call of the questions popup, French)
-1. **Périmètre**: `Tout le projet` · `Un module / dossier` (which one) · `Le diff depuis une ref` (`git diff <ref>`).
+1. **Périmètre**: `Tout le projet` · `Un module / dossier` (which one) · `Le diff depuis une ref` (`\git diff <ref>`).
 2. **Mode**: `Agent seul (Recommandé)` (sequential, cheapest) · `Sous-agents en parallèle` (one Agent per module
    or per dimension, ~N times the tokens: give the estimated N) · `Workflow multi-agents` (only if the user wants
    orchestration explicitly; much more tokens).
@@ -29,7 +29,7 @@ the checklist also covers other languages.
 
 ## 2. Tooling pass (every iteration)
 ```bash
-bash SKILL_DIR/scripts/sanitize_build.sh <project> [asan|ubsan|tsan|all] [--run "<cmd>"] [--keep] \
+\bash SKILL_DIR/scripts/sanitize_build.sh <project> [asan|ubsan|tsan|all] [--run "<cmd>"] [--keep] \
      [--lsan-supp <file>] [--tsan-supp <file>]
 ```
 Copies the working tree to `/tmp` (nothing written in the project, even the outputs the CMake writes in the
@@ -47,14 +47,14 @@ project frames. Exit 0 = clean, 1 = reports, 2 = build failure. `--keep` to read
   `cppcheck --enable=all --inconclusive`, `scan-build cmake --build`, `valgrind --leak-check=full --track-origins=yes`
   on a non-sanitized build.
 - Other languages: their linters / type checkers / test suites with race or debug modes.
-- `xstyle` when installed (`command -v xstyle`): `xstyle --rtk -r <project> -c CPP-NULL,CPP-C-CAST,PY-BARE-EXCEPT,SH-STRICT,LU-EXCEPTION,LU-MIGRATION`
+- `xstyle` when installed (`command -v xstyle`): `\xstyle --rtk -r <project> -c CPP-NULL,CPP-C-CAST,PY-BARE-EXCEPT,SH-STRICT,LU-EXCEPTION,LU-MIGRATION`
   (**always `--rtk`**: compact output made for the assistant), the style rules that hide bugs (C casts, `NULL`,
   silent `except:`, scripts going on after a failure, deprecated libutils names); each one confirmed by reading the
   code before becoming a finding (the full style audit is `audit-quality`).
 
 ### Dependencies (security)
 ```bash
-python3 <audit-deps>/scripts/vulns.py <project> --json /tmp/vulns.json --md /tmp/vulns.md
+\python3 <audit-deps>/scripts/vulns.py <project> --json /tmp/vulns.json --md /tmp/vulns.md
 ```
 Known vulnerabilities and compromised versions of the direct **and transitive** dependencies (OSV, dnf security
 advisories, GitHub advisories of the upstreams), recent ones (< 90 days) first. For each one: is the vulnerable

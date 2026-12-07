@@ -2,7 +2,7 @@
 name: rtk
 description: Reduce to the minimum the tokens of a text, a command output, a report, a log or a program's output so it costs the least in an AI context - every human-readable part dropped (colors, ANSI, tables, rulers, banners, prose, repeated fields, absolute paths), only the signal kept in a compact machine-oriented form (legend once, one record per line, shared values written once, counters on one line), even if unreadable for a human - and design / implement an --rtk mode (flag + env var) on a program or script, like xstyle --rtk. Use whenever the user asks to compact / minify / compress a text or an output for an AI, to save tokens or context, for an "rtk" / "AI" / "token-optimized" output or mode, to add such a flag to a binary or a script, or to write a file only an AI will read.
 metadata:
-  summary: 'Token-minimal text for an AI: compacts a text / output / log (legend once, one record per line, shared values written once, one summary line; `scripts/compact.py` first pass) and designs / implements an `--rtk` mode on a program or script, like `xstyle --rtk`.'
+  summary: 'Token-minimal text for an AI: compacts a text / output / log (legend once, one record per line, shared values written once, one summary line; `scripts/compact.py` first pass) and designs / implements an `--rtk` mode on a program or script, like `\xstyle --rtk`.'
 ---
 
 # rtk: token-minimal text for an AI
@@ -29,11 +29,11 @@ skill **produces** compact formats; that tool consumes them.
   units when the legend gives them, relative paths, `=` for the summary line.
 - **Truncate long values** with what was cut: `…(+120)` / `(+3 lines)`; never truncate an identifier or a location.
 - **One summary line** with every counter (`= 68 issues in 6 files: U1 M15 m39 n13 | fix a41 -23`) and the next
-  command when there is an obvious one (`| xstyle --fix`).
+  command when there is an obvious one (`| \xstyle --fix`).
 - **Errors on one plain line**: `<tool>: error: <what>: <detail>`, no color, no stack.
 - **Lossless by default**; a lossy step (sampling, `--head`, dropping a field) is said in the legend (`# first 50 of
   812`). Same exit codes as the normal mode.
-- Measure: `wc -c` before / after (~4 chars per token) and give the ratio; check by reading the result as the next
+- Measure: `\wc -c` before / after (~4 chars per token) and give the ratio; check by reading the result as the next
   AI would: can it locate and fix / decide everything without the original?
 
 ## 2. Transform a given text / output
@@ -58,7 +58,7 @@ as `key=value` records; a doc / README for a context file -> terse bullet facts,
 - A script (bash / Python): same flag, `NO_COLOR` honored, the human prints behind one `if rtk` at the output level.
 
 ## 4. Other uses
-- Wrap a noisy command for the assistant: a pipe (`cmd 2>&1 | python3 SKILL_DIR/scripts/compact.py`), or a tiny wrapper
+- Wrap a noisy command for the assistant: a pipe (`cmd 2>&1 | \python3 SKILL_DIR/scripts/compact.py`), or a tiny wrapper
   script / alias when the user wants it permanent.
 - Files only read by an AI (`CLAUDE.md`, memories, agent prompts, context dumps): terse facts, one per line, no
   repetition, only on the user's request for user-facing files (a README stays human).

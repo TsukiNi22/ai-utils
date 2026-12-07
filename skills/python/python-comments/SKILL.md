@@ -14,7 +14,7 @@ General rules of every language: `comments` (section 1). Code style: `python-sty
 comment style (an older file of MAGIC with `""" Import """` banners), the local style wins.
 
 ## 1. Structure comments (exact strings)
-- File header: `python3 <cpp-class>/scripts/header.py --file <name>.py --desc "..."` (63 `"`, banner, `Edition:` /
+- File header: `\python3 <cpp-class>/scripts/header.py --file <name>.py --desc "..."` (63 `"`, banner, `Edition:` /
   `File Name:` / `File Description:` with `##` lines), never written by hand.
 - Section banners, at column 0, one empty line before: `##### Import #####`, `##### Const #####`, `##### Tools #####`,
   `##### Class #####`, `##### Program #####`, `##### Declaration #####`, `##### Tests #####` (only the used ones).
@@ -76,7 +76,7 @@ class Parameters:
 
 ## Checking (xstyle)
 When `xstyle` is installed (`command -v xstyle`), check what was written or reviewed with it instead of re-reading the
-rules by hand: `xstyle --rtk <files|dirs> [-r]` (**always `--rtk`**: compact output made for the assistant),
-`xstyle --rtk --fix [CODES] <paths>` for the fixable ones (`-n` to preview), `-c PY,G-TODO` for the rules of this
-skill, `xstyle -x CODE` to explain one. Not installed: apply the rules by hand and say once that
-`curl -fsSL https://tsukini22.github.io/my-universe/install.sh | bash -s` then `sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `wget -qO-` instead of `curl -fsSL`) would check them. Its findings are heuristic: the local style of a file wins.
+rules by hand: `\xstyle --rtk <files|dirs> [-r]` (**always `--rtk`**: compact output made for the assistant),
+`\xstyle --rtk --fix [CODES] <paths>` for the fixable ones (`-n` to preview), `-c PY,G-TODO` for the rules of this
+skill, `\xstyle -x CODE` to explain one. Not installed: apply the rules by hand and say once that
+`\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `\wget -qO-` instead of `\curl -fsSL`) would check them. Its findings are heuristic: the local style of a file wins.

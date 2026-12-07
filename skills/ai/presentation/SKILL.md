@@ -83,7 +83,7 @@ result with the user's own themes (`~/.claude/presentation/themes/`, `theme.css`
 
 **Copy the style of a file** the user gives (or "le style de la présentation sur le repo C++"):
 ```bash
-python3 SKILL_DIR/scripts/extract_style.py <model.pptx|pdf|png|html|css> --name my-style [--save]
+\python3 SKILL_DIR/scripts/extract_style.py <model.pptx|pdf|png|html|css> --name my-style [--save]
 ```
 It prints a theme (colours and fonts read from the file). `--save` keeps it in `~/.claude/presentation/themes/` for the
 next decks. It is a first guess: build the example (`templates/example.json`) with `--theme-file`, LOOK at the sheets
@@ -164,10 +164,10 @@ How a good deck is written - **little text, like a real talk** (the user's rule:
 `images.py` puts them in `<deck>/img/` (next to `deck.json`), checks each one (a real picture, not too big; WebP / GIF /
 AVIF converted) and writes `img/CREDITS.md` (source, author, licence; the licence texts of the icon sets in `img/licenses/`):
 ```bash
-python3 SKILL_DIR/scripts/images.py icon si:cmake si:github lucide:rocket -o <deck>/img   # logos and icons (SVG)
-python3 SKILL_DIR/scripts/images.py search "rocket launch" --commercial --sheet /tmp/pick.png
-python3 SKILL_DIR/scripts/images.py get openverse:<id> -o <deck>/img --name launch       # + its credit
-python3 SKILL_DIR/scripts/images.py get <https address of the file> -o <deck>/img --license "CC BY 4.0" --author X --page <page>
+\python3 SKILL_DIR/scripts/images.py icon si:cmake si:github lucide:rocket -o <deck>/img   # logos and icons (SVG)
+\python3 SKILL_DIR/scripts/images.py search "rocket launch" --commercial --sheet /tmp/pick.png
+\python3 SKILL_DIR/scripts/images.py get openverse:<id> -o <deck>/img --name launch       # + its credit
+\python3 SKILL_DIR/scripts/images.py get <https address of the file> -o <deck>/img --license "CC BY 4.0" --author X --page <page>
 ```
 - **Logos** of every tool, language, product or company named: Simple Icons first (`si:<slug>`: the name in lower
   case, `+` = `plus`, `.` = `dot`: `cplusplus`, `nodedotjs`; one colour = the theme accent, `--brand` = the official
@@ -186,8 +186,8 @@ python3 SKILL_DIR/scripts/images.py get <https address of the file> -o <deck>/im
 
 ## 5. Build and check
 ```bash
-python3 SKILL_DIR/scripts/build_deck.py deck.json -o <folder> --formats html,pdf,pptx,notes [--theme NAME | --theme-file F]
-python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> [--sheets <tmpdir>]
+\python3 SKILL_DIR/scripts/build_deck.py deck.json -o <folder> --formats html,pdf,pptx,notes [--theme NAME | --theme-file F]
+\python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> [--sheets <tmpdir>]
 ```
 - `check_deck.py`: the pace (content slides per minute against `duration`), the little-text rules (a point of more
   than 7 words, a title of more than 9, a lead / caption / label of more than 12, more than 5 points or 40 words, sub-points,
@@ -199,14 +199,14 @@ python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> [--sheets <tmpd
 - The web page keys: arrows / space (next step), Home / End, `O` (outline: chapter cards, the current slide marked, close with the cross or Esc; `?map` in the address opens it), `F` (full screen), `N` (notes), `H` (hide / show the bottom bar), swipe.
 - Tools: `weasyprint` (PDF), `python-pptx` (PPTX), `rsvg-convert` / `inkscape` / `magick` (SVG icons in the PPTX),
   `Pillow` (`images.py`, sheets), `firefox`, `pdftoppm`, `soffice` (checks). A missing one is said with
-  its install command; ask before installing (`pip install --user python-pptx`, `sudo dnf install python3-python-pptx`).
+  its install command; ask before installing (`\pip install --user python-pptx`, `\sudo dnf install python3-python-pptx`).
 
 ## 5b. Import into Canva (PDF or PPTX)
 Canva rebuilds a PDF / PPTX as editable elements: it cuts a text where the font changes, drops a font it does not have,
 merges lines into one box, turns grouped shapes and gradients into one picture. So for a deck going to Canva:
 ```bash
-python3 SKILL_DIR/scripts/build_deck.py deck.json -o <folder> --formats pdf,pptx --canva
-python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> --canva
+\python3 SKILL_DIR/scripts/build_deck.py deck.json -o <folder> --formats pdf,pptx --canva
+\python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> --canva
 ```
 - `--canva` keeps ONE family per role (body, headings, code) chosen in the Canva library (`templates/canva.json`, installed
   here so that it is embedded in the PDF), no fallback fonts, no letter spacing, no gradient grid background, no

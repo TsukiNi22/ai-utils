@@ -21,7 +21,7 @@ The text given with `/dev`, otherwise the latest request of the user. With nothi
 README/CHANGELOG, new libutils version...), without changing anything.
 
 ## 2. Inspect the context (in parallel, quick)
-- `git status --short`, `git log --oneline -5`, `git remote -v`.
+- `\git status --short`, `\git log --oneline -5`, `\git remote -v`.
 - Languages / build: `CMakeLists.txt`, `*.cpp/*.hpp` (C++), `package.json`, `pyproject.toml`, `Cargo.toml`...
 - libutils: `find_package(utils` in the CMake or `utils::` in the sources.
 - Docs: `README.md`, `CHANGELOG.md`, `docs/`.

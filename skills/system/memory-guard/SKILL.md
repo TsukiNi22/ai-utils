@@ -9,7 +9,7 @@ metadata:
 
 From now on, for the rest of the conversation, **the device comes first**: a job that runs out of memory is killed
 alone and said, never the session, the desktop or the machine. `SKILL_DIR` = the directory of this file,
-`memguard.py` = `python3 SKILL_DIR/scripts/memguard.py`.
+`memguard.py` = `\python3 SKILL_DIR/scripts/memguard.py`.
 
 ## Before a heavy command
 A build, a render, a test suite, an AI model, a big conversion, a scan over a big tree, a second session.

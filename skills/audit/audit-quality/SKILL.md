@@ -20,7 +20,7 @@ Never start subagents (forks) by yourself: propose them only for very big projec
 
 ## 2. Objective metrics
 ```bash
-python3 SKILL_DIR/scripts/collect.py <root> --json /tmp/audit.json --md /tmp/audit-tables.md [--build]
+\python3 SKILL_DIR/scripts/collect.py <root> --json /tmp/audit.json --md /tmp/audit-tables.md [--build]
 ```
 Categories (every finding has `file:line`): `headers` (Xartania/Epitech header missing), `guards` (`NAME_H` not
 matching the file), `auto` (outside iterators / structured bindings / lambdas), `using-namespace`, `void-params`
@@ -30,15 +30,15 @@ listed, GLOB), `gitignore` (outputs not ignored), `commits` (not `type(scope): m
 CHANGELOG version != CMake version), `warnings` (with `--build`).
 The script is heuristic: check a sample of each category before reporting it, drop the false positives.
 When `xstyle` is installed (`command -v xstyle`, packages of [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle)), also run
-`xstyle --rtk -r <root> -S -o /tmp/xstyle.json` (the JSON for the counters, `xstyle --rtk -r <root>` to read the issues): ~65 rules of `cpp-style` / `cpp-comments` / `coding-style` / libutils usage
+`\xstyle --rtk -r <root> -S -o /tmp/xstyle.json` (the JSON for the counters, `\xstyle --rtk -r <root>` to read the issues): ~65 rules of `cpp-style` / `cpp-comments` / `coding-style` / libutils usage
 with a severity (unforgivable / major / minor / negligible) and the counters by rule; use its counters in the report
-(sample-check them as well) and point to `xstyle --fix [CODES]` for the fixable ones (the command given to the user, who reads the human
+(sample-check them as well) and point to `\xstyle --fix [CODES]` for the fixable ones (the command given to the user, who reads the human
 output; the assistant itself always runs xstyle with `--rtk`).
 
 ## 2b. Dependencies (licenses + vulnerabilities, transitive)
 ```bash
-python3 <audit-deps>/scripts/deps.py <root> --transitive --json /tmp/deps.json --md /tmp/deps.md
-python3 <audit-deps>/scripts/vulns.py <root> --json /tmp/vulns.json --md /tmp/vulns.md
+\python3 <audit-deps>/scripts/deps.py <root> --transitive --json /tmp/deps.json --md /tmp/deps.md
+\python3 <audit-deps>/scripts/vulns.py <root> --json /tmp/vulns.json --md /tmp/vulns.md
 ```
 Licenses to credit / restrictive / unknown (see `audit-deps`), known vulnerabilities and compromised versions
 (OSV, dnf advisories, GitHub advisories), **recent** ones (< 90 days) first; for each one check whether the project
@@ -61,7 +61,7 @@ clang-format...). Then a **top 10** of the actions with the best gain / effort r
 ## 5. Report (report skill)
 Write the Markdown from `report/templates/report.md`, sections:
 1. **Summary**: table `| Category | Findings | Severity | Score /10 |` + global score + 3-line verdict.
-2. **Method**: scope, commit (`git rev-parse --short HEAD`), date, tools and skills used, limits (heuristics).
+2. **Method**: scope, commit (`\git rev-parse --short HEAD`), date, tools and skills used, limits (heuristics).
 3. **Findings by category**: one `###` per category, a short explanation of the rule (with the skill it comes
    from), a table `| File:line | Finding | Fix |` (max ~15 rows, the rest in the annex).
 4. **Dependencies**: licenses (table + obligations) and vulnerabilities (table by severity, recent first, fixed
@@ -69,5 +69,5 @@ Write the Markdown from `report/templates/report.md`, sections:
 5. **Priorities**: the top 10, numbered `1. **Action.** gain, effort, files`.
 6. **Appendix**: full lists per category (from the JSON), module sizes table.
 7. **Sources**: the skills / rules / tools used.
-Then `python3 <report>/scripts/md2pdf.py <report.md> --footer "<Project> — quality audit" --format <answer>`,
+Then `\python3 <report>/scripts/md2pdf.py <report.md> --footer "<Project> — quality audit" --format <answer>`,
 check the rendering (pdftoppm on 2 pages) and give both paths + page count.

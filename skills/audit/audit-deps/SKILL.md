@@ -12,12 +12,12 @@ Not legal advice: say it once in the report.
 
 ## 1. Inventory + licenses
 ```bash
-python3 SKILL_DIR/scripts/deps.py <root> --transitive --json /tmp/deps.json --md /tmp/deps.md
+\python3 SKILL_DIR/scripts/deps.py <root> --transitive --json /tmp/deps.json --md /tmp/deps.md
 ```
 - Finds the dependencies (CMake `find_package` / `pkg_check_modules` / `FetchContent` / `ExternalProject`,
   `.gitmodules`, vendored folders `third_party/ vendor/ external/ libs/ cmake/libs/`, prebuilt `.a/.so`, non
   standard `#include <...>`, `requirements*.txt`, `package.json` + lock, `Cargo.toml` + lock) and resolves each one to
-  the system package owning it (`rpm -qf` / `dpkg -S`) for its version + license, or reads its `LICENSE` file.
+  the system package owning it (`\rpm -qf` / `dpkg -S`) for its version + license, or reads its `LICENSE` file.
 - `--transitive`: library packages required by the system ones (2 levels) and the lockfile entries; a transitive
   dependency inherits the scope of its parent (`test` when only used by the tests).
 - Category and obligation per dependency:
@@ -38,7 +38,7 @@ python3 SKILL_DIR/scripts/deps.py <root> --transitive --json /tmp/deps.json --md
 
 ## 2. Review (the script is a first pass)
 - Check every `unknown`, `proprietary`, `source-available`, `non-commercial`, copyleft entry by hand: license file of
-  the upstream repository (`gh api repos/<o>/<r>/license`), package metadata, headers of the sources.
+  the upstream repository (`\gh api repos/<o>/<r>/license`), package metadata, headers of the sources.
 - Compound expressions (`A AND B`, `A OR B`): `AND` = all apply, `OR` = choose one (prefer the most permissive).
 - Linking matters: static (the user's libraries are `.a`) vs dynamic for LGPL; headers-only = the code is in the
   binary. Test-only dependencies are not distributed.
@@ -49,16 +49,16 @@ python3 SKILL_DIR/scripts/deps.py <root> --transitive --json /tmp/deps.json --md
   SDKs used without a license (CUDA/NVIDIA EULA, Qt commercial, FMOD...).
 
 ## 3. Credits
-`python3 SKILL_DIR/scripts/deps.py <root> --notices THIRD_PARTY_NOTICES.md` writes the attributions (name,
+`\python3 SKILL_DIR/scripts/deps.py <root> --notices THIRD_PARTY_NOTICES.md` writes the attributions (name,
 version, license, home, license texts from `/usr/share/licenses`), to review and to ship with the product
 (and mention in the README, `readme-style`). Only on request: it creates a file in the project.
 
 ## 4. Vulnerabilities (also used by the audits)
 ```bash
-python3 SKILL_DIR/scripts/vulns.py <root> --json /tmp/vulns.json --md /tmp/vulns.md [--recent-days 90]
+\python3 SKILL_DIR/scripts/vulns.py <root> --json /tmp/vulns.json --md /tmp/vulns.md [--recent-days 90]
 ```
 OSV (PyPI / npm / crates.io / pinned git commits, malicious packages `MAL-*` included), pending Fedora security
-advisories of the installed packages (`dnf updateinfo`), GitHub security advisories of the upstream repositories
+advisories of the installed packages (`\dnf updateinfo`), GitHub security advisories of the upstream repositories
 compared with the installed version (`gh`). Advisories published in the last 90 days are flagged **recent**.
 For each finding: affected version, fixed version, the project usage (is the vulnerable feature used? grep it),
 action (update the package, bump the requirement, pin/replace). Debian/Ubuntu: also `debsecan` if installed.

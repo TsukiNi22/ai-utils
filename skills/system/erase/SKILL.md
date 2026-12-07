@@ -7,12 +7,12 @@ metadata:
 
 # Erase
 
-`SKILL_DIR` = the directory of this file, `erase.py` = `python3 SKILL_DIR/scripts/erase.py`. It needs a shell on the
+`SKILL_DIR` = the directory of this file, `erase.py` = `\python3 SKILL_DIR/scripts/erase.py`. It needs a shell on the
 user's computer (Claude Code, the desktop app); claude.ai on the web cannot run it: say so and stop there.
 
 **Rules**
 - **Never read the content** of a target, never print or summarize it: it would be copied into this conversation, a
-  trace of its own. Names, sizes, dates and counts only (`ls -la`, `stat`, `find -printf`, `file`).
+  trace of its own. Names, sizes, dates and counts only (`\ls -la`, `stat`, `\find -printf`, `file`).
 - **A secret text is never typed** in a command, a message or a file: `--text-ask` opens a hidden input window.
 - Nothing is erased before the plan was shown and the user said yes in the popup; the code of the plan ties `run` to
   exactly what was shown (anything changed since: exit 3, nothing done).
@@ -56,7 +56,7 @@ The swap is offered only when the plan says it fits in the free RAM now.
 ```bash
 erase.py run <same targets and options> --confirm CODE [--free] [--memory] [--root] [--with ID,...] [--skip ID,...]
 ```
-- `--root`: one password window (`sudo -A`) for fstrim, the zero fill as root, the caches, the swap.
+- `--root`: one password window (`\sudo -A`) for fstrim, the zero fill as root, the caches, the swap.
 - A zero fill takes time (the plan gives it: ~500 MB/s SSD, 120 MB/s HDD, 20 MB/s USB): run it in the background.
 - A text: run needs it no more, the plan kept it in `$XDG_RUNTIME_DIR` (RAM, `0600`) and run erases that copy.
 
@@ -70,7 +70,7 @@ erase.py run <same targets and options> --confirm CODE [--free] [--memory] [--ro
 
 ## 6. Report (French, short)
 - What was erased (files, size, read back all zeros, names wiped), the traces cleaned, the free space / RAM steps.
-- What is left, each with its command: the `report` traces (a pushed history: `git filter-repo --invert-paths --path X`
+- What is left, each with its command: the `report` traces (a pushed history: `\git filter-repo --invert-paths --path X`
   then a force push, only with the user's go), the `later` ones, the root commands not run.
 - **This conversation** holds the paths (never the content): give the command to run once it is closed, ex:
   `erase.py plan ~/.claude/projects/<project>/<session id>.jsonl ~/.claude/projects/<project>/<session id>`.

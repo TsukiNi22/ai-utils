@@ -29,7 +29,7 @@ install commands, MCP servers known, GPU needs and ready commands. It is the sta
 
 ## 0. Where it runs
 - **Claude Code on the user's computer** (a shell there): everything below. Work files in a temp folder
-  (`WORK=$(mktemp -d)`, or the job's tmp folder).
+  (`WORK=$(\mktemp -d)`, or the job's tmp folder).
 - **claude.ai / no shell on the user's computer**: the sandbox is not their computer, never scan it. Ask what they
   have per domain (step 2, options taken from the catalog) and use the connectors of the session; then
   `inventory.py --declare <ids> --connectors <names>` makes the inventory (its hardware lines are the sandbox's: ask
@@ -38,8 +38,8 @@ install commands, MCP servers known, GPU needs and ready commands. It is the sta
 
 ## 1. Scan
 ```bash
-python3 SKILL_DIR/scripts/inventory.py --json "$WORK/inventory.json" --connectors <Name,Name>
-claude mcp list                     # also the MCP servers of plugins, and whether each one answers
+\python3 SKILL_DIR/scripts/inventory.py --json "$WORK/inventory.json" --connectors <Name,Name>
+\claude mcp list                     # also the MCP servers of plugins, and whether each one answers
 ```
 - `--connectors`: the claude.ai connectors of this session, read from the tool list (`mcp__claude_ai_<Name>__*`).
 - The summary gives, per domain, what was found and the **roles nothing free covers**; the JSON has the paths,
@@ -52,7 +52,7 @@ Never ask what the scan answered. Round 1, one popup:
 2. **Commercial use**: `Oui, travail commercial` (the tools marked *no* are left out) · `Non, usage perso` ·
    `Selon le projet` (asked each time, commercial-safe tools first). Saved as `commercial`: `yes` / `no` / `ask`.
 3. **Installs allowed** (multi): system packages (root, the user's way: `SUDO_ASKPASS=... sudo -A dnf ...`), Flatpak
-   (`--user`, no root), Python tools (`uv tool install`, isolated), MCP servers, AI models (big downloads), none.
+   (`--user`, no root), Python tools (`\uv tool install`, isolated), MCP servers, AI models (big downloads), none.
 4. **Local AI generation**: show what the GPU allows (VRAM: 4 GB = SD 1.5 / SDXL with offloading, Whisper small, no
    local video; 8 GB = FLUX, Stable Audio Open; 12 GB+ = video models) - yes / no / only the light ones.
 
@@ -72,11 +72,11 @@ For each domain chosen and each missing role (and roles covered only by a connec
   to `declined` (not proposed again at the next refresh unless the user asks).
 
 ## 4. Install (only what was accepted)
-- Packaged in the distribution: dnf (root, the user's way); else `flatpak install --user -y flathub <id>`; Python
-  tools `uv tool install <pkg>`; models in a folder the user names, the size said first. Check each name before
-  (`dnf info`, `flatpak remote-info flathub <id>`), never `curl | sh` from an unknown site.
-- MCP server: `claude mcp add -s user <name> -- <command>` (or `--transport http <name> <url>`), then
-  `claude mcp list` until it answers; its own steps too (ex: `blender-mcp` needs its `addon.py` installed in Blender
+- Packaged in the distribution: dnf (root, the user's way); else `\flatpak install --user -y flathub <id>`; Python
+  tools `\uv tool install <pkg>`; models in a folder the user names, the size said first. Check each name before
+  (`\dnf info`, `\flatpak remote-info flathub <id>`), never `\curl | sh` from an unknown site.
+- MCP server: `\claude mcp add -s user <name> -- <command>` (or `--transport http <name> <url>`), then
+  `\claude mcp list` until it answers; its own steps too (ex: `blender-mcp` needs its `addon.py` installed in Blender
   and *Connect* clicked). It works in the next session.
 - After each install: its `--version` or a smoke run; a failure is reported as it is, never hidden. Then scan again
   (`inventory.py --json`).
@@ -97,7 +97,7 @@ ones); `extra` = a tool found online and installed that is not in the catalog (i
 
 ## 6. Generate and save
 ```bash
-python3 SKILL_DIR/scripts/generate.py --inventory "$WORK/inventory.json" --choices "$WORK/choices.json"
+\python3 SKILL_DIR/scripts/generate.py --inventory "$WORK/inventory.json" --choices "$WORK/choices.json"
 ```
 Writes `$HOME/.claude/skills/studio` (router `/studio`, its `state.json` for the refresh) and `studio-<domain>` per
 domain, from `templates/router.md` and `templates/domain.md`. It never overwrites a skill it did not generate (`--force` only after
@@ -116,7 +116,7 @@ Save the way `setup-writing-style` does, by what this session has:
 
 ## 7. Refresh (run again)
 ```bash
-python3 SKILL_DIR/scripts/inventory.py --json "$WORK/inventory.json" --connectors <Name,Name> \
+\python3 SKILL_DIR/scripts/inventory.py --json "$WORK/inventory.json" --connectors <Name,Name> \
     --compare "$HOME/.claude/skills/studio/reference/state.json"
 ```
 Start from the `choices` of `state.json`: ask only about what changed (tools added or removed, new missing roles, a

@@ -7,7 +7,7 @@ metadata:
 
 # Session log: the progress of this session, sent where the user wants
 
-`SKILL_DIR` = the directory of this file. `log.py` = `python3 SKILL_DIR/scripts/log.py` (Python 3 only, `claude` for the
+`SKILL_DIR` = the directory of this file. `log.py` = `\python3 SKILL_DIR/scripts/log.py` (Python 3 only, `claude` for the
 Haiku summaries). It needs a shell on the user's computer (Claude Code, the desktop app, xcluster); claude.ai on the
 web cannot run it: say so and stop there. Outbound only: to receive requests from another session, `session-link`.
 
@@ -135,7 +135,7 @@ files are the user's to delete). The hooks stay installed and idle (no running l
   `threads.json` remembers per target and session the thread / topic, the status message and that it logged there.
 - One queue per session and one worker in the background: the events leave in order, the session never waits; rate
   limits (Discord, Telegram) are waited for; a failing target is written to `errors.log` (`log.py list`), the others go on.
-- Haiku: `claude -p --model haiku` in a separate process (no tools, no saved session, never a fork), only for a text
+- Haiku: `\claude -p --model haiku` in a separate process (no tools, no saved session, never a fork), only for a text
   longer than ~220 characters; it fails -> the text cut short. `--no-summary` at start turns it off.
 - The live status: a message edited in place on Discord and Telegram; next to a log file, a status file rewritten at
   each event with one block per session that logs there (`boards.json` keeps them a week); in each JSON record.

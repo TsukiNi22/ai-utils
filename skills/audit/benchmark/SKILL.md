@@ -20,38 +20,38 @@ The report format is asked by the `report` skill (once).
 
 ## 2. Tools
 ```bash
-bash SKILL_DIR/scripts/tools.sh
+\bash SKILL_DIR/scripts/tools.sh
 ```
 Lists `perf`, `hyperfine`, `valgrind`, `heaptrack`, `flamegraph`, `/usr/bin/time`, `py-spy` with the install command of
 the OS and the `perf_event_paranoid` level. When a tool **useful for the chosen depth** is missing, ask
 (questions popup): `Installer (je lance la commande)` · `Tu les installes (commande donnée)` · `Continuer sans`.
 Never install without a yes. Root commands go through the sudo method of the environment (on this computer:
 `SUDO_ASKPASS=~/.local/bin/sudo-askpass sudo -A <command>`, see the global instructions). `perf_event_paranoid` > 2:
-same question for `sudo sysctl kernel.perf_event_paranoid=2` (until the next reboot).
+same question for `\sudo sysctl kernel.perf_event_paranoid=2` (until the next reboot).
 Without perf: wall time + callgrind still work; without anything: `/usr/bin/time` only, say it in the report.
 
 ## 3. Measure
 ```bash
-bash SKILL_DIR/scripts/profile.sh --project <root> --cmd "<binary> <args>" [--cwd <inputs dir>] [--runs 10] \
+\bash SKILL_DIR/scripts/profile.sh --project <root> --cmd "<binary> <args>" [--cwd <inputs dir>] [--runs 10] \
     [--callgrind] [--memory] --out /tmp/benchmark-<name>
-python3 SKILL_DIR/scripts/hotspots.py /tmp/benchmark-<name> --md /tmp/benchmark-<name>/hotspots.md --json /tmp/benchmark-<name>/hotspots.json
+\python3 SKILL_DIR/scripts/hotspots.py /tmp/benchmark-<name> --md /tmp/benchmark-<name>/hotspots.md --json /tmp/benchmark-<name>/hotspots.json
 ```
 - CMake project: rebuilt in a `/tmp` copy (uncommitted changes included) in the `Optimized` mode of the user's
   CMake (`Release` otherwise) with `-g -fno-omit-frame-pointer`; the copy's binaries come first in the `PATH` while the
   command runs. **Never profile a Debug / Asan build.** Already built program: `--no-build`.
-- Measures: wall time (hyperfine, else `/usr/bin/time` with the max RSS), `perf stat` (user space counters: IPC, branch
-  and cache misses), `perf record` (cpu-clock samples with call graphs: one stream on hybrid CPUs), self / inclusive
+- Measures: wall time (hyperfine, else `/usr/bin/time` with the max RSS), `\perf stat` (user space counters: IPC, branch
+  and cache misses), `\perf record` (cpu-clock samples with call graphs: one stream on hybrid CPUs), self / inclusive
   reports, flame graph (`flame.svg`) when the FlameGraph scripts exist, callgrind (exact instruction counts, use a
   **small** input: 20-50x slower) and heaptrack / massif with `--memory`.
 - Variance: stddev > 5 % of the mean -> more `--runs`, close the heavy programs, say it in the report.
 - **Rust**: `cargo build --release` with `[profile.release] debug = true` (or `CARGO_PROFILE_RELEASE_DEBUG=true`), then
   `profile.sh --no-build --cmd "target/release/<bin> ..."`. **Python**: `py-spy record -o /tmp/py.svg -- python3 x.py`
-  (flame graph) and `python3 -m cProfile -s cumtime x.py | head -40`.
+  (flame graph) and `\python3 -m cProfile -s cumtime x.py | \head -40`.
 
 ## 4. Analyse (the real work: the tables only say where, the code says why)
 For every hot spot (top 10 self + the top functions of the program in the inclusive table):
-- who calls it: `perf report -i <out>/perf.data --no-children -S '<symbol>' -G --stdio | head -60`;
-- which lines: `perf annotate -i <out>/perf.data '<symbol>' --stdio | head -80` (or `callgrind_annotate --auto=yes`);
+- who calls it: `\perf report -i <out>/perf.data --no-children -S '<symbol>' -G --stdio | \head -60`;
+- which lines: `\perf annotate -i <out>/perf.data '<symbol>' --stdio | \head -80` (or `callgrind_annotate --auto=yes`);
 - read the code, find the cause, estimate the gain (share of the time x expected speedup) and the risk.
 Classify each finding:
 - **Quick win** (local change, low risk): regex compiled per call / `std::regex` in a loop (hand-written scan, compiled

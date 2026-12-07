@@ -80,7 +80,7 @@ it is ignored (or re-runs the configuration). Sections, each introduced by the 3
   library target `<name>_lib` is built from it, the executable links it) when a project has both (the template);
   `## Group (sub-part: x)` for a sub-folder, one empty line between groups. Never `file(GLOB ...)` for the
   sources (only for configs, with `CONFIGURE_DEPENDS`); the `get_unregistered_files` target lists the
-  `.cpp` missing from `SRC` / `SRC_SHARED`. To add a file: `python3 <cpp-class>/scripts/cmake_add.py CMakeLists.txt src/<path>/X.cpp`.
+  `.cpp` missing from `SRC` / `SRC_SHARED`. To add a file: `\python3 <cpp-class>/scripts/cmake_add.py CMakeLists.txt src/<path>/X.cpp`.
 - Build types: `Debug` (`-g -ggdb3`), `Asan` (`-fsanitize=address -fno-omit-frame-pointer -g -ggdb3` + link option),
   `Optimized` (`-O3 -ffast-math -funroll-loops -pipe -DNDEBUG`, `-march=native` only for a binary not distributed,
   `-fno-plt` for a library), all through generator expressions `$<$<CONFIG:Debug>:...>`. No `Release` type:
@@ -117,13 +117,13 @@ it is ignored (or re-runs the configuration). Sections, each introduced by the 3
   channel `-pre` unless `<NAME>_STABLE_RELEASE`, the stable package obsoletes/replaces the `-pre` one and both
   conflict, release number `1` for stable / `${PACKAGE_RELEASE}` (CI run number) / `0`.
 - New target / output written in the sources (executable at the root, plugin dir, generated file): update the
-  `.gitignore` with `python3 <cpp-project>/scripts/update_gitignore.py <root>`.
+  `.gitignore` with `\python3 <cpp-project>/scripts/update_gitignore.py <root>`.
 - Root `Makefile` wrapper (`all`, `clean`, `fclean`, `re`) calling CMake with `BUILD_DIR := build`; the one of
   cpp_project_template adds `debug`, `asan`, `optimized`, `tests`, `release`, `package`, `install`.
 
 ## Checking (xstyle)
 When `xstyle` is installed (`command -v xstyle`), check what was written or reviewed with it instead of re-reading the
-rules by hand: `xstyle --rtk <files|dirs> [-r]` (**always `--rtk`**: compact output made for the assistant),
-`xstyle --rtk --fix [CODES] <paths>` for the fixable ones (`-n` to preview), `-c CMAKE,G` for the rules of this
-skill, `xstyle -x CODE` to explain one. Not installed: apply the rules by hand and say once that
-`curl -fsSL https://tsukini22.github.io/my-universe/install.sh | bash -s` then `sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `wget -qO-` instead of `curl -fsSL`) would check them. Its findings are heuristic: the local style of a file wins.
+rules by hand: `\xstyle --rtk <files|dirs> [-r]` (**always `--rtk`**: compact output made for the assistant),
+`\xstyle --rtk --fix [CODES] <paths>` for the fixable ones (`-n` to preview), `-c CMAKE,G` for the rules of this
+skill, `\xstyle -x CODE` to explain one. Not installed: apply the rules by hand and say once that
+`\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `\wget -qO-` instead of `\curl -fsSL`) would check them. Its findings are heuristic: the local style of a file wins.

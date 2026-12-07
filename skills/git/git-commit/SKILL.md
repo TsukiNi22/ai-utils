@@ -31,13 +31,13 @@ routes here.
   its docs, the tests, a pure rename / reformat are separate commits when they can stand alone.
 - The CHANGELOG update is its own commit (`docs(CHANGELOG): ...`) and comes last.
 - A change that only makes sense together stays together. When a file mixes two purposes, split it with
-  `git add -p` only if the hunks are clean; otherwise commit it with the dominant purpose.
+  `\git add -p` only if the hunks are clean; otherwise commit it with the dominant purpose.
 - Order the commits so each one builds (dependencies first, docs / changelog last).
 - A very large or ambiguous diff: show the planned commits (title + files) in one short list and go on unless the
   split is really ambiguous (then ask once).
 
 ## 3. Commit
-For each group, stage **by path** (never `git add -A` / `.`), check what is staged, commit:
+For each group, stage **by path** (never `\git add -A` / `.`), check what is staged, commit:
 ```bash
 \git add -- <paths>
 \git diff --cached --stat

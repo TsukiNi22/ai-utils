@@ -17,8 +17,8 @@ metadata:
 
 # Code mode: the local MCP servers driven by code
 
-`SKILL_DIR` = the directory of this file. `cm` = `python3 SKILL_DIR/scripts/codemode.py --session ${CLAUDE_SESSION_ID}`
-(no `python3`, ex: Git Bash on Windows: `sh SKILL_DIR/scripts/codemode.sh --session ...`). Python 3.9+, standard library
+`SKILL_DIR` = the directory of this file. `cm` = `\python3 SKILL_DIR/scripts/codemode.py --session ${CLAUDE_SESSION_ID}`
+(no `python3`, ex: Git Bash on Windows: `\sh SKILL_DIR/scripts/codemode.sh --session ...`). Python 3.9+, standard library
 only, Linux / macOS / Windows. `interactive-questions` (a skill) = the folder of that skill, for the setup questions.
 
 A direct MCP call puts its whole result in the context and costs one turn; a script run by codemode calls the same
@@ -200,5 +200,5 @@ token not written ~$30). Python-only runs, searches and job waits are shown, nev
 - Everything is local: the engine listens on 127.0.0.1 with a token, the audit journal (`cm stats`, `<data>/audit/`)
   stays on the computer. Data folder: `$CODEMODE_HOME`, default `~/.local/share/codemode` (Linux),
   `~/Library/Application Support/codemode` (macOS), `%LOCALAPPDATA%\codemode` (Windows).
-- Measure when asked: `cm stats` (section 5), `python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
-  on scripted tasks, with sets for Blender and Roblox Studio), `python3 SKILL_DIR/scripts/selftest.py` (the engine).
+- Measure when asked: `cm stats` (section 5), `\python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
+  on scripted tasks, with sets for Blender and Roblox Studio), `\python3 SKILL_DIR/scripts/selftest.py` (the engine).

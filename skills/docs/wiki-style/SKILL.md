@@ -25,7 +25,7 @@ For a libutils based project use the `libutils` skill for the exact names, never
   anchor is the heading in lower case, punctuation removed, spaces -> `-` (`## Throw & catch` -> `#throw--catch`).
   Links to the code: full URL (`https://github.com/<owner>/<repo>/blob/main/...`).
 - Little text, as in `readme-style` (*Little text*): one idea per short sentence, table cells of a few words, nothing
-  said twice; check the pages with `python3 <readme-style>/scripts/check_text.py --sub *.md`.
+  said twice; check the pages with `\python3 <readme-style>/scripts/check_text.py --sub *.md`.
 - Commit in the wiki repository with `git-conventions` (`docs(wiki): ...`); pushing publishes the wiki: only when asked.
 
 ## 2. Pages
@@ -42,7 +42,7 @@ For a libutils based project use the `libutils` skill for the exact names, never
 
 ### Home
 1. `> [!WARNING]` **version stamp**: `This documentation is only up to date as of \`DD/MM/YYYY\`, using files from version \`vX.Y.Z\` [hash](commit url).`
-   Always updated when the wiki is (version from the project, `git rev-parse --short HEAD` of the project).
+   Always updated when the wiki is (version from the project, `\git rev-parse --short HEAD` of the project).
 2. `> [!NOTE]` what the project is (language, build, distribution); `> [!TIP]` the HTML documentation if there is one.
 3. `## Wiki Pages`: table `| Page | Content |` of the top-level pages (Installing, Usage, Tools Preview, Sections, Workflow).
 4. `## Dependencies`: `> [!CAUTION]` license disclaimer + table `| Name + Link | License | Status | Last Update |`.
@@ -112,7 +112,7 @@ One or two sentences: what it does, the main idea, the limits.
 2. Write each page from its template (`templates/`, placeholders `{{NAME}}`), reading the headers / sources to fill the
    tables; keep the order of the sidebar and of the overview pages consistent with the code layout.
 3. Update `Home` (version stamp, table), `_Sidebar`, `_Footer`, `Sections`, `Tools-Preview` for every page added / removed.
-4. Check: `python3 SKILL_DIR/scripts/check_wiki.py <wiki-folder>` (links, anchors, sidebar coverage, code fences,
+4. Check: `\python3 SKILL_DIR/scripts/check_wiki.py <wiki-folder>` (links, anchors, sidebar coverage, code fences,
    tables, emoji, callouts, H1; `--strict` makes the warnings fail). Fix everything it reports.
 5. Report the pages created / changed; commit in the wiki repository only when asked (`docs(wiki): ...`), push only
    when asked.

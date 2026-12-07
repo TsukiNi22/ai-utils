@@ -19,8 +19,8 @@ decoration, nothing said twice) - complete, not pretty.
   their preferences and refusals, what was decided and why.
 - The task lists (TaskList / todos) and their states; the background work still running (jobs, shells, builds,
   tests) and how to check it.
-- The repository: `git status` / branch / last commits / unpushed work / worktrees / stashes, the files changed and
-  not committed (`git diff --stat`), generated or temp files that matter (scripts kept in a temp folder: copy their
+- The repository: `\git status` / branch / last commits / unpushed work / worktrees / stashes, the files changed and
+  not committed (`\git diff --stat`), generated or temp files that matter (scripts kept in a temp folder: copy their
   path, or their content when the other machine will not have them).
 - The environment: OS, the tools and versions that matter, how to build / test / run / install, the services or
   processes in use (never stop them), the settings / env vars changed.
@@ -72,7 +72,7 @@ here), that makes it pick the work up at once:
 ## 4. Check and report
 - Read the file as the next AI: can it continue alone (what, where, how, in which order, what not to touch)? Fill
   the holes; remove what it does not need.
-- Measure (`wc -c`, ~4 chars per token) and keep it short: a big context compressed, not copied.
+- Measure (`\wc -c`, ~4 chars per token) and keep it short: a big context compressed, not copied.
 - Tell the user the path, the size and the counts in one or two lines, then **the prompt** (its code block) and whether the
   file must be sent with it; not committed unless they ask (or the project's rules allow it and they asked for a commit).
 - With xcluster running and the user wanting it: the new session can be started with that prompt directly (a new

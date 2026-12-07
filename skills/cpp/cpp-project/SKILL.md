@@ -19,14 +19,14 @@ packages attached to the GitHub release, tag version checked, package names in l
 `include/<name>/exception/`, `make` targets, `setup.sh --force`, the README detail in `readme/`; before: the packages
 `setup.sh` only registers the mirror (`--install`), Arch packages, xstyle pre-commit hook, Windows build, one CMake for
 every kind, `SRC` / `SRC_SHARED`, gh-pages, libutils `>= 4.1.0`): when its `HEAD` is newer
-(`git -C <clone> log --oneline 21bf72f..HEAD`, and `origin/main` after a `git fetch`), read its `readme/setup.md`,
+(`\git -C <clone> log --oneline 21bf72f..HEAD`, and `origin/main` after a `\git fetch`), read its `readme/setup.md`,
 `readme/project.md`, `readme/workflows.md`, `readme/packages.md` and `setup.sh --help` before relying on the steps below.
 The other skills, each loaded when its step comes: `cmake-style` (CMake), `cpp-class` (classes, header question, main),
 `libutils-exception` (codes), `readme-style`, `git-conventions` (CHANGELOG, commits, branches), `ci-cd`, `html-doc`.
 `SKILL_DIR` = the directory of this file.
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it. The template requires libutils **`4.1.0`**
@@ -53,10 +53,10 @@ unit tests come with the template (nothing to ask): only say it.
 
 ## 2. Generate
 ```bash
-bash SKILL_DIR/scripts/new_project.sh <dir> <name> <Core> --kind binary|library|header-only \
+\bash SKILL_DIR/scripts/new_project.sh <dir> <name> <Core> --kind binary|library|header-only \
     --gh-pages|--no-gh-pages [--repo <owner/repo>] [--no-libutils]
 ```
-It copies the **committed** files of the local clone (`git archive HEAD`, never its work in progress) or clones the
+It copies the **committed** files of the local clone (`\git archive HEAD`, never its work in progress) or clones the
 repository, runs the template's `setup.sh` in `<dir>` with every choice given (no question, **never `--push`**), then
 removes the exception generation for `--no-libutils` and fills the `.gitignore` block (section 6). `<dir>` is created;
 an existing one may only hold a `.git`, a `LICENSE` or hidden files. `--repo`: the GitHub `owner/repo` (default: the
@@ -72,7 +72,7 @@ repository. What `setup.sh` does (template README, *Quick Setup*):
 - writes `README.md` (dependencies, packages, setup, usage, workflows), `CHANGELOG.md` (first entry `## v1.0.0 - <date>`,
   the `git-conventions` format read by the release workflow) and `docs/` (technical page placeholder + the project graph);
 - gh-pages: the packages setup script as root `setup.sh` (from `install.sh`: mirror + GPG key only, `--install` to also
-  install the package, `--pre`, `--windows`, `--no-sudo`), keeps `docs.yml` and the publication job, `git init -b main` when needed and
+  install the package, `--pre`, `--windows`, `--no-sudo`), keeps `docs.yml` and the publication job, `\git init -b main` when needed and
   creates the `gh-pages` branch (seed `<name>.repo`, `RPM-GPG-KEY-tsukini`, `Sync Packages (CD)`, `docs/`) **without
   touching the working tree nor committing `main`**; without: `install.sh` and `docs.yml` removed.
 
@@ -93,7 +93,7 @@ variants, `-dev`, global package, `mingw64-` packages for Windows). Never replac
   `std` mode (`cpp-class`). The workflows' containers still work (libutils unused).
 - New classes / modules asked with the project: `cpp-class` (empty bodies, `SRC_SHARED` registration).
 - **Windows** (always there): cross compiled from Linux with the template's toolchain
-  `cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized`
+  `\cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized`
   (needs `mingw64-gcc-c++ mingw64-libutils`, `libutils-install windows`), `<name>.exe` at the root, `mingw64-<name>*`
   packages with `package_release`, no `-as` variant. Portable code only: system calls through `utils::platform::`,
   `<windows.h>` before `<utils/utils.hpp>`, `#if UTILS_WINDOWS` for what differs (rules of `libutils`, Platforms).
@@ -107,7 +107,7 @@ variants, `-dev`, global package, `mingw64-` packages for Windows). Never replac
   under `wine` by `ctest`). More tests: `cpp-tests`.
 
 ## 5. CI/CD
-The template's workflows are kept as generated when the project is a GitHub repository (`git remote -v` shows
+The template's workflows are kept as generated when the project is a GitHub repository (`\git remote -v` shows
 `github.com`, or the `Dépôt GitHub` extra was chosen):
 | Workflow | What |
 |---|---|
@@ -125,7 +125,7 @@ The template's workflows are kept as generated when the project is a GitHub repo
   edits them, never rewrites them from scratch. `Aucune`: remove `.github/workflows/`. Without GitHub: no workflow,
   say it.
 - To tell the user (never created / pushed without an explicit request): repository variable `RUNNER`
-  (`gh variable set RUNNER --body <runner>`), the containers `ghcr.io/tsukini22/ci`, `unit-tests`, `mingw64-ci`,
+  (`\gh variable set RUNNER --body <runner>`), the containers `ghcr.io/tsukini22/ci`, `unit-tests`, `mingw64-ci`,
   `mingw64-unit-tests`, `package`, `git`; gh-pages: secrets `GPG_PRIVATE_KEY` (base64), `GPG_KEY_ID`,
   `GPG_PASSPHRASE`, GitHub Pages on `gh-pages` (`gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages'
   -f 'source[path]=/'`), `git push origin gh-pages`; `DOWNSTREAM_REPO_TOKEN` only when the downstream job is enabled.
@@ -133,7 +133,7 @@ The template's workflows are kept as generated when the project is a GitHub repo
 ## 6. .gitignore of the produced files
 After the CMake is final (and after every change of targets/outputs):
 ```bash
-python3 SKILL_DIR/scripts/update_gitignore.py <dir>
+\python3 SKILL_DIR/scripts/update_gitignore.py <dir>
 ```
 It reads the CMake (and its `add_subdirectory`) and keeps a managed block in `.gitignore` with what the build writes
 in the sources: executables written at the root (`/<name>`, `/<name>.exe`, `/unit_tests`), plugins/libraries written in
@@ -147,22 +147,22 @@ assets of the project): add them under the block in a `## <Name>` group like the
   keep the CHANGELOG format (`git-conventions`, the release workflow reads it). `docs/index.html` is a "coming soon"
   placeholder: the real page with `html-doc` when chosen; `docs/graph.html` refreshes itself from the repository.
 - **Pre-commit hook**: `setup.sh` copies `.githooks/pre-commit` (xstyle; lighter settings: `SCOPE=staged`, `FAIL_ON=major`,
-  `WARN_ON=minor`), runs `git init -b main` when needed and sets `core.hooksPath .githooks` (a new clone: `git config
+  `WARN_ON=minor`), runs `\git init -b main` when needed and sets `core.hooksPath .githooks` (a new clone: `git config
   core.hooksPath .githooks`). Skip once: `git commit --no-verify` / `XSTYLE_HOOK=0`; without xstyle it only warns. The
   `pre-commit` skill changes its options. Mention it to the user: the first commit of the project goes through it.
-- Repository only on request: `git init -b main` (already done by `setup.sh`: hook), `gh repo create <owner>/<name>
+- Repository only on request: `\git init -b main` (already done by `setup.sh`: hook), `gh repo create <owner>/<name>
   --public --source . --remote origin`, first commit `chore: setup c++20 project from cpp_project_template`
   (`git-conventions`, no AI attribution); team project -> `dev` branch + protection of `main` (`git-conventions`).
 
 ## 8. Check
-- `make` (or `cmake -S . -B build && cmake --build build`), run the binary (`./<name> --help`), `make tests` (Debug +
-  `ctest`), `cmake --build build --target get_unregistered_files` (no unregistered `.cpp`). The `Makefile` also has
+- `make` (or `\cmake -S . -B build && \cmake --build build`), run the binary (`./<name> --help`), `\make tests` (Debug +
+  `ctest`), `\cmake --build build --target get_unregistered_files` (no unregistered `.cpp`). The `Makefile` also has
   `debug`, `asan`, `optimized`, `release`, `package`, `install`, `clean`, `fclean`, `re`; its `--parallel $(nproc)` is
-  sized for the CI: on a small machine build through `memory-guard` with a number (`cmake --build build --parallel 4`).
+  sized for the CI: on a small machine build through `memory-guard` with a number (`\cmake --build build --parallel 4`).
 - Windows: the toolchain build above, then `WINEPATH=/usr/x86_64-w64-mingw32/sys-root/mingw/bin wine ./<name>.exe --help`.
-- Library: `cmake --install build --prefix <tmp>` then `find_package(<name>)` from a tiny consumer.
-- `git status --ignored --short` after a build: every produced file is ignored, no source is.
-- No placeholder left: `grep -rnwE 'template|Core|TEMPLATE_' --exclude-dir=.git --exclude-dir=build .` (the `docs/`
-  graph and `include/utils/` aside); workflows valid (`python3 <ci-cd>/scripts/check_workflows.py .github/workflows/*.yml`).
+- Library: `\cmake --install build --prefix <tmp>` then `find_package(<name>)` from a tiny consumer.
+- `\git status --ignored --short` after a build: every produced file is ignored, no source is.
+- No placeholder left: `\grep -rnwE 'template|Core|TEMPLATE_' --exclude-dir=.git --exclude-dir=build .` (the `docs/`
+  graph and `include/utils/` aside); workflows valid (`\python3 <ci-cd>/scripts/check_workflows.py .github/workflows/*.yml`).
 - Report: created tree, kind, gh-pages or not, CI/CD and what the user still has to configure (variable, secrets,
   Pages, the push of `gh-pages`).

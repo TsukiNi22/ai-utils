@@ -32,11 +32,11 @@ One question per language to set up, the default first with "(Recommandé)":
 
 Also ask, in the same call when relevant: scope (whole project / given modules), and whether the CI must run them.
 Don't install anything system-wide without confirmation (package managers: give the command; root -> graphical
-`sudo -A`, see the global CLAUDE.md).
+`\sudo -A`, see the global CLAUDE.md).
 
 ## 3. Set up
 - Add the dependency the way the project manages them (dev dependency, CMake `find_package`, `Cargo.toml` `[dev-dependencies]`...),
-  the config file only if needed, a `test` entry point (`npm test`, `make tests`, `ctest`, `pytest`), the produced files
+  the config file only if needed, a `test` entry point (`\npm test`, `\make tests`, `ctest`, `pytest`), the produced files
   in `.gitignore` (coverage, caches, test binaries).
 - CI: one step/job that builds and runs the tests on push (in the project's existing workflow when there is one;
   `git-conventions` / `cpp-project` workflows for the user's projects).

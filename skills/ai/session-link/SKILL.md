@@ -7,7 +7,7 @@ metadata:
 
 # Session link: Claude sessions on several computers, talking to each other
 
-`SKILL_DIR` = the directory of this file. `link.py` = `python3 SKILL_DIR/scripts/link.py` (Python 3 +
+`SKILL_DIR` = the directory of this file. `link.py` = `\python3 SKILL_DIR/scripts/link.py` (Python 3 +
 `python3-cryptography`). Each computer runs a small daemon: **one hosts** the link, **the others join** it under a
 name; the host relays between them, so two or ten sessions can share one link. Example: the gaming PC records and sends
 the clip, the studio PC edits it with `/studio` and sends the video back.
@@ -84,7 +84,7 @@ link.py info [--secret]                      # the join code again (and the pass
 link.py stop                                 # the daemon, its UPnP mapping; the inbox is kept
 ```
 When the work is over: `stop` on each computer, the Monitor stopped (`TaskStop`), a firewall port opened for it closed
-again (`firewall-cmd --remove-port=<port>/tcp`, root, asked).
+again (`\firewall-cmd --remove-port=<port>/tcp`, root, asked).
 
 ## How it is protected
 - The passphrase gives a key (scrypt, a new salt each time the host starts); each side proves it knows it with an HMAC

@@ -10,7 +10,7 @@ metadata:
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it.
@@ -19,7 +19,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
 
 ## 1. Is libutils installed?
 ```bash
-bash <libutils-install>/scripts/libutils.sh status
+\bash <libutils-install>/scripts/libutils.sh status
 ```
 Not installed (or older than needed) -> **libutils-install** skill (`libutils.sh install`, last version through
 `libutils-pre`; root needed: give the user the command to run with `! `), then come back.
@@ -27,7 +27,7 @@ A `/usr/local` source install shadowing the packages is reported: tell the user 
 
 ## 2. Set it up
 ```bash
-python3 SKILL_DIR/scripts/setup_project.py <project root> [--exceptions] [--targets a,b] [--version X.Y.Z] [--dry-run]
+\python3 SKILL_DIR/scripts/setup_project.py <project root> [--exceptions] [--targets a,b] [--version X.Y.Z] [--dry-run]
 ```
 Run it with `--dry-run` first when the CMake isn't in the user's layout, show the diff, then for real.
 Idempotent (a second run changes nothing). In the `cmake-style` sections (created when missing):
@@ -51,7 +51,7 @@ Idempotent (a second run changes nothing). In the `cmake-style` sections (create
   a `main` in the user's style: **cpp-class** (`templates/main.cpp`).
 - `Debug`/`Asan` builds need the `libutils-db[-pre]` / `libutils-as[-pre]` packages (libutils-install `--variants`).
 - v4.0.0 removed every v3 compatibility name (`isloaded`, `auto_cast`, `setStyle`, `utils::network::socket::*`...):
-  a project moving to `find_package(utils 4.0.0)` replaces them (`xstyle --rtk --fix` lists them: `LU-*` rules).
+  a project moving to `find_package(utils 4.0.0)` replaces them (`\xstyle --rtk --fix` lists them: `LU-*` rules).
 - v5.0.0 (`setup_project.py <root> --version 5.0.0`): the C++ API is the same, apart from the migrations of the
   `libutils` skill (`SharedMemory(std::uint16_t)`, `copy` / `copy_r` of the C API); `OK` / `KO` come from
   `utils/exception/Common.hpp` and are defined only when free (`UTILS_OK` / `UTILS_KO` always).
@@ -64,5 +64,5 @@ Idempotent (a second run changes nothing). In the `cmake-style` sections (create
   `ws2_32`; `Debug`: `mingw64-libutils-db`); a source build into a prefix instead (no package): add
   `-DCMAKE_FIND_ROOT_PATH=<prefix>`. The code goes through `utils::platform::` for the system calls, `<windows.h>`
   before `<utils/utils.hpp>`, `utils::iomanip::enable_ansi()` once in `main` (details: `libutils` skill, Platforms).
-- Check: `cmake -S . -B build && cmake --build build` (the header is generated at the first build), then report the
+- Check: `\cmake -S . -B build && \cmake --build build` (the header is generated at the first build), then report the
   libutils version used and what was added.

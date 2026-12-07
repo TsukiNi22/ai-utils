@@ -15,10 +15,10 @@ checked. Read-only on the project: nothing built, changed, committed, stopped or
 ## 1. The project and its history
 - The `onboard` skill installed: follow its steps 0-4 (the project, its git history, the earlier sessions, merged and
   checked). Else do the same by hand:
-  - **Tree** (`git ls-files`, sizes, languages), **docs read entirely** (README*, CLAUDE.md / AGENTS.md and the other
+  - **Tree** (`\git ls-files`, sizes, languages), **docs read entirely** (README*, CLAUDE.md / AGENTS.md and the other
     rules files: rules to follow from now on, CHANGELOG, `docs/`, TODO / NOTES / `.info` / PASSATION.md), **build and CI**
     (CMakeLists, package files, workflows, hooks), **code** (entry points, module layout, tests, TODO / FIXME).
-  - **Git**: log (recent `--stat`), branches and worktrees, tags, `git status` / diff of the pending work, unpushed commits,
+  - **Git**: log (recent `--stat`), branches and worktrees, tags, `\git status` / diff of the pending work, unpushed commits,
     stashes (listed, never popped).
 - Secrets: their existence and place only, never their content.
 
@@ -27,11 +27,11 @@ Search by the absolute path of the project (its parents, subfolders, worktrees t
 - **Claude Code**: `~/.claude/projects/<path with every / and . turned into ->/*.jsonl` (worktrees:
   `<repo>--claude-worktrees-<name>`), its `memory/` (MEMORY.md and its files), `~/.claude/jobs/*/state.json` (background
   jobs: their state, what they wait for).
-- **xcluster**: `xcluster list --rtk` and `xcluster external --rtk`; every instance
+- **xcluster**: `\xcluster list --rtk` and `\xcluster external --rtk`; every instance
   (`~/.local/share/xcluster/instances/*`); **the archived sessions too** (the trash of each instance, kept 7 days by
   default) and their transcripts (`logs/`), the tasks, schedules and todo lists of the project. A running session is only
   read, never sent anything.
-- **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `opencode session list`, Gemini
+- **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `\opencode session list`, Gemini
   `~/.gemini` (grep the project path); handover files (PASSATION.md, HANDOFF.md, NOTES.md) in the project or its parent.
 - From each one: the user's requests (their words for the important ones), what was done, left or failed, the decisions,
   refusals and rules. A long transcript is never dumped: extract the user messages, the last assistant messages and the
@@ -47,7 +47,7 @@ Search by the absolute path of the project (its parents, subfolders, worktrees t
 - The rules files of the project win over a skill when they disagree: say so.
 
 ## 4. MCP servers and tools
-- The MCP servers configured (`claude mcp list`, the project's `.mcp.json`, `~/.claude.json`), connected or failing, and the
+- The MCP servers configured (`\claude mcp list`, the project's `.mcp.json`, `~/.claude.json`), connected or failing, and the
   deferred tools of this session (ToolSearch): which ones the task would use (GitHub, a browser, docs, a database, the
   xcluster MCP...).
 - The CLI tools the project needs (compilers, `cmake`, `gh`, `xstyle`, package managers, linters): present

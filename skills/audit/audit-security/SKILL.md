@@ -14,7 +14,7 @@ as found**, and the passes **started again at once** as long as the last one sti
 pass and a list. The end: a **PDF only** report of what was found and fixed.
 
 ## 1. Before the first pass
-- Scope: the whole repository (`git rev-parse --show-toplevel`, or the current folder), unless the request names a part.
+- Scope: the whole repository (`\git rev-parse --show-toplevel`, or the current folder), unless the request names a part.
 - What it is: languages, build system, how it runs (binary, server, library, web page, mobile app), **what reaches it from
   outside** (network ports, HTTP routes, sockets, files it reads, command line, environment, IPC, plugins) - the attack
   surface, written down once and kept up to date across the passes.
@@ -30,13 +30,13 @@ A pass covers everything, every time (a fix can open a new hole elsewhere): the 
 verification, then the fixes.
 
 ### Tooling
-- **Sanitizers** (C / C++): `bash <audit-bugs>/scripts/sanitize_build.sh <project> all [--run "<cmd>"]` (a copy in
+- **Sanitizers** (C / C++): `\bash <audit-bugs>/scripts/sanitize_build.sh <project> all [--run "<cmd>"]` (a copy in
   /tmp, ASan + UBSan then TSan, the tests run): every report is a lead.
-- **Dependencies**: `python3 <audit-deps>/scripts/vulns.py <project> --json /tmp/vulns.json --md /tmp/vulns.md` (known
+- **Dependencies**: `\python3 <audit-deps>/scripts/vulns.py <project> --json /tmp/vulns.json --md /tmp/vulns.md` (known
   vulnerabilities, compromised versions, transitive too): a finding when the vulnerable code is reachable.
 - **Static tools** when installed (ask before installing): `clang-tidy` (`bugprone-*,cert-*,clang-analyzer-security*,
   concurrency-*`), `cppcheck --enable=all`, `semgrep --config auto`, `bandit` (Python), `shellcheck`, `gosec`, `cargo audit`,
-  `npm audit`, `gitleaks` / `trufflehog` (secrets in the files and the history). `xstyle --rtk` when installed (the rules
+  `\npm audit`, `gitleaks` / `trufflehog` (secrets in the files and the history). `\xstyle --rtk` when installed (the rules
   that hide bugs: casts, unchecked returns, silent excepts).
 - **Fuzz the parsers** that read outside input when a harness is cheap (libFuzzer / AFL on a C/C++ parser, a short
   `hypothesis` run in Python): a few minutes per parser, crashes are findings.
@@ -49,7 +49,7 @@ verification, then the fixes.
 |---|---|
 | Memory | buffer / heap / stack overflows, out-of-bounds reads (`[]`, `memcpy`, `strcpy`, `sprintf`, pointer arithmetic), use after free / move, double free, dangling references and views, uninitialized reads, integer overflow on sizes and lengths, signed / unsigned conversions, unbounded allocations from a length an outsider gives |
 | Crash / DoS | unchecked syscalls and returns, exceptions escaping threads or callbacks (the process ended), unbounded loops, recursion or queues an input controls, resources never released (fds, threads, sockets), timeouts missing, a lock held on a slow call, a panic / abort reachable from input |
-| Injection | shell (`system`, `popen`, `sh -c` with data), SQL, path traversal and symlink following, format strings, template / HTML / JS injection (XSS), header and log injection, deserialization of untrusted data, regex DoS |
+| Injection | shell (`system`, `popen`, `\sh -c` with data), SQL, path traversal and symlink following, format strings, template / HTML / JS injection (XSS), header and log injection, deserialization of untrusted data, regex DoS |
 | Auth & access | missing or bypassable authentication, authorization checked on the client only, a default password / token, tokens predictable or never expired, session fixation, CSRF, CORS / origin checks, privilege of what runs (root, setuid), a local socket or file other users can open |
 | Secrets & crypto | keys, tokens, passwords in code, logs, errors, URLs, crash dumps or the git history; weak or home-made crypto, no TLS / certificate checks skipped, random numbers not cryptographic for secrets, comparisons not constant-time |
 | Files & system | world-readable / writable files and folders (`umask`, `chmod`), temp files with fixed names, TOCTOU, unsafe `PATH` lookups, environment trusted blindly, untrusted downloads executed, update / install steps without verification |

@@ -21,7 +21,7 @@ Skill tool when their step comes** (never the other routers: they are manual-onl
   already there - build files, `src/`, `tests/`, `LICENSE`, `.git`, `.github/workflows/`, `README.md`, hooks).
 - Language: from the request, else the files (`CMakeLists.txt` / `*.cpp` -> C++, `pyproject.toml` / `*.py` -> Python,
   `Cargo.toml` -> Rust, `package.json` -> JS/TS...), else asked.
-- Git: `git rev-parse --show-toplevel`, `git remote -v` (`github.com` -> GitHub), `gh auth status` (for a new GitHub
+- Git: `\git rev-parse --show-toplevel`, `\git remote -v` (`github.com` -> GitHub), `\gh auth status` (for a new GitHub
   repository).
 - Tools: `command -v xstyle cmake clang++ python3 gh`.
 
@@ -35,7 +35,7 @@ never ask twice).
   the signed packages + docs; Python: package / application / script).
 - **Licence** (when not given in the request): the first question of `license` (needs: commercial use, copyleft,
   attribution...), or `Pas de licence (tous droits réservés)`; a license named in the request is used directly.
-- **Git** (multiSelect): `git init + .gitignore + CHANGELOG (Recommandé)` · `Dépôt GitHub (gh repo create)` ·
+- **Git** (multiSelect): `\git init + .gitignore + CHANGELOG (Recommandé)` · `Dépôt GitHub (gh repo create)` ·
   `Hook pre-commit xstyle (style vérifié en local à chaque commit)` · `Premier commit`.
 - **CI/CD** (GitHub only): `Oui, choisir les jobs (ci-cd)` · `Build seulement` · `Aucune`; the job checklist itself is
   asked by `ci-cd` (build, tests, xstyle, coverage, release, packages...).
@@ -48,7 +48,7 @@ The pre-commit options (fail / warn levels, scope...) are asked by `pre-commit` 
 | 1 | architecture of the language | C++ `cpp-project` (+ `cmake-style`, `cpp-class`, `libutils-setup`); Python `python-project` (+ `python-class`); other: `coding-style` (layout of its section for the language: `src/`, entry point, build file) | the project builds / runs (empty logic) |
 | 2 | base unit tests | C++ `cpp-tests` (`tests/` + `BUILD_TESTS`, one test of the core class); Python / other `tests` (pytest...) | **at least one test compiles and passes** |
 | 3 | license | `license` (`LICENSE` file, SPDX id in the build file / `pyproject.toml`, headers if the license asks it) | `LICENSE` present (or "no license" said) |
-| 4 | git | `git-conventions` (`git init -b main`, `.gitignore` of the build outputs, `CHANGELOG.md`, branches solo / team), `pre-commit` if chosen | `git status` clean of build outputs |
+| 4 | git | `git-conventions` (`\git init -b main`, `.gitignore` of the build outputs, `CHANGELOG.md`, branches solo / team), `pre-commit` if chosen | `\git status` clean of build outputs |
 | 5 | CI/CD | `ci-cd` (GitHub only; it asks the jobs) | workflows valid (its `check_workflows.py`) |
 | 6 | README | `readme-style` | README with setup / usage |
 | 7 | first commit / GitHub | `git-conventions` (only if chosen: never commit / push / create a repository otherwise) | |
@@ -62,12 +62,12 @@ and 6 complete them (`cpp-tests`, `ci-cd` on top of its workflows, `readme-style
 Fast checks of what was set up, one line each, `OK` / `KO` + the fix (fix the `KO` that belong to this setup):
 | Check | How |
 |---|---|
-| layout of the project skill (folders, entry point, one class per file, names) | `ls -R` limited to 3 levels, compared to the skill |
-| builds from clean | C++ `cmake -S . -B /tmp/<name>-build && cmake --build ...`; Python `pip install -e .` in a venv or `python3 src/main.py --help` |
+| layout of the project skill (folders, entry point, one class per file, names) | `\ls -R` limited to 3 levels, compared to the skill |
+| builds from clean | C++ `\cmake -S . -B /tmp/<name>-build && \cmake --build ...`; Python `\pip install -e .` in a venv or `\python3 src/main.py --help` |
 | tests compile and pass | `ctest` / `pytest -q` |
-| style | `xstyle --rtk -S -r .` (installed only): no unforgivable / major |
-| build outputs ignored, no source ignored | `git status --ignored --short` after the build |
-| no placeholder left | `grep -rn '{{' . --exclude-dir=.git` and the template names (`template`, `TEMPLATE_`, `Core` as whole words) |
+| style | `\xstyle --rtk -S -r .` (installed only): no unforgivable / major |
+| build outputs ignored, no source ignored | `\git status --ignored --short` after the build |
+| no placeholder left | `\grep -rn '{{' . --exclude-dir=.git` and the template names (`template`, `TEMPLATE_`, `Core` as whole words) |
 | license / README / CHANGELOG present and consistent (name, version, license id) | read them |
 | CI files valid | `ci-cd/scripts/check_workflows.py` |
 End with the tree (2 levels), the chosen options, what the user still has to do (secrets, `RUNNER` variable, GitHub

@@ -22,7 +22,7 @@ Skip the question when the user already said it. Several reports in the same req
 
 ## 3. Convert
 ```bash
-python3 SKILL_DIR/scripts/md2pdf.py <report.md> --format both|pdf|md [-o report.pdf] [--footer "Project — subject"] [--lang en]
+\python3 SKILL_DIR/scripts/md2pdf.py <report.md> --format both|pdf|md [-o report.pdf] [--footer "Project — subject"] [--lang en]
 ```
 `both` keeps the `.md` next to the `.pdf`; `pdf` removes the `.md` after a successful conversion; `md` writes no PDF.
 
@@ -40,7 +40,7 @@ python3 SKILL_DIR/scripts/md2pdf.py <report.md> --format both|pdf|md [-o report.
 ## 5. Writing
 - Factual, short paragraphs, every number sourced or marked as an **assumption**, units and dates explicit.
 - Little text (`readme-style`, *Little text*): one idea per sentence, the conclusion first, nothing a table already
-  says; `python3 <readme-style>/scripts/check_text.py report.md --sub` before converting.
+  says; `\python3 <readme-style>/scripts/check_text.py report.md --sub` before converting.
 - Tables rather than prose for anything with several attributes; `—` for empty cells, `n/a` when not measurable.
 - Code, paths, commands, identifiers in backticks.
 - Variants: `{: .warn}` / `{: .ok}` on the line after a callout (orange / green bar), `{: .page}` after an H2 to
@@ -49,6 +49,6 @@ python3 SKILL_DIR/scripts/md2pdf.py <report.md> --format both|pdf|md [-o report.
 
 ## 6. Check
 - `md2pdf.py` fits every table by itself (a width per column from its words, smaller, or a landscape page when it is too wide) and tells on stderr a word past the edge of a page: never a width set by hand, never ignored.
-- Convert a page to an image (`pdftoppm -r 60 -png -f 1 -l 2 report.pdf /tmp/p`) and look at it: title rule present,
+- Convert a page to an image (`\pdftoppm -r 60 -png -f 1 -l 2 report.pdf /tmp/p`) and look at it: title rule present,
   no table overflowing, lists rendered as lists, footer present.
 - Give the user the path(s) and the page count (`pdfinfo`).
