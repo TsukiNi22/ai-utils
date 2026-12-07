@@ -42,7 +42,7 @@ FILES=(
 
 usage() { sed -n '2,23p' "$REPO/setup.sh" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
     case "$1" in
         install|remove|update|status|list) COMMAND="$1" ;;
         --copy) MODE="copy" ;;
@@ -53,7 +53,7 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-[ -z "$COMMAND" ] && usage 1
+[[ -z "$COMMAND" ]] && usage 1
 
 # =========================
 # Helpers
@@ -75,8 +75,8 @@ real_path() {
 
 is_ours() { # <repo file> <target>
     local src="$REPO/$1" dst="$2"
-    if [ -L "$dst" ]; then [ "$(real_path "$dst")" = "$(real_path "$src")" ]
-    else [ -f "$dst" ] && [ -f "$dst.context-installed" ]; fi
+    if [[ -L "$dst" ]]; then [[ "$(real_path "$dst")" = "$(real_path "$src")" ]]
+    else [[ -f "$dst" ]] && [[ -f "$dst.context-installed" ]]; fi
 }
 
 # Merge (or remove) the hooks of claude/settings.hooks.json in ~/.claude/settings.json
@@ -125,7 +125,7 @@ case "$COMMAND" in
         for f in "${FILES[@]}"; do
             src="${f%%:*}"; dst="${f#*:}"
             if is_ours "$src" "$dst"; then state="installed ($([ -L "$dst" ] && echo symlink || echo copy))"
-            elif [ -e "$dst" ]; then state="other file (not from this repo)"
+            elif [[ -e "$dst" ]]; then state="other file (not from this repo)"
             else state="not installed"; fi
             printf "  %-34s %s\n" "${dst/#$HOME/\~}" "$state"
         done
@@ -139,12 +139,12 @@ case "$COMMAND" in
             src="${f%%:*}"; dst="${f#*:}"
             command mkdir -p "$(dirname "$dst")"
             if is_ours "$src" "$dst"; then rm -f "$dst" "$dst.context-installed"
-            elif [ -e "$dst" ] || [ -L "$dst" ]; then
+            elif [[ -e "$dst" ]] || [[ -L "$dst" ]]; then
                 command mkdir -p "$BACKUP"
                 mv "$dst" "$BACKUP/$(basename "$dst").$stamp"
                 echo "  backup: ${dst/#$HOME/\~} -> ${BACKUP/#$HOME/\~}/$(basename "$dst").$stamp"
             fi
-            if [ "$MODE" = "link" ]; then ln -s "$REPO/$src" "$dst"
+            if [[ "$MODE" = "link" ]]; then ln -s "$REPO/$src" "$dst"
             else cp "$REPO/$src" "$dst"; touch "$dst.context-installed"; fi
             echo "  installed ${dst/#$HOME/\~} ($MODE)"
         done
@@ -162,7 +162,7 @@ case "$COMMAND" in
             if is_ours "$src" "$dst"; then
                 rm -f "$dst" "$dst.context-installed"
                 last="$(ls -1 "$BACKUP/$(basename "$dst")."* 2>/dev/null | sort | tail -1 || true)"
-                if [ -n "$last" ]; then mv "$last" "$dst"; echo "  restored ${dst/#$HOME/\~} from the backup"
+                if [[ -n "$last" ]]; then mv "$last" "$dst"; echo "  restored ${dst/#$HOME/\~} from the backup"
                 else echo "  removed ${dst/#$HOME/\~}"; fi
             fi
         done

@@ -25,9 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
-
-import markdown
-from weasyprint import CSS, HTML
+from types import ModuleType
 
 CSS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates", "report.css")
 
@@ -211,8 +209,18 @@ def callout_classes(body: str) -> str:
         return f'<blockquote class="{found.group(1)}">{inner}</blockquote>'
     return re.sub(r"<blockquote>(.*?)</blockquote>", move, body, flags=re.S)
 
+def load_converters() -> tuple[ModuleType, type, type]:
+    """Import the Markdown and PDF converters (after the arguments: --help works without them), or stop with the install command."""
+    try:
+        import markdown
+        from weasyprint import CSS, HTML
+    except ModuleNotFoundError as err:
+        sys.stderr.write(f"md2pdf: the Python module {err.name} is missing: pip install --user markdown weasyprint\n")
+        sys.exit(1)
+    return markdown, CSS, HTML
+
 def main() -> int:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Convert a Markdown report to PDF in the user's report style.")
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--css", action="append", default=[])
@@ -229,6 +237,7 @@ def main() -> int:
     if a.format == "md":
         print(a.input)
         return 0
+    markdown, CSS, HTML = load_converters()
     body = markdown.markdown(src, extensions=["tables", "fenced_code", "sane_lists", "attr_list", "md_in_html"],
                              tab_length=4, output_format="html5")
     body = plain_emoji(fit_tables(task_lists(callout_classes(body))))
