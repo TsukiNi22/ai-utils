@@ -532,8 +532,133 @@ def test_bash_cap() -> None:
     check("cap: a call seen by two hooks is cut once", sum(1 for answer in answers if answer.strip()) == 1, answers)
     plain = subprocess.run([*CODEMODE, "hook", "remind", "compress"], input=event.replace("twice", "plain"), capture_output=True, text=True, timeout=30, check=False)
     check("cap: without the cap flag a Bash output is left whole", plain.stdout.strip() == "", plain.stdout[:200])
-    cuts = [entry for entry in audit.records() if entry.get("op") == "cut" and entry.get("server") == "Bash"]
+    cuts = [entry for entry in audit.records() if entry.get("op") == "cut" and entry.get("server") == "Bash" and entry.get("tool") == "cap"]
     check("cap: what was kept out of the context is counted for the stats", len(cuts) >= 3 and all(entry.get("cut", 0) > 10000 for entry in cuts), cuts[:3])
+
+def configured(**sections: object) -> dict:
+    """Set sections of config.json for a test; the config before is returned, to put back."""
+    before = read_json(home() / "config.json", {})
+    write_json(home() / "config.json", {**before, **sections})
+    return before
+
+def test_lossless() -> None:
+    colored = "".join(f"\x1b[32mok\x1b[0m test {n}\n" for n in range(40))
+    check("lossless: ANSI codes removed", bash_hook("pytest", colored).get("stdout") == "".join(f"ok test {n}\n" for n in range(40)))
+    root = f"{HOME}/work/project/src/module"
+    paths = "".join(f"{root}/file{n}.py:{n}: warning: unused\n" for n in range(6))
+    text = str(bash_hook("ruff check", paths).get("stdout") or "")
+    check("lossless: the common folder of the paths written once", text.startswith(f"[paths relative to {root}/]\n") and "file3.py:3: warning" in text
+          and f"{root}/file" not in text, text[:200])
+    runs = "start\n" + "Downloading...\n" * 30 + "done\n\n\n\nend   \n"
+    check("lossless: a run of identical lines kept once with its count, blank runs and trailing spaces dropped",
+          bash_hook("npm install", runs).get("stdout") == "start\nDownloading...  [x30]\ndone\n\nend\n", bash_hook("npm install", runs))
+    nested = "".join(f"{' ' * 16}key{n}: value\n" for n in range(30))
+    text = str(bash_hook("kubectl get pod -o yaml", nested).get("stdout") or "")
+    check("lossless: leading spaces as tabs, said on a first line", text.startswith("[leading tabs = 4 spaces each]\n\t\t\t\tkey0: value\n"), text[:80])
+    shown = "".join(f"\x1b[1m{' ' * 8}line {n}\x1b[0m\n" for n in range(30)) + "same\n" * 5
+    check("lossless: a file shown as it is (cat, sed, git diff, rtk read) only loses its ANSI codes",
+          all(bash_hook(command, shown).get("stdout") == "".join(f"{' ' * 8}line {n}\n" for n in range(30)) + "same\n" * 5
+              for command in ("cat x.py", "\\sed -n 1,40p x.py", "git -C repo diff", "rtk read x.py", "cd src && cat x.py")))
+    marked = "".join(f"\x1b[31mline {n}\x1b[0m\n" for n in range(2000)) + "[full output: rtk recall 1a2b]\n"
+    text = str(bash_hook("cargo test", marked).get("stdout") or "")
+    check("lossless: an output holding a [full output: ...] line gets the pass but no cap", "\x1b" not in text and text.endswith("line 1999\n[full output: rtk recall 1a2b]\n")
+          and len(text) > 15000, text[-120:])
+    before = configured(lossless={"enabled": False})
+    check("lossless: enabled false leaves the output as it is", bash_hook("pytest", colored) == {})
+    write_json(home() / "config.json", before)
+    steps = {entry.get("tool") for entry in audit.records() if entry.get("op") == "cut" and entry.get("server") == "Bash"}
+    check("lossless: its gains counted apart in the stats", "lossless" in steps, steps)
+
+def test_tsv() -> None:
+    from cm import tabular
+    rows = [{"id": n, "name": f"item {n}", "size": n * 1.5 if n % 3 else None, "tags": ["a", {"b": n}], "ok": n % 2 == 0, "note": "" if n % 5 else "x"}
+            for n in range(80)]
+    text = json.dumps(rows, indent=2)
+    out = tabular.encode(text, "/tmp/original.json")
+    check("tsv: a big array of flat objects of one shape becomes TSV with its header", out is not None and out.startswith("[TSV of a JSON array of 80 objects; columns: id:num name:str size:num? tags:json ok:bool note:str;")
+          and "original JSON: /tmp/original.json]" in out.split("\n", 1)[0] and len(out) < len(text) / 2, (out or "")[:300])
+    check("tsv: the round trip gives the same JSON back", out is not None and tabular.decode(out) == rows)
+    wrapped = json.dumps({"items": rows})
+    out = tabular.encode(wrapped, "f.json")
+    check("tsv: an array in the only key of an object too, its key named", out is not None and " in the key items of an object;" in out and tabular.decode(out) == {"items": rows})
+    refused = {
+        "a tab in a value": [{**row, "name": "a\tb"} if row["id"] == 7 else row for row in rows],
+        "a newline in a value": [{**row, "name": "a\nb"} if row["id"] == 7 else row for row in rows],
+        "mixed types": [{**row, "id": str(row["id"])} if row["id"] == 7 else row for row in rows],
+        "different keys": [{key: value for key, value in row.items() if key != "ok"} if row["id"] == 7 else row for row in rows],
+        "a nested object of one value": [{"id": n, "deep": {"a": {"b": [n] * 30}}} for n in range(80)],
+        "a small array": rows[:3],
+    }
+    left = [name for name, data in refused.items() if tabular.encode(json.dumps(data, indent=2), "f.json") is None]
+    check("tsv: any doubt leaves the JSON as it is", left == list(refused), left)
+    before = configured(tsv={"enabled": True})
+    try:
+        given = bash_hook("gh api repos/x/y/issues", text)
+        found = re.search(r"original JSON: (\S+)\]", str(given.get("stdout") or ""))
+        check("tsv: a Bash JSON table given as TSV, the JSON kept in a file", bool(found) and Path(found.group(1) if found else "").read_text(encoding="utf-8") == text
+              and tabular.decode(str(given.get("stdout"))) == rows, str(given)[:300])
+        check("tsv: never for a file shown as it is", "TSV of" not in str(bash_hook("cat data.json", text).get("stdout") or ""))
+        event = {"hook_event_name": "PostToolUse", "session_id": "tsvtest", "tool_name": "mcp__media__list", "tool_response": [{"type": "text", "text": text}]}
+        mcp = hook(event).get("updatedToolOutput") or [{}]
+        first = mcp[0].get("text", "") if isinstance(mcp, list) else ""
+        check("tsv: an MCP JSON table given as TSV", first.startswith("[TSV of a JSON array of 80 objects") and tabular.decode(first) == rows, str(mcp)[:300])
+        configured(tsv={"enabled": False})
+        check("tsv: off by the config, the JSON stays", "TSV of" not in str(bash_hook("gh api x", text).get("stdout") or ""))
+    finally:
+        write_json(home() / "config.json", before)
+
+def png_file(path: Path, width: int, height: int) -> None:
+    """A real PNG of that size (a gradient), written with the standard library only."""
+    import zlib
+    line = bytearray(value for x in range(width) for value in (x * 255 // width, 0, 128))
+    rows = bytearray()
+    for y in range(height):
+        line[1::3] = bytes([y * 255 // height]) * width
+        rows += b"\x00" + line
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
+
+def image_hook(kind: str, path: str, blob: str = "", flags: tuple[str, ...] = ("images",)) -> dict:
+    """One Read event of an image through the hook (PreToolUse or PostToolUse)."""
+    event = {"hook_event_name": kind, "session_id": "images", "tool_name": "Read", "tool_use_id": f"toolu_{os.urandom(6).hex()}", "tool_input": {"file_path": path}}
+    if kind == "PostToolUse":
+        event["tool_response"] = {"type": "image", "file": {"base64": blob, "type": "image/png", "originalSize": len(blob) * 3 // 4}}
+    done = subprocess.run([*CODEMODE, "hook", *flags], input=json.dumps(event), capture_output=True, text=True, timeout=30, check=False)
+    return json.loads(done.stdout).get("hookSpecificOutput", {}) if done.stdout.strip() else {}
+
+def test_images() -> None:
+    wide, small = PROJECT / "shot.png", PROJECT / "icon.png"
+    png_file(wide, 1792, 1008)
+    png_file(small, 800, 600)
+    blob = base64.b64encode(wide.read_bytes()).decode()
+    check("images: an image smaller than the limit is left as it is", image_hook("PostToolUse", str(small), base64.b64encode(small.read_bytes()).decode()) == {})
+    try:
+        import PIL  # noqa: F401 (only to know whether a resize can be checked here)
+        can_resize = True
+    except ImportError:
+        can_resize = bool(shutil.which("magick") or shutil.which("convert"))
+    out = image_hook("PostToolUse", str(wide), blob)
+    file = (out.get("updatedToolOutput") or {}).get("file") or {}
+    if can_resize:
+        size = sizes.image_size(str(file.get("base64") or ""))
+        check("images: a wide image comes back 1024 px wide, the ratio kept, the note given", size == (1024, 576) and file.get("dimensions", {}).get("originalWidth") == 1792
+              and "1792x1008 -> 1024x576" in str(out.get("additionalContext")) and f"{wide}#full" in str(out.get("additionalContext")), (size, str(out)[:300]))
+        cached = sorted((home() / "images").glob("*.img"))
+        again = image_hook("PostToolUse", str(wide), blob)
+        check("images: the copy is cached by path, date and size", len(cached) == 1 and again.get("updatedToolOutput") == out.get("updatedToolOutput"), cached)
+        cuts = [entry for entry in audit.records() if entry.get("op") == "cut" and entry.get("server") == "Read"]
+        check("images: the tokens saved counted for the stats", cuts and cuts[-1]["cut"] == int((sizes.image_tokens(1792, 1008) - sizes.image_tokens(1024, 576)) * CHARS_PER_TOKEN), cuts[-1:])
+    else:
+        check("images: without Pillow or ImageMagick the image is left as it is", out == {}, str(out)[:200])
+    asked = image_hook("PreToolUse", f"{wide}#full")
+    check("images: Read <file>#full reads the file itself", asked.get("updatedInput") == {"file_path": str(wide)}, asked)
+    check("images: ... and its result is left whole", image_hook("PostToolUse", str(wide), blob) == {})
+    check("images: #full on another file is left to the read", image_hook("PreToolUse", f"{PROJECT}/notes#full") == {})
+    before = configured(images={"max_width": 0})
+    check("images: max_width 0 turns it off", image_hook("PostToolUse", str(wide), blob) == {})
+    write_json(home() / "config.json", before)
+    check("images: without the images flag a Read is left alone", image_hook("PostToolUse", str(wide), blob, ("remind", "compress", "cap")) == {})
 
 def test_priority() -> None:
     saved = read_json(home() / "config.json", {})
@@ -575,7 +700,14 @@ def test_setup() -> None:
     check("setup: codemode registered, the chosen server moved, the others kept", "codemode" in config["mcpServers"] and "alpha" not in config["mcpServers"] and "beta" in config["mcpServers"] and config["other"] == 1, done.stdout + done.stderr)
     check("setup: the moved server is kept for codemode", moved.get("alpha", {}).get("config") == {"command": "alpha-server"}, moved)
     check("setup: the hook is installed, on Bash too for the cap", " hook remind compress cap" in settings["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
-          and settings["hooks"]["PostToolUse"][0]["matcher"] == "mcp__.*|Bash", settings)
+          and settings["hooks"]["PostToolUse"][0]["matcher"] == "mcp__.*|Bash" and "PreToolUse" not in settings["hooks"], settings)
+    hooks_cli = [subprocess.run([*CODEMODE, "hooks", *extra], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False).stdout
+                 for extra in (["--set", "remind,compress,cap,images"], [])]
+    settings = json.loads((HOME / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    pre = settings["hooks"].get("PreToolUse") or [{}]
+    check("setup: hooks --set changes only the hooks, Read before and after for images", settings["hooks"]["PostToolUse"][0]["matcher"] == "mcp__.*|Bash|Read"
+          and pre[0].get("matcher") == "Read" and pre[0]["hooks"][0]["command"].endswith(" hook remind compress cap images") and len(settings["hooks"]["PostToolUse"]) == 1
+          and "remind compress cap images" in hooks_cli[1], (hooks_cli, settings))
     status = subprocess.run([*CODEMODE, "status"], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False).stdout
     check("setup: status shows it", "this computer (user)" in status and "alpha (from claude-code user)" in status, status)
     refused = subprocess.run([*CODEMODE, "setup", "--scope", "project", "--move", "beta"], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
@@ -683,7 +815,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

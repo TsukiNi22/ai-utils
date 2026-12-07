@@ -11,12 +11,13 @@
                       [--format text|md|json|html] [--out FILE] [--top N]   what code mode saved and cost (default: this session)
     codemode.py status | doctor | off                  what is installed and running / check every server / stop this session's engine
     codemode.py priority [tokens | cost] [--global]    what to save first: tokens (subscription) or $ (API); this session or all
-    codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap|none] [--sandbox on|off]
+    codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap,images|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
     codemode.py uninstall [--scope project|user|all] [--purge]
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
-    codemode.py hook [remind] [compress] [cap]         the Claude Code PostToolUse hook (event JSON on stdin; cap: Bash outputs)
+    codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project]   only the hooks (no flag: what is there)
+    codemode.py hook [remind] [compress] [cap] [images]   the Claude Code hook (event JSON on stdin; cap: Bash, images: Read)
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
 `setup --move` took behind codemode. In a script: call(server, tool, **args), pmap(server, tool, items, key=None),
@@ -32,8 +33,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
+
+READ = re.compile(r'"tool_name"\s*:\s*"Read"')  # the hook gate: only an image read, or a #full asked, goes further
+PRE = re.compile(r'"hook_event_name"\s*:\s*"PreToolUse"')
+FULL = re.compile(r'#full"')
+IMAGE = re.compile(r'"type"\s*:\s*"image"')
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -96,7 +103,7 @@ def parser() -> argparse.ArgumentParser:
     setup.add_argument("--scope", default="session", choices=["session", "project", "user"])
     setup.add_argument("--shared", action="store_true", help="project scope: write .mcp.json (shared) instead of the private local scope")
     setup.add_argument("--move", default="", help="user scope servers to put behind codemode (a,b or all)")
-    setup.add_argument("--hooks", default=None, help="remind,compress,cap | any of them | none (cap: Bash outputs cut to head + tail)")
+    setup.add_argument("--hooks", default=None, help="remind,compress,cap,images | any of them | none (cap: Bash outputs, images: Read)")
     setup.add_argument("--sandbox", default=None, choices=["on", "off"])
     setup.add_argument("--priority", default=None, choices=["tokens", "cost"], help="tokens (subscription) or cost ($, API)")
     priority = sub.add_parser("priority", help="tokens (subscription) or cost ($, API) first")
@@ -105,6 +112,10 @@ def parser() -> argparse.ArgumentParser:
     setup.add_argument("--desktop", action="store_true")
     setup.add_argument("--desktop-move", default="")
     setup.add_argument("--dry-run", action="store_true")
+    hooks = sub.add_parser("hooks", help="put, change or remove only the Claude Code hooks (no flag: what is there)")
+    hooks.add_argument("--set", default=None, help="remind,compress,cap,images | any of them (sizes are always learned)")
+    hooks.add_argument("--off", action="store_true", help="remove the codemode hooks of the scope")
+    hooks.add_argument("--scope", default="user", choices=["user", "project"])
     update = sub.add_parser("update", help="put the code on disk in place of the running one: this session or the whole computer")
     update.add_argument("--scope", default="", choices=["", "session", "pc"])
     uninstall = sub.add_parser("uninstall", help="remove what setup installed")
@@ -126,6 +137,9 @@ def install(args: argparse.Namespace, cwd: str, key: str) -> str:
     from cm import setup  # only this command needs it
     if args.command == "uninstall":
         return setup.uninstall(args.scope, cwd, args.purge)
+    if args.command == "hooks":
+        flags = None if args.off else [flag for flag in names(args.set or "") if flag in setup.HOOK_FLAGS]
+        return setup.hooks_only(args.scope, cwd, flags, args.set is None and not args.off)
     move = sorted(setup.movable()) if args.move == "all" else names(args.move)
     hooks = None if args.hooks is None else [flag for flag in names(args.hooks) if flag in setup.HOOK_FLAGS]
     sandbox_on = None if args.sandbox is None else args.sandbox == "on"
@@ -165,9 +179,12 @@ def request_of(args: argparse.Namespace, key: str) -> tuple[str, dict]:
     return "recipe", {"action": args.action, "name": args.name}
 
 def main(argv: list[str]) -> int:
-    if argv[1:2] == ["hook"]:
-        from cm import hooks  # the fast path: called at every direct MCP tool call
-        return hooks.run(argv[2:])
+    if argv[1:2] == ["hook"]:  # the fast path: called at every direct MCP tool call, Bash command and Read
+        raw = sys.stdin.read()
+        if READ.search(raw[:4000]) and not (FULL.search(raw) if PRE.search(raw[:4000]) else IMAGE.search(raw)):
+            return 0  # a Read of a text file, or a Read without #full before it: nothing to do, nothing imported
+        from cm import hooks
+        return hooks.run(argv[2:], raw)
     if argv[1:2] == ["worker"]:
         from cm import worker
         return worker.main()
@@ -194,7 +211,7 @@ def main(argv: list[str]) -> int:
         from cm import broker
         return broker.run_broker(args.server, args.cwd or cwd)
     try:
-        if args.command in ("setup", "uninstall"):
+        if args.command in ("setup", "uninstall", "hooks"):
             sys.stdout.write(install(args, cwd, key) + "\n")
             return 0
         if args.command == "priority":

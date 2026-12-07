@@ -1,4 +1,7 @@
-"""The cap of the Bash outputs (hook flag `cap`, PostToolUse on Bash): a long output is cut to its head and its tail.
+"""The Bash outputs (hook flag `cap`, PostToolUse on Bash): lossless pass, JSON tables as TSV, then the cap.
+
+Every output first gets the lossless pass (lossless.py) or, when it is a big JSON table, its TSV (tabular.py, setting
+`tsv.enabled`); then the cap.
 
 An output over `bash_cap.chars` (stdout + stderr) keeps its first `bash_cap.head_chars` and its end, with one line in the
 middle, where the cut is: `[full output: <file> - lines A-B of N cut (~Nk tok); ...]`. The whole output is in that file
@@ -14,8 +17,10 @@ from __future__ import annotations
 import os
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 
+from . import lossless, tabular
 from .paths import home, safe_name, sub, tokens_label
 
 MARKER = re.compile(r"^\[full output: ", re.M)  # the line of a producer that kept the whole output elsewhere
@@ -59,10 +64,10 @@ def full_text(response: dict) -> tuple[str, str]:
         return "", ""
     return str(response.get("stdout") or ""), ""
 
-def save(text: str, session: str) -> str:
-    """Keep a whole output in a file of codemode (the oldest ones removed past `keep`)."""
+def save(text: str, session: str, extension: str = "txt") -> str:
+    """Keep a whole output in a file of codemode (the oldest ones removed past `keep_files`)."""
     folder = sub("bash")
-    path = folder / f"{safe_name(session, 8)}-{int(time.time() * 1000)}.txt"
+    path = folder / f"{safe_name(session, 8)}-{time.time_ns() // 1000}.{extension}"
     with open(path, "w", encoding="utf-8") as file:
         file.write(text)
     return str(path)
@@ -70,7 +75,7 @@ def save(text: str, session: str) -> str:
 def prune(keep: int) -> None:
     """The bash outputs kept: the newest `keep` files."""
     try:
-        files = sorted(sub("bash").glob("*.txt"), key=lambda item: item.stat().st_mtime)
+        files = sorted((item for item in sub("bash").iterdir() if item.suffix in (".txt", ".json")), key=lambda item: item.stat().st_mtime)
     except OSError:
         return
     for old in files[:-keep] if keep > 0 else []:
@@ -95,40 +100,59 @@ def cut(text: str, cap: int, head_chars: int, where: str) -> str:
             f"need (Read with offset / limit, Grep)]")
     return f"{head}{'' if head.endswith(chr(10)) or not head else chr(10)}{note}\n{tail}"
 
-def needed(event: dict, config: dict) -> int:
-    """The cap when this Bash result may be over it (checked before any lock or state: most outputs are small), else 0."""
+def section(config: dict, name: str) -> dict:
+    value = config.get(name)
+    return value if isinstance(value, dict) else {}
+
+def passed(text: str, command: str, config: dict, session: str) -> tuple[str, str]:
+    """The lossless pass of one output, or its TSV when it is a big JSON table: (the new text, the step that applied)."""
+    settings = section(config, "lossless")
+    table = section(config, "tsv")
+    if table.get("enabled") and not lossless.exact(command, settings):  # a file shown as it is stays as it is
+        plain = lossless.strip_ansi(text)
+        encoded = tabular.encode(plain, "\0", int(table.get("min_chars") or 2000), float(table.get("min_gain") or 0.15))
+        if encoded:
+            return encoded.replace("\0", save(plain, session, "json"), 1), "tsv"
+    out = lossless.apply(text, command, settings)
+    return out, "lossless" if out != text else ""
+
+def apply(event: dict, config: dict, session: str, claim: Callable[[], bool] = lambda: True) -> tuple[dict | None, dict[str, int]]:
+    """The Bash result after the lossless pass (or TSV) and the cap (None: left as it is), and what each step saved."""
     response = event.get("tool_response")
     given = event.get("tool_input")
     command = str(given.get("command") or "") if isinstance(given, dict) else ""
     if not isinstance(response, dict) or response.get("isImage") or not isinstance(response.get("stdout"), str):
-        return 0
+        return None, {}
     cap = limit(command, config)
-    shown = len(response["stdout"]) + len(str(response.get("stderr") or ""))
-    return cap if cap > 0 and (shown > cap or response.get("persistedOutputPath")) else 0
-
-def apply(event: dict, config: dict, session: str) -> tuple[dict | None, int]:
-    """The Bash result with its long output cut (None: left as it is) and the characters kept out of the context."""
-    cap = needed(event, config)
-    if not cap:
-        return None, 0
-    response = event["tool_response"]
+    persisted = bool(response.get("persistedOutputPath"))
+    if persisted and cap <= 0:
+        return None, {}  # Claude Code shows a preview and keeps the file: a whole output inlined would cost more
+    stdout, saved = full_text(response) if persisted else (response["stdout"], "")
     stderr = str(response.get("stderr") or "")
-    shown = len(response["stdout"]) + len(stderr)
-    stdout, saved = full_text(response)
-    if not stdout or len(stdout) + len(stderr) <= cap or MARKER.search(stdout) or MARKER.search(stderr):
-        return None, 0
-    settings = options(config)
-    head_chars = int(settings.get("head_chars") or cap // 3)
-    err_cap = min(len(stderr), cap // 3)
-    out_cap = cap - err_cap
+    if persisted and not stdout:
+        return None, {}
+    out, step = passed(stdout, command, config, session)
+    err = lossless.apply(stderr, command, section(config, "lossless"))
+    gains = {step: len(stdout) - len(out)} if step else {}
+    if err != stderr:
+        gains["lossless"] = gains.get("lossless", 0) + len(stderr) - len(err)
+    marked = bool(MARKER.search(stdout) or MARKER.search(stderr))
+    over = cap > 0 and not marked and len(out) + len(err) > cap
+    if (persisted and not over) or (out == stdout and err == stderr and not over) or not claim():
+        return None, {}
     new = {key: value for key, value in response.items() if not key.startswith("persisted")}
-    if len(stdout) > out_cap:
-        new["stdout"] = cut(stdout, out_cap, head_chars, saved or save(stdout, session))
-    else:
-        new["stdout"] = stdout
-    if len(stderr) > err_cap:
-        new["stderr"] = cut(stderr, err_cap, min(head_chars, err_cap // 3), save(stderr, session))
-    prune(int(settings.get("keep_files") or 200))
-    if saved:  # Claude Code would have shown a 2 KB preview without the end: the tail is the gain, not the size
-        return new, 0
-    return new, max(0, shown - len(new["stdout"]) - len(str(new.get("stderr") or "")))
+    new["stdout"], new["stderr"] = out, err
+    if over:
+        settings = options(config)
+        head_chars = int(settings.get("head_chars") or cap // 3)
+        err_cap = min(len(err), cap // 3)
+        if len(out) > cap - err_cap:
+            where = saved if saved and out == stdout else save(out, session)
+            new["stdout"] = cut(out, cap - err_cap, head_chars, where)
+        if len(err) > err_cap:
+            new["stderr"] = cut(err, err_cap, min(head_chars, err_cap // 3), save(err, session))
+        prune(int(settings.get("keep_files") or 200))
+        gains["cap"] = len(out) + len(err) - len(new["stdout"]) - len(new["stderr"])
+    if persisted:  # Claude Code would have shown a 2 KB preview without the end: the tail is the gain, not the size
+        return new, {}
+    return new, {name: value for name, value in gains.items() if value > 0}
