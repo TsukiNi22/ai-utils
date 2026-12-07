@@ -12,7 +12,7 @@ already declared on a computer, with nothing to host.
 <!-- generated:skills -->
 | Skill | What it does | Installs with it |
 |---|---|---|
-| [`code-mode`](code-mode/SKILL.md) | Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor, Bash output cap), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
+| [`code-mode`](code-mode/SKILL.md) | Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor, Bash pass, images), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 <!-- /generated:skills -->
 
 The *Installs with it* column comes from each `requires.txt`: `./setup.sh install <skill>` installs them too.
@@ -61,7 +61,7 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 - **Priority**: tokens by default (a subscription), or $ (an API key: fewer API calls). Asked at setup.
 - **Hooks** (Claude Code): a reminder after 3 direct calls in a row on one server, a compressor that replaces a
   direct result over ~6,000 tokens by a preview and the path of the full text (an escaped one comes back as plain text:
-  5 to 25% fewer tokens), and the [Bash cap](#bash-cap).
+  5 to 25% fewer tokens), [Bash pass](#bash-pass), [images](#images).
 
 ## Where it works
 
@@ -102,20 +102,31 @@ python3 scripts/bench.py        # direct calls against code mode on scripted tas
 | `max_output_chars` | 12000 | a longer output goes to a file, its head and tail come back |
 | `retry_attempts`, `retry_max_wait_s` | 3, 30 | tries on a usage limit; a longer wait is reported, not slept |
 | `compress_over_tokens`, `remind_after` | 6000, 3 | thresholds of the MCP hooks |
-| `bash_cap` | `chars` 4000, `head_chars` 1500, `keep_files` 200, `exclude` | the [Bash cap](#bash-cap); `chars` 0 = off |
+| `bash_cap` | `chars` 4000, `head_chars` 1500, `keep_files` 200, `exclude` | the [cap](#bash-pass); `chars` 0 = off |
+| `lossless` | `enabled`, `tabs`: on | the [lossless pass](#bash-pass) |
+| `tsv` | on, `min_chars` 2000, `min_gain` 0.15 | [JSON tables as TSV](#bash-pass) |
+| `images` | `max_width` 1024, `keep_files` 300 | the [images](#images); 0 = off |
 | `recipes` | `ttl_days` 30, `max_count` 200, `max_bytes` 5 MB | the recipe cache |
 | `rules` | `deny`, `read_only`, `write`: `[]` | patterns `server.tool` on top of read only by default |
 | `sandbox`, `sandbox_hide`, `sandbox_writable` | off | the OS sandbox of the code and its extra paths |
 | `sources`, `disabled_servers` | all on, none | where the servers are read from, which to ignore |
 
-## Bash cap
-Flag `cap` (runs after rtk's rewrite): an output over `bash_cap.chars` keeps head and tail, this line between:
+## Bash pass
+Flag `cap`, after rtk's rewrite, on every Bash output:
+
+| Step | Does | Measured |
+|---|---|---|
+| lossless | ANSI, common paths, `[xN]` runs, tabs | -1.6 % of 32,498 real outputs |
+| file views (`cat`, `sed`, `git diff`) | ANSI only, lines kept exact | |
+| TSV | big JSON table of flat objects | 20/21 right (JSON 19/21), -42 % |
+| TSV header | keys, types, the saved JSON | nested or mixed: JSON kept |
+| cap | head, tail, the whole in a file | |
 
 ```text
 [full output: <file> - lines 179-1750 of 2000 cut here (~7.1k tok); read only the part you need (Read with offset / limit, Grep)]
 ```
 
-| Left whole | Why |
+| Not cut | Why |
 |---|---|
 | a `[full output: ...]` line | rtk or xcluster-run already kept it |
 | `CODEMODE_CAP=0` in the command or the session env | another number: that cap |
@@ -123,6 +134,16 @@ Flag `cap` (runs after rtk's rewrite): an output over `bash_cap.chars` keeps hea
 | failed commands | Claude Code cuts them itself (~10k chars) |
 
 Excluded by default: `head`, `tail`, `sed -n`, `git diff`, `git show`.
+
+## Images
+Flag `images`: a wide image read comes back `images.max_width` px wide, the ratio kept.
+
+| Want | Do |
+|---|---|
+| the full size | `Read <file>#full` |
+| another width | `CODEMODE_IMAGE_MAX` in the session env |
+| the resize | Pillow, else ImageMagick, else left whole |
+| measured | -43 % tokens on 3,358 real image reads |
 
 ## Security
 | Rule | Effect |

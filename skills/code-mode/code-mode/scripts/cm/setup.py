@@ -23,7 +23,7 @@ from .daemon import engines
 from .hub import Hub, claude_json, desktop_config, is_self
 from .paths import PRESETS, PRIORITIES, RULES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
 
-HOOK_FLAGS = ("remind", "compress", "cap")  # cap: the Bash outputs too (matcher widened to Bash)
+HOOK_FLAGS = ("remind", "compress", "cap", "images")  # cap: the Bash outputs too; images: the images read (Read, before and after)
 
 class SetupError(Exception):
     """A step of the setup that could not be done."""
@@ -86,17 +86,19 @@ def is_ours(item: dict) -> bool:
     return any("codemode.py" in str(hook.get("command") or "") and " hook" in str(hook.get("command") or "") for hook in item.get("hooks") or [])
 
 def set_hooks(path: Path, flags: list[str] | None) -> None:
-    """Put (flags given) or remove (None) the codemode hook in a settings file, the other hooks untouched."""
+    """Put (flags given) or remove (None) the codemode hooks in a settings file, the other hooks untouched."""
     def change(data: dict) -> None:
         hooks = data.setdefault("hooks", {})
-        kept = [item for item in hooks.get("PostToolUse") or [] if not (isinstance(item, dict) and is_ours(item))]
-        if flags is not None:
-            matcher = "mcp__.*|Bash" if "cap" in flags else "mcp__.*"
-            kept.append({"matcher": matcher, "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
-        if kept:
-            hooks["PostToolUse"] = kept
-        else:
-            hooks.pop("PostToolUse", None)
+        wanted = {"PostToolUse": "mcp__.*" + ("|Bash" if "cap" in flags else "") + ("|Read" if "images" in flags else ""),
+                  "PreToolUse": "Read" if "images" in flags else ""} if flags is not None else {}
+        for kind in ("PreToolUse", "PostToolUse"):
+            kept = [item for item in hooks.get(kind) or [] if not (isinstance(item, dict) and is_ours(item))]
+            if wanted.get(kind) and flags is not None:
+                kept.append({"matcher": wanted[kind], "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
+            if kept:
+                hooks[kind] = kept
+            else:
+                hooks.pop(kind, None)
         if not hooks:
             data.pop("hooks", None)
     if flags is None and not path.is_file():
@@ -111,6 +113,18 @@ def installed_hooks(path: Path) -> str:
             command = str(item["hooks"][0].get("command") or "")
             return " ".join(flag for flag in HOOK_FLAGS if f" {flag}" in command.split(" hook", 1)[-1]) or "sizes only"
     return ""
+
+def hooks_only(scope: str, cwd: str, flags: list[str] | None, show: bool) -> str:
+    """Put, change (flags) or remove (None) only the hooks of a scope, the rest of the install untouched; show: what is there."""
+    path = settings_path(scope, cwd)
+    if not show:
+        state = manifest()
+        set_hooks(path, flags)
+        state["hooks"] = sorted(set(state["hooks"]) | {str(path)}) if flags is not None else [item for item in state["hooks"] if item != str(path)]
+        write_json(home() / "install.json", state)
+        if flags is None:
+            drop_backups([path])
+    return f"{path}: {installed_hooks(path) or 'no codemode hook'}"
 
 def manifest() -> dict:
     data = read_json(home() / "install.json", {})

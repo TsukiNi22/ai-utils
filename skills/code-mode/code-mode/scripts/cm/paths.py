@@ -44,7 +44,20 @@ DEFAULTS: dict = {
         "chars": 4000,  # 0 = off; CODEMODE_CAP=<chars> in a command or in the environment of Claude Code wins
         "head_chars": 1500,  # the head kept, the rest of chars goes to the tail (the end: results, errors, summaries)
         "keep_files": 200,  # the newest whole outputs kept
-        "exclude": [r"^\s*(?:command\s+|\\)?(?:head|tail|sed\s+-n)\b", r"\bgit\s+(?:diff|show)\b"],  # never cut (re.search)
+        "exclude": [r"(?:^|[;&|(]\s*)(?:command\s+|\\|rtk\s+)?(?:head|tail|sed\s+-n)\b", r"\bgit\s+(?:diff|show)\b"],  # never cut
+    },
+    "lossless": {  # hook flag cap: every Bash output first loses what carries nothing (the same text for the model)
+        "enabled": True,  # ANSI codes; the common path prefix, the runs of identical lines, leading tabs (each with a header)
+        "tabs": True,  # 4 leading spaces as one tab, said on a first line; cat, sed, git diff... get the ANSI strip only
+    },
+    "tsv": {  # a big JSON array of flat objects of one shape (Bash and MCP results) as TSV, the JSON kept in a file
+        "enabled": True,  # checked: 20/21 answers right as TSV, 19/21 as JSON, -42% tokens (gh, study samples)
+        "min_chars": 2000,  # smaller JSON left as it is
+        "min_gain": 0.15,  # the TSV must be this much smaller
+    },
+    "images": {  # hook flag images: an image read wider than max_width comes back downscaled (Read <file>#full: the whole)
+        "max_width": 1024,  # px, the ratio kept; 0 = off; CODEMODE_IMAGE_MAX in the environment of Claude Code wins
+        "keep_files": 300,  # the newest downscaled copies kept
     },
     "retry_attempts": 3,  # tries of one call on a usage limit / transient failure
     "retry_max_wait_s": 30,  # a longer wait is not slept: the failure is reported with its delay

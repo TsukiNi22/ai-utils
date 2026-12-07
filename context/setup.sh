@@ -7,9 +7,9 @@
 #
 # Commands:
 #   install    link (or copy) the files into ~/.claude and ~/.local/bin, merge the hooks and the denied tools in
-#              settings.json, install rtk if it is missing
+#              settings.json, turn on the code-mode hooks when the skill is installed, install rtk if it is missing
 #   remove     remove what was installed (restore the backups of the replaced files, unmerge the hooks and the
-#              denied tools it added)
+#              denied tools it added, the code-mode hooks as they were before)
 #   update     pull the last version (the symlinks follow)
 #   status     show what is installed
 #   list       list the files (repo file:installed path)
@@ -17,7 +17,7 @@
 # Options:
 #   --copy       copy the files instead of symlinks (default: symlink, edits are live and versioned)
 #   --no-rtk     don't install rtk (the RTK.md instructions and the rtk hook need it)
-#   --no-hooks   don't merge the hooks in ~/.claude/settings.json
+#   --no-hooks   don't merge the hooks in ~/.claude/settings.json (nor the code-mode ones)
 #   --no-deny    don't merge the denied tools (permissions.deny) in ~/.claude/settings.json
 #   -h, --help   show this help
 #
@@ -31,6 +31,8 @@ SELF="${BASH_SOURCE[0]}"
 REPO="$(cd "$(dirname "$SELF")" && pwd)"
 BACKUP="$HOME/.claude/backups/context"
 SETTINGS="$HOME/.claude/settings.json"
+CODEMODE="$HOME/.claude/skills/code-mode/scripts/codemode.py"
+CODEMODE_HOOKS="remind,compress,cap,images" # MCP reminder and compressor, Bash pass (lossless, TSV, cap), images downscaled
 MODE="link"; RTK=true; HOOKS=true; DENY=true
 COMMAND=""
 
@@ -61,6 +63,26 @@ done
 # =========================
 # Helpers
 # =========================
+# The code-mode hooks of the user scope (the skill's own setup writes them): set|restore|check
+codemode_hooks() {
+    [[ -f "$CODEMODE" ]] || { echo "code-mode hooks: skill not installed"; return 0; }
+    local before="$BACKUP/codemode-hooks.before" flags
+    case "$1" in
+        set)
+            command mkdir -p "$BACKUP"
+            [[ -f "$before" ]] || python3 "$CODEMODE" hooks --scope user | sed 's/^.*: //' > "$before"
+            echo "code-mode $(python3 "$CODEMODE" hooks --scope user --set "$CODEMODE_HOOKS" | sed "s#^$HOME#~#")" ;;
+        restore)
+            [[ -f "$before" ]] || return 0
+            flags="$(cat "$before")"
+            if [[ "$flags" = "no codemode hook" ]]; then python3 "$CODEMODE" hooks --scope user --off > /dev/null
+            else python3 "$CODEMODE" hooks --scope user --set "$(echo "$flags" | sed 's/sizes only//; s/ /,/g')" > /dev/null; fi
+            rm -f "$before"
+            echo "code-mode hooks put back as before: $flags" ;;
+        check) python3 "$CODEMODE" hooks --scope user | sed 's/^.*: //' ;;
+    esac
+}
+
 # Absolute path with its symlinks resolved (readlink -f is missing on the BSD / macOS tools before 12.3)
 real_path() {
     local path="$1" link
@@ -160,6 +182,7 @@ case "$COMMAND" in
         printf "  %-34s %s\n" "~/.claude/settings.json (hooks)" "$(settings check settings.hooks.json)"
         # shellcheck disable=SC2088 # a label shown to the user, not a path
         printf "  %-34s %s\n" "~/.claude/settings.json (deny)" "$(settings check settings.deny.json)"
+        printf "  %-34s %s\n" "code-mode hooks" "$(codemode_hooks check)"
         printf "  %-34s %s\n" "rtk" "$(command -v rtk > /dev/null && rtk --version || echo 'not installed')"
         ;;
 
@@ -178,8 +201,14 @@ case "$COMMAND" in
             else cp "$REPO/$src" "$dst"; touch "$dst.context-installed"; fi
             echo "  installed ${dst/#$HOME/\~} ($MODE)"
         done
+        if { $HOOKS || $DENY; } && [[ -f "$SETTINGS" ]]; then
+            command mkdir -p "$BACKUP"
+            cp "$SETTINGS" "$BACKUP/settings.json.$stamp"
+            echo "  backup: ~/.claude/settings.json -> ${BACKUP/#$HOME/\~}/settings.json.$stamp"
+        fi
         if $HOOKS; then echo "  $(settings merge settings.hooks.json)"; fi
         if $DENY; then echo "  $(settings merge settings.deny.json)"; fi
+        if $HOOKS; then echo "  $(codemode_hooks set)"; fi
         if $RTK && ! command -v rtk > /dev/null 2>&1; then
             echo "  installing rtk ($RTK_INSTALL)"
             curl -fsSL "$RTK_INSTALL" | sh
@@ -199,6 +228,7 @@ case "$COMMAND" in
         done
         if $HOOKS; then echo "  $(settings unmerge settings.hooks.json)"; fi
         if $DENY; then echo "  $(settings unmerge settings.deny.json)"; fi
+        if $HOOKS; then echo "  $(codemode_hooks restore)"; fi
         echo "  rtk is kept (remove it with: rm ~/.local/bin/rtk)"
         ;;
 esac

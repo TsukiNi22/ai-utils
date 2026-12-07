@@ -9,7 +9,7 @@ command of the SKILL.md (section 2).
 2. **"Que prioriser ?"** - `Tokens (abonnement) (Recommended)`: the context, what a Pro / Max subscription counts ·
    `Coût en $ (API)`: fewer API calls, for a session billed per token (an API key) -> `--priority tokens|cost`.
    Say that `/code-mode cout` or `/code-mode tokens` changes it for one session.
-3. **"Quels hooks ?"** (multi) - `Rappel (Recommended)` · `Compresseur` · `Plafond Bash` -> `--hooks remind,compress,cap` (`none`: only sizes).
+3. **"Quels hooks ?"** (multi) - `Rappel (Recommended)` · `Compresseur` · `Plafond Bash` · `Images réduites` -> `--hooks remind,compress,cap,images` (`none`: only sizes).
 4. **"Sandbox du code ?"** - `Non (Recommended)` · `Oui` (`cm doctor` says whether it exists here: bubblewrap on Linux,
    sandbox-exec on macOS, none on Windows). **No answer = off**: `--sandbox off`.
 
@@ -18,7 +18,7 @@ Second popup, only with `--scope user`: **"Quels serveurs passer derrière codem
 context, they only start when used) and stay usable through codemode; say that direct calls to them are gone. Keep
 direct a server whose images are looked at all the time.
 
-Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress,cap --sandbox off [--desktop]
+Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress,cap,images --sandbox off [--desktop]
 [--dry-run]`, show
 its report, and say: open sessions keep their tools until restarted; Claude Desktop must be quit and reopened.
 `cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives the moved
