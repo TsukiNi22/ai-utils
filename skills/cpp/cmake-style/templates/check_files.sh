@@ -8,7 +8,7 @@ export RESET="\033[0m"
 # Vars definition
 mode="${1:-}"
 [[ $# -gt 0 ]] && shift
-files="$@"
+files="$*"
 
 # Execution
 if [[ "$mode" = "unregistered" ]]; then

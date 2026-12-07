@@ -129,6 +129,7 @@ case "$COMMAND" in
             else state="not installed"; fi
             printf "  %-34s %s\n" "${dst/#$HOME/\~}" "$state"
         done
+        # shellcheck disable=SC2088 # a label shown to the user, not a path
         printf "  %-34s %s\n" "~/.claude/settings.json (hooks)" "$(hooks check)"
         printf "  %-34s %s\n" "rtk" "$(command -v rtk > /dev/null && rtk --version || echo 'not installed')"
         ;;

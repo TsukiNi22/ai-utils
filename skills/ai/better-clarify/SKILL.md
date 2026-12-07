@@ -55,8 +55,8 @@ options resolve it; none is resolved silently.
 ## 4. Ask in rounds
 **Which tool:**
 - xcluster (the `ask` tool, `mcp__xcluster__ask`; AskUserQuestion is not there): one call per round with
-  `categories` (one category per group of dimensions, up to 8 categories × 8 questions × 12 options); the user answers
-  them in the order they like and sends everything at once.
+  `categories` (one category per group of dimensions, its sizes: `interactive-questions`); the user answers them in
+  the order they like and sends everything at once.
 - Plain Claude Code: AskUserQuestion (its sizes: `interactive-questions`), several calls per round.
 - No popup tool (claude.ai chat): one numbered round in the message, lettered options, the recommended first; wait.
 

@@ -169,7 +169,7 @@ ai-utils/
 ├── skills/       the skills, one folder per category (skills/README.md); the routers in skills/routers/
 ├── context/      the global context of Claude Code (CLAUDE.md, RTK.md, hooks, sudo-askpass)
 ├── claude-ai/    the claude.ai packaging (build.py, preferences.md)
-├── scripts/      repository scripts: the README tables (readme.py), the checks run by the CI (check.py)
+├── scripts/      repository scripts: the README tables (readme.py), the checks run by the CI (check.py, smoke.py)
 ├── audit/        reports of the audits run on this repository
 ├── setup.sh      installer of the skills and the context
 └── INSTALL.md    every command of setup.sh, the plugin marketplace, claude.ai

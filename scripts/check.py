@@ -14,6 +14,11 @@ Checks (exit 1 on any error):
 - the generated tables of the READMEs are up to date (scripts/readme.py --check);
 - the relative links of the READMEs and of INSTALL.md lead to a file;
 - setup.sh parses (bash -n) and lists every skill.
+
+Warnings (printed, exit 0 when there is no error):
+- a description over 950 characters, a marketplace plugin description over 480 (room left under the limits);
+- a router description naming a skill that is not in its requires.txt;
+- popup sizes written in a skill other than interactive-questions (its "Which tool" table holds them).
 """
 
 import json
@@ -25,15 +30,25 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 SKILLS = REPO / "skills"
 LIMIT = 1024
+WARN_DESCRIPTION = 950
+WARN_PLUGIN = 480
+SIZES_OWNER = "interactive-questions"
+POPUP_SIZES = re.compile(r"\b\d+ ?(?:-|to|–) ?\d+ (?:questions|options)\b|\b\d+ (?:questions|options) ?[×x] ?\d+"
+                         r"|\bat most \d+ (?:questions|options)\b|\b\d+ categories ?[×x]", re.I)
+SKILL_NAME = re.compile(r"\b[a-z0-9]+(?:-[a-z0-9]+)+\b")
 OWN_PATH = re.compile(r"(?:SKILL_DIR/|`)((?:scripts|templates|reference|examples)/[\w./-]+)(?![\w./-]*[*<{])")
 LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)\s]+)\)")
 
 class Report:
     def __init__(self) -> None:
         self.errors: list[str] = []
+        self.warnings: list[str] = []
 
     def error(self, where: str, message: str) -> None:
         self.errors.append(f"{where}: {message}")
+
+    def warning(self, where: str, message: str) -> None:
+        self.warnings.append(f"{where}: {message}")
 
 def front_matter(text: str) -> str:
     match = re.match(r"---\n(.*?)\n---\n", text, re.S)
@@ -61,12 +76,19 @@ def check_skills(report: Report) -> dict[str, Path]:
             report.error(where, "no description")
         elif len(description) > LIMIT:
             report.error(where, f"description of {len(description)} characters (at most {LIMIT})")
+        elif len(description) > WARN_DESCRIPTION:
+            report.warning(where, f"description of {len(description)} characters (keep it under {WARN_DESCRIPTION})")
         if not re.search(r"^  summary: '.+'$", front, re.M):
             report.error(where, "no metadata.summary (the line of the README tables)")
         for number, line in enumerate(text.splitlines(), 1):
             if "\t" in line or line != line.rstrip():
                 report.error(f"{where}/SKILL.md:{number}", "tab or trailing space")
         lines = text.splitlines()
+        if name != SIZES_OWNER:
+            for doc in [md, *sorted(folder.glob("reference/*.md"))]:
+                for number, line in enumerate(doc.read_text(encoding="utf-8").splitlines(), 1):
+                    for size in POPUP_SIZES.findall(line):
+                        report.warning(f"{doc.relative_to(REPO)}:{number}", f"popup size {size!r} (point to `{SIZES_OWNER}`)")
         for number, line in enumerate(lines, 1):
             for path in OWN_PATH.findall(line):
                 path = path.rstrip(".,:")
@@ -99,6 +121,14 @@ def check_routers(report: Report, found: dict[str, Path]) -> None:
     for name, folder in found.items():
         if folder.parent.name != "routers" and name not in routed:
             report.error(str(folder.relative_to(REPO)), "loaded by no router (add it to the requires.txt of one)")
+    for name, folder in found.items():
+        if folder.parent.name != "routers":
+            continue
+        req = folder / "requires.txt"
+        deps = set(req.read_text(encoding="utf-8").split()) if req.is_file() else set()
+        fields = dict(re.findall(r"^([\w-]+):[ \t]*(.*)$", front_matter((folder / "SKILL.md").read_text(encoding="utf-8")), re.M))
+        for other in sorted(set(SKILL_NAME.findall(fields.get("description", ""))) & set(found) - deps - {name}):
+            report.warning(str(folder.relative_to(REPO)), f"its description names {other}, not in its requires.txt")
 
 def check_marketplace(report: Report, found: dict[str, Path]) -> None:
     market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
@@ -110,6 +140,10 @@ def check_marketplace(report: Report, found: dict[str, Path]) -> None:
     for name, folder in found.items():
         if folder.parent.name == "routers" and f"./skills/routers/{name}" not in sources:
             report.error(".claude-plugin/marketplace.json", f"no plugin for the router {name}")
+    for plugin in market["plugins"]:
+        if len(plugin.get("description", "")) > WARN_PLUGIN:
+            report.warning(".claude-plugin/marketplace.json", f"plugin {plugin['name']}: description of"
+                           f" {len(plugin['description'])} characters (keep it under {WARN_PLUGIN})")
     run = subprocess.run([sys.executable, str(REPO / "claude-ai" / "check_marketplace.py")], capture_output=True, text=True)
     if run.returncode:
         for line in run.stdout.splitlines():
@@ -149,7 +183,9 @@ def main() -> int:
     check_setup(report, found)
     for line in report.errors:
         print(line)
-    print(f"check: {len(found)} skills, {len(report.errors)} error(s)")
+    for line in report.warnings:
+        print(f"warning: {line}")
+    print(f"check: {len(found)} skills, {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
     return 1 if report.errors else 0
 
 if __name__ == "__main__":

@@ -26,7 +26,6 @@ try:
     from pathlib import Path # Used to find the workflows
     from shutil import which # Used to find actionlint
     import subprocess # Used to run actionlint
-    import yaml # Used to parse the workflows
     import re # Used for the conventions
 except ImportError as e:
     stderr.write(f"Import Error ({__file__}): {e}\n")
@@ -94,6 +93,11 @@ if any(arg in ("-h", "--help") for arg in argv[1:]):
     print("Usage: check_workflows.py [workflow.yml ...]   (default: .github/workflows/*.yml of the current folder)\n"
         "Checks the YAML, actionlint when installed, and the conventions (name, runner, images, set -euo pipefail, step names)")
     exit(0)
+try:
+    import yaml # Used to parse the workflows (imported after --help: the help works without it)
+except ImportError as e:
+    stderr.write(f"Import Error ({__file__}): {e} (pip install --user pyyaml)\n")
+    exit(255)
 paths = [Path(p) for p in argv[1:]] or sorted(Path(".github/workflows").glob("*.y*ml"))
 missing = [str(path) for path in paths if not path.is_file()]
 if missing:

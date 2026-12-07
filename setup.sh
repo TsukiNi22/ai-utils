@@ -15,7 +15,8 @@
 #   list                 list the skills and the context available in this repo
 #   status               show which skills and context are installed
 #   doctor [--fix]       find what is broken in the installed skills: links to a moved or removed skill, copies of
-#                        a skill gone from the repo, requirements not installed; --fix repairs it
+#                        a skill gone from the repo, requirements not installed; --fix repairs it; warns when the
+#                        plugins of this marketplace are installed too (skills loaded twice)
 #   context <command>    only the context, with its own options: install | remove | update | status
 #   hook [command]       xstyle pre-commit hook of the git repository of the current directory (not global):
 #                        install (default) | remove | status [--repo <dir>] [--fail-on major] [--warn-on minor]
@@ -150,6 +151,17 @@ links_here() {
     local link
     link="$(readlink "$1")" || return 1
     [[ "$link" == "$REPO/"* ]] || [[ "$link" == "$(real_path "$REPO")/"* ]]
+}
+
+# The skills of this repository installed in the target (a link into it or a copy marked by it), one per line
+installed_ours() {
+    local dest
+    for dest in "$TARGET"/*; do
+        if [[ -L "$dest" ]]; then links_here "$dest" && basename "$dest"
+        elif [[ -f "$dest/.installed-from" ]] && [[ "$(cat "$dest/.installed-from")" = "$REPO" ]]; then basename "$dest"
+        fi
+    done
+    return 0
 }
 
 # Put the skill <name> in the target: a symlink, or a copy marked with the repository it comes from (--copy)
@@ -362,6 +374,15 @@ case "$COMMAND" in
                 fi
             done
         done
+        # the plugins of this repository's marketplace installed too: their skills would load twice (name, plugin:name)
+        market="$(grep -m1 -oE '"name": *"[^"]+"' "$REPO/.claude-plugin/marketplace.json" | cut -d'"' -f4 || true)"
+        if [[ -n "$market" ]] && command -v claude > /dev/null 2>&1 && [[ -n "$(installed_ours)" ]]; then
+            plugins="$(timeout 20 claude plugin list 2>/dev/null | grep -oE "[[:alnum:]_.-]+@$market" | sort -u | tr '\n' ' ' || true)"
+            if [[ -n "$plugins" ]]; then
+                echo "  warning: plugins of the marketplace $market installed too, their skills load twice: $plugins"
+                echo "    keep one way: claude plugin uninstall <plugin>@$market, or $0 remove (not repaired by --fix)"
+            fi
+        fi
         if [[ $problems -eq 0 ]]; then echo "  nothing to repair"
         elif $FIX; then echo "  $problems problem(s), $fixed repaired"
         else echo "  $problems problem(s): $0 doctor --fix${PROJECT_DIR:+ --project $PROJECT_DIR} repairs them"
