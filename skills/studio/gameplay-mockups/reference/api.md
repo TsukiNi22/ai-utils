@@ -20,7 +20,7 @@ passes: `styles.md`.
 | `S.use(name,mode,{noShadow})`, `S.ovr` | Render batch (`opaque`, `alpha`, `add`, `glass`, `water`); forced material. |
 | `S.proto(name,fn,{lod})`, `S.inst(name,pos,rot,scl)` | Instancing with LOD. |
 | `S.voxelize(size, {c, r})` | Rebuilds the opaque batches as cubes, only within `r` of the centre `c` when given (the `voxel` look does it around the camera target). |
-| `S.smoothNormals(crease 70, only)` | Averages the normals of shared vertices under the crease angle: every opaque batch, or the batches named in `only` (the `clay` look does it). |
+| `S.smoothNormals(crease 70, only, inflate 0)` | Averages the normals of shared vertices under the crease angle: every opaque batch, or the batches named in `only`; `inflate` (m) pushes the vertices along the new normals (the `clay` look: 180 degrees and a slight inflate). |
 | `S.wp(p)` | Local point -> world. |
 
 Smooth shapes (realistic style):

@@ -9,12 +9,13 @@ A look = **projection x rendering x post**, given as a name of `LOOKS` or as an 
   (orthographic from above), `2.5d` (long lens, low angle), `hd2d` (tilt-shift diorama with big pixels).
   The camera of the scene is turned around its target: the same scene works in every projection.
 - `render`: `real`, `flat`, `toon`, `pixel`, `voxel` (the opaque batches rebuilt as cubes), `clay`, `paper`,
-  `lowfi` (low-fi 32-bit: wobbling vertices, affine textures, low resolution, dither), `anime` (two cel bands, a lit
+  `lowfi` (low-fi 32-bit: ~240x135 inside, wobbling vertices, affine textures, 15-bit colour with ordered dither, a short blue-grey fog), `anime` (two cel bands, a lit
   rim, ink outlines, saturated colours, a painted blue sky).
 - The heavy renderings (`anime`, `clay`, `lowfi`, `voxel`, `paper`) and the presets marked `own` (`manga`, `ink`,
   `watercolor`, `ukiyoe`) own their look: the scene's post passes and grade are dropped (its `expo` kept) so the look
   stays recognisable on any scene; orthographic projections drop the fog; `voxel` rebuilds only the area around the
-  camera target; `clay` smooths the normals (rounded shapes, fingerprints, warm subsurface, studio sky).
+  camera target; `clay` smooths the normals over every crease and inflates a little (puffy shapes, fingerprints, waxy sheen, warm subsurface,
+  a painted studio sweep, soft big light, plasticine palette); `paper` is flat cut-paper layers (the `cutpaper` pass).
 - `post`: the passes below, applied in order after the built-in grade.
 
 Named presets (`LOOKS`, extend it in `game.js` with `LOOKS.mine = {...}`):
@@ -68,9 +69,11 @@ Batch every look over every scene: `python3 shoot.py . --look anime,ink,clay --n
 | `sharpen` | `k` |
 | `dither` | `levels`, `size` (Bayer) |
 | `paper` | `k`, `scale`, `edges`, `col` |
+| `cutpaper` | `levels` (3), `wobble` (1), `shadow` (22 px at 1080p), `dark` (0.55): flat paper layers, a drop shadow from each nearer layer, a light cut edge, ragged edges, fibre |
 | `ink` | `w` (1.7), `th`, `color` (keep the colours), `hatch` (1), `ink`, `paper` |
 | `manga` | `w` (1.3), `dot` (5 px screentone), `th` |
-| `watercolor` | `wobble` (1), `r` (3), `levels` (5), `gran` (0.12): wet edges, pigment pooling, colour bleed, white paper |
+| `watercolor` | `wobble` (1), `r` (3), `levels` (3), `gran` (0.14), `pencil` (0.4): flat transparent washes, paper white in the lights, the sky and ragged gaps, pigment pooling, colour bleed, a pencil line |
+| `wash` | `wobble`, `r`, `levels` (5), `gran`: the softer watercolor over the shading, for a fused look (`storybook`) |
 | `ukiyoe` | `levels` (4), `w` (1.8), `grain`, `sky` (the Prussian blue band), `paper` |
 | `blueprint` | `grid` (32), `w`, `fill`, `bg` |
 | `synthwave` | `k` (0.7), `edge` (0.8) |
