@@ -38,13 +38,13 @@ costs more than a direct one: **choose per task** (section 3).
 | Given | Do |
 |---|---|
 | nothing, or a task | use code mode in this session (sections 2-4), then do the task with it |
-| `setup` (+ `project`, `pc`, `desktop`) | section 5 |
+| `setup` (+ `project`, `pc`, `desktop`) | `reference/setup.md` |
 | `status`, `doctor`, `recipes` | run `cm status` / `cm doctor` / `cm recipe list` and show the result |
-| `stats` (+ `all`, `7d`, `html`, a view) | section 5, `stats` |
+| `stats` (+ `all`, `7d`, `html`, a view) | `reference/setup.md`, `stats` |
 | `off` | `cm off`: stops the engine of this session (it also stops by itself with the session) |
 | `tokens`, `cout` / `cost` / `$` | `cm priority tokens` / `cm priority cost`: what to save first in this session only (section 3); `--global`: every session |
-| `update` (+ `session`, `pc`) | section 5, `update` |
-| `uninstall` | section 5, last line |
+| `update` (+ `session`, `pc`) | `reference/setup.md`, `update` |
+| `uninstall` | `reference/setup.md`, `cm uninstall` |
 
 ## 2. Which entry in this session
 - Tools named `mcp__codemode__search` / `call` / `execute` / `job` exist in this session (codemode is registered): use
@@ -145,48 +145,12 @@ print(len(ok(infos)), "ok,", len(failed(infos)), "failed")   # print only what t
   that worked, `search` lists it as `recipe:name(args)`, `cm run --recipe name --args '{"dir": "/x"}'` runs it again;
   `cm run --recipe name --standalone` works without a session (cron, CI). Save what will clearly be asked again.
 
-## 5. Setup, status, removal
-`/code-mode` alone needs no setup. `setup` makes it permanent: ask with `interactive-questions` (French), first popup:
-1. **"Où l'installer ?"** - `Ce projet` (`--scope project`) · `Tout le PC (Recommended)` (`--scope user`) · `Claude
-   Desktop aussi` (adds `--desktop`).
-2. **"Que prioriser ?"** - `Tokens (abonnement) (Recommended)`: the context, what a Pro / Max subscription counts ·
-   `Coût en $ (API)`: fewer API calls, for a session billed per token (an API key) -> `--priority tokens|cost`.
-   Say that `/code-mode cout` or `/code-mode tokens` changes it for one session.
-3. **"Quels hooks ?"** (multi) - `Rappel (Recommended)` · `Compresseur` -> `--hooks remind,compress` (`none`: only sizes).
-4. **"Sandbox du code ?"** - `Non (Recommended)` · `Oui` (`cm doctor` says whether it exists here: bubblewrap on Linux,
-   sandbox-exec on macOS, none on Windows). **No answer = off**: `--sandbox off`.
-
-Second popup, only with `--scope user`: **"Quels serveurs passer derrière codemode ?"** (multi choice; list them with
-`cm setup --scope user --move all --dry-run`): the chosen ones leave Claude Code's own list (their tool names leave the
-context, they only start when used) and stay usable through codemode; say that direct calls to them are gone. Keep
-direct a server whose images are looked at all the time.
-
-Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress --sandbox off [--desktop]
-[--dry-run]`, show
-its report, and say: open sessions keep their tools until restarted; Claude Desktop must be quit and reopened.
-`cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives the moved
-servers back and removes the registration and the hooks (ask which scope first).
-
-**`update`** puts the code on disk in place of the running one (after the skill changed). `cm update` (or
-`cm update --scope session|pc` when given) finds what there is: **one found** -> it updates it, no question; **both
-found** (set up on the computer and an engine in this session: exit 3, nothing done) -> ask with
-`interactive-questions`: **"Mettre à jour quoi ?"** - `Cette session (Recommended)` (only its engine: the other sessions
-keep their variables) · `Tout le PC` (every session, Claude Desktop, the registrations and hooks written again, the
-brokers of the shared servers), then `cm update --scope session|pc`. What it does: the MCP entry reloads **in place**
-once idle (same process and pipes, no `/mcp` needed, the tools listed again), a daemon stops and its next command starts
-the new code, a broker ends once idle. Show its report and say: the variables of a reloaded session start empty, a
-running job delays its engine until it ends, a line "too old to reload in place" means `/mcp` -> codemode ->
-Reconnect in that session (once, for an engine started before 1.2.0).
-
-**`stats`**: what code mode kept out of the context, from the local audit journal. `cm stats` (this session; `--all`,
-`--period 1d|7d|30d|all`), `--by kind|server|tool|profile|failure|day|session` for one table. Show it this way:
-- in the chat: `cm stats --format md` (`--by ...` for a table) and its Markdown **as it is** (the tables render);
-- a chart, when a chart tool exists here (`mcp__easel__chart`): `--format json`, then `by.day` (context against saved
-  tokens per day) or `by.server` (saved per server);
-- the full view: `cm stats --format html [--out FILE]` writes one page (period switch, totals, charts per day, tables by
-  kind, server, tool, profile, failure and session, light and dark): give its path to open in a browser.
-Tokens are estimated from the characters (2.1 a token); `$` = Opus 5.5 API prices (a token kept out ~$10 a million, a
-token not written ~$30). Python-only runs, searches and job waits are shown, never counted as saved.
+## 5. Setup, status, update, stats
+`/code-mode` alone needs no setup. `cm setup` (permanent: this project, the whole computer, Claude Desktop; asked in
+popups: where, priority, hooks, sandbox, then the servers to move behind codemode), `cm status`, `cm uninstall`,
+`cm update` (the code on disk in place of the running one; asks session or PC when both are found) and `cm stats`
+(what code mode kept out of the context: in the chat, a chart or an HTML page): `reference/setup.md`, followed step
+by step for any of them.
 
 ## 6. Rules
 - The priority first (section 3), tokens by default: follow it even when a direct call "would be simpler" for a loop;
@@ -200,5 +164,5 @@ token not written ~$30). Python-only runs, searches and job waits are shown, nev
 - Everything is local: the engine listens on 127.0.0.1 with a token, the audit journal (`cm stats`, `<data>/audit/`)
   stays on the computer. Data folder: `$CODEMODE_HOME`, default `~/.local/share/codemode` (Linux),
   `~/Library/Application Support/codemode` (macOS), `%LOCALAPPDATA%\codemode` (Windows).
-- Measure when asked: `cm stats` (section 5), `\python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
+- Measure when asked: `cm stats` (`reference/setup.md`), `\python3 SKILL_DIR/scripts/bench.py` (direct calls against code mode
   on scripted tasks, with sets for Blender and Roblox Studio), `\python3 SKILL_DIR/scripts/selftest.py` (the engine).

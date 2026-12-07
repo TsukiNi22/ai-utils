@@ -105,7 +105,7 @@ namespace a::b { // namespace start
   written twice when the order requires it: `TYPEDEF` of the plain aliases, `STRUCT`, `TYPEDEF` of the aliases of
   these structs). Types declared outside a namespace (ex: POSIX types provided on Windows) follow the same
   sections, at column 0 before the `namespace` line.
-- **Preprocessor conditionals in the sections** (rule of `cpp-style`, "Indentation & braces"): the directive at the
+- **Preprocessor conditionals in the sections** (rule of `cpp-style`, `reference/preprocessor.md`): the directive at the
   indentation of the section content, the content one level more, and one conditional **per section** (never one
   `#ifdef` spanning several sections):
   ```cpp
@@ -276,7 +276,7 @@ _hot void ns::Name::method(void)
 - `internal` (inside libutils): macros + `#include "../attribute/Attribute.hpp"` (relative) in headers,
   `"utils/attribute/Attribute.hpp"` in .cpp.
 - `libutils`: macros + `#include <utils/utils.hpp>` (comment aligned like the others), see below.
-- `std`: standard attributes (mapping table in `cpp-style`), no Attribute include.
+- `std`: standard attributes (mapping table in `cpp-style` `reference/attributes.md`), no Attribute include.
 
 ## libutils includes (every project using libutils, not libutils itself)
 Every libutils header is reached through the root include, never one by one:

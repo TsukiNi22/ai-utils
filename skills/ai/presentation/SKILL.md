@@ -31,13 +31,13 @@ the request (French here), code and comments in English.
    through *Other*. The HTML is one self-contained file with build animations (the points appear one by one), the PDF is
    the same without motion (every step shown), the PPTX is editable (no animation) and carries the notes.
    Ask in the same question whether the file will be **imported into Canva** (or Google Slides / Keynote): then
-   build with `--canva` (section 5b); the user can also say it in *Other*.
+   build with `--canva` (section 5b, `reference/canva.md`); the user can also say it in *Other*.
 3. **Style** - exactly **4 options**, in this order:
    1. `White blueprint (default)` - recommended, always first, the label ends with "(default)".
    2. One other catalogue style that fits the subject (the "when" column below), different in mood.
    3. `Sur mesure (sans template)` - a look designed from scratch for this subject and this plan: its own palette, fonts,
-      frame and background drawn from the subject's world, not taken from any catalogue theme (section 3, "Custom
-      look"). Say in its description what it would look like (colours, mood) in a few words.
+      frame and background drawn from the subject's world, not taken from any catalogue theme (`reference/styles.md`).
+      Say in its description what it would look like (colours, mood) in a few words.
    4. `Autre / custom` - the user gives a file to copy ("copie le style de <fichier>", a PPTX / PDF / HTML / image) or
       describes the look in words; the free-text answer is read as such.
    Use `preview` to show a mini mock-up of each look (title line, colours, font) when it helps to choose.
@@ -57,38 +57,11 @@ colour in a slide: the theme is the only place of the look.
 | `slate-corporate` | Slate corporate | business case, company, formal defense: slate and deep blue |
 | `neon-dark` | Neon dark | games, creative, AI: deep violet, magenta and cyan |
 
-**Custom look (`Sur mesure`)** - the free, bold option: it is NOT limited to colours, a neon or a catalogue mood; the
-subject decides everything. Do not start from a catalogue row, start from an idea (a concept taken from the subject:
-a poster, a notebook, a terminal, a map, a comic page, a museum label, a blueprint of something else...) and push it:
-flashy colours or quiet ones, big type, hard shadows, full-colour section pages, giant numbers, tilted cards, gradients,
-patterns, drawn shapes (inline SVG in `bgimg` as `url("data:image/svg+xml,...")`), an unusual layout per kind.
-Two files in the deck folder, then `--theme-file theme.json`:
-- `theme.json`: every key of `themes.json` (`label`, `dark`, `bg`, `paper`, `ink`, `ink2`, `tx`, `dim`, `code`, `codetx`,
-  `warn`, `ok`, `font`, `head_font`, `mono`, `head_transform`, `head_spacing`, `head_weight`, `radius`, `bgimg`, `frame`,
-  `inner_frame`, `cartouche`) + `"css_file": "theme.css"` (or `"css": "..."`). **Extra colour keys** are allowed and
-  become variables everywhere: `"acc1": "#0d7a55"`, `"acc2_line": "#c4561a"` give `--acc1` / `--acc2-line` in the CSS
-  and are resolved in the inline SVG of the PDF (two worlds in one deck: one accent per part, set per slide with `#sN`).
-- `theme.css`: free CSS loaded after the layout (HTML and PDF): override anything (`.k-title`, `.k-section`, `.col`,
-  `.flow > li`, `.k-quote`, `#hud`, `@font-face`, even transitions). Class names are in `templates/slides.css` (the stage, its scaling and the outline shell: `templates/deck-base.css`).
-`templates/custom-example/` is a complete bold example ("Poster pop": cobalt, coral and yellow, hard shadows) to take
-the level of boldness from, not to copy. Rules that stay: text readable (contrast on every background, checked on the
-sheets), fonts that exist on the machine (`fc-list`), nothing leaving the slide (the selftest says it), no
-`::marker { content }` (it crashes the PDF engine: use `list-style-type`). WeasyPrint (the PDF) also: drops a whole rule
-that uses `:has()`, makes an absolute `::before` of a grid container a grid cell (use flex there), and the layout rules
-`.slide ul` / `.slide ol` / `.slide li` beat a bare class (`.road`): write `.slide ol.road`. Every direct child of a slide
-is `position: relative` (above the decor): a block placed with `position: absolute` against the slide needs its figure
-set back to `position: static` (`#s9 figure { position: static; }`). The PPTX carries the colours, fonts and
-background colour of the theme only (not the CSS), the `--canva` build ignores the CSS: say it. Offer to keep the
-result with the user's own themes (`~/.claude/presentation/themes/`, `theme.css` next to it).
-
-**Copy the style of a file** the user gives (or "le style de la présentation sur le repo C++"):
-```bash
-\python3 SKILL_DIR/scripts/extract_style.py <model.pptx|pdf|png|html|css> --name my-style [--save]
-```
-It prints a theme (colours and fonts read from the file). `--save` keeps it in `~/.claude/presentation/themes/` for the
-next decks. It is a first guess: build the example (`templates/example.json`) with `--theme-file`, LOOK at the sheets
-(section 5) and adjust the JSON (`ink`, `bg`, `font`, `bgimg`, `frame`...) until it looks like the model. Offer to
-**set up** a style once (`--save`) so that it is proposed in the next questions.
+**Custom look (`Sur mesure`)** - a look designed from the subject itself, not from a catalogue row (its own palette,
+fonts, frame, background, layout per kind), written as `theme.json` + `theme.css` in the deck folder and built with
+`--theme-file theme.json`; **copy the style of a file** the user gives with `scripts/extract_style.py`. Both, with
+the keys, the CSS hooks, the bold example (`templates/custom-example/`) and the PDF engine traps: `reference/styles.md`
+(read it before writing a custom theme or copying one).
 
 ## 4. Write `deck.json`
 `SKILL_DIR/templates/example.json` shows every kind. Keys: `title`, `subtitle`, `lang`, `author`, `date`, `duration`,
@@ -123,13 +96,8 @@ is put inline and takes the accent of the theme (one-colour icons and logos; an 
 PNG / JPEG stays as it is; the PPTX gets the SVG rendered to PNG (`rsvg-convert`, `inkscape` or `magick`). A slide with
 icons, logos or a picture beside its points is laid out bigger and centered under its title.
 
-Colours in inline SVG (the bugs met, the builder fixes the first, `check_deck.py` warns on the others):
-- A theme colour goes in `style`, never in a presentation attribute: `style="fill:var(--paper)"`, not
-  `fill="var(--paper)"` (a browser paints it black). `build_deck.py` moves `fill` / `stroke` / `stop-color` / `color`
-  attributes holding a `var()` into `style`, and merges two `style` attributes on one tag (the second would be dropped).
-- No `opacity` on a `<text>`: WeasyPrint cuts or shifts it in the PDF. Use a dim fill (`style="fill:var(--dim)"`).
-- A point on a curve (a station on a line) is computed from the curve (`B(t)` of the cubic, or a segment end), never
-  placed by eye.
+Colours in inline SVG (a theme colour in `style`, never in a `fill="var(...)"` attribute; no `opacity` on a `<text>`;
+points on a curve computed): `reference/svg.md`, read before writing an `svg` slide by hand.
 
 How a good deck is written - **little text, like a real talk** (the user's rule: the slide shows, the speaker says):
 - A content slide = a **title that says the idea** ("Un Makefile qui lance CMake", not "Makefile") + **one visual** + at
@@ -202,23 +170,9 @@ AVIF converted) and writes `img/CREDITS.md` (source, author, licence; the licenc
   its install command; ask before installing (`\pip install --user python-pptx`, `\sudo dnf install python3-python-pptx`).
 
 ## 5b. Import into Canva (PDF or PPTX)
-Canva rebuilds a PDF / PPTX as editable elements: it cuts a text where the font changes, drops a font it does not have,
-merges lines into one box, turns grouped shapes and gradients into one picture. So for a deck going to Canva:
-```bash
-\python3 SKILL_DIR/scripts/build_deck.py deck.json -o <folder> --formats pdf,pptx --canva
-\python3 SKILL_DIR/scripts/check_deck.py deck.json --dir <folder> --canva
-```
-- `--canva` keeps ONE family per role (body, headings, code) chosen in the Canva library (`templates/canva.json`, installed
-  here so that it is embedded in the PDF), no fallback fonts, no letter spacing, no gradient grid background, no
-  background / padding on inline code, no auto-fit in the PPTX. The look of the theme (colours, frames, layout) stays.
-- `check_deck.py --canva` reads the built files back: every string of every slide is found again as real text on its
-  PDF page / in its PPTX shapes (a miss = text cut or turned into a picture), every font embedded and in the Canva list,
-  no Type 3 font, no group or placeholder in the PPTX, no picture on a page that has none, no run without a font.
-  An ERROR is fixed and rebuilt; a WARN is said to the user.
-- Prefer the **PPTX** when the text must stay editable in Canva (it keeps one box per text and the table as a table); the PDF
-  when the look matters more. `svg` slides become pictures in Canva: use `image` or `columns` / `steps` for what must be edited.
-- What no script can check is how Canva itself imports it: tell the user to open it once and compare with the contact
-  sheets; a font that Canva replaces anyway goes into `templates/canva.json` / out of it, then build again.
+Canva rebuilds a PDF / PPTX as editable elements (cut texts, dropped fonts, merged lines, shapes turned into a
+picture): build with `--formats pdf,pptx --canva` and check with `check_deck.py --canva`. What `--canva` changes, what
+the check reads back, PPTX or PDF, and what to tell the user: `reference/canva.md`.
 
 ## 6. Deliver
 - Folder: the one the user names, otherwise `presentation/<name>/` at the root of the current repository (or of the

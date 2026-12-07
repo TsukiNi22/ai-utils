@@ -77,7 +77,7 @@ Ask it once per request, even when many files are generated.
 - `libutils` -> libutils macros, everything from libutils through `#include <utils/utils.hpp>` (never a
   libutils header one by one, except the ones `utils.hpp` does not give like the observers; see
   "libutils includes" in `reference/layout.md`).
-- `std` -> standard `[[...]]` attributes (mapping table in `cpp-style`), no Attribute include.
+- `std` -> standard `[[...]]` attributes (mapping table in `cpp-style` `reference/attributes.md`), no Attribute include.
 Same logic for errors: libutils exceptions only in `internal`/`libutils` mode.
 Any attribute (alignment `_alignas(std::hardware_destructive_interference_size)` included) follows the lookup
 order of `cpp-style` "Attributes": libutils default macros, then the ones really available in the project /
