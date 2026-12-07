@@ -1,6 +1,6 @@
 ---
 name: ideation
-description: Ideation with the user through the built-in questions popup (interactive-questions) - new ideas on a subject (a project, a feature, a design, a name, what to do next), recommendations ranked by impact / effort, an honest opinion on ideas the user gives, variants or improvements of ideas mentioned - grounded in the real project, asked in rounds (which to keep, which to dig into, what to change), then a recap of what was kept and what happens next (do it now, backlog, later). Use whenever the user asks "des idées ?", "propose des idées", "tu as des recommandations ?", "ton avis sur...", "améliore / modifie cette idée", "brainstorm", "qu'est-ce que tu ajouterais", "si tu as d'autres idées propose-les", or summons /ideation.
+description: Ideation with the user through the built-in questions popup (interactive-questions) - new ideas on a subject (a project, a feature, a design, a name, what to do next), recommendations ranked by impact / effort, an honest opinion on ideas the user gives, variants or improvements of ideas mentioned - grounded in the real project, asked in rounds (which to keep, which to dig into, what to change), then a recap of what was kept and what happens next (do it now, backlog, later). Use whenever the user asks "des idées ?", "propose des idées", "tu as des recommandations ?", "ton avis sur...", "améliore / modifie cette idée", "brainstorm", "qu'est-ce que tu ajouterais", "si tu as d'autres idées propose-les", or summons /ideation. A seed to grow into a complete idea document (a game into a GDD, an app into a PRD): better-ideation instead.
 metadata:
   summary: 'Ideas, recommendations, an honest opinion or variants of ideas, asked through `interactive-questions`: grounded in the real project, 8-16 ideas by theme (effort / gain each) or the best few ranked, per idea keep / change / drop, variants compared with previews; rounds of which to keep and when (now, backlog, POC first), then a recap and the kept ones stored as tasks.'
 ---
@@ -12,6 +12,9 @@ The user wants **ideas or an opinion**, not code yet: think, propose, let them c
 
 **Subject given with the skill:** the text after `/ideation` if any, otherwise the latest request of the user (the
 project, feature, text or ideas it talks about).
+
+A seed to grow into a whole, coherent document (a game into a full GDD, an app into a PRD, a world bible...):
+`better-ideation`, the deep variant.
 
 ## 1. Ground it first
 - Read what the ideas are about before inventing: the code / README / docs of the project, its open tasks, the

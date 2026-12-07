@@ -1,6 +1,8 @@
 interactive-questions
 clarify
+better-clarify
 ideation
+better-ideation
 memory-guard
 sliced-work
 gameplay-mockups

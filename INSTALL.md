@@ -92,7 +92,7 @@ handy on another machine or in a Claude Code on the web session:
 | `ux-skills` | color-modes-project, color-modes-website, multilingual-project, multilingual-website |
 | `studio-skills` | gameplay-mockups, setup-studio |
 | `system-skills` | computer-clean, erase, memory-guard, sliced-work |
-| `ai-skills` | ask-at-end, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me |
+| `ai-skills` | ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me |
 | `code-mode-skills` | code-mode |
 | `dev`, `audit`, `cpp`, `doc`, `git`, `legal`, `python`, `setup-project`, `style` | the routers (`/dev`, `/audit`...) |
 <!-- /generated:plugins -->

@@ -1,6 +1,7 @@
 # AI workflow skills
 
-How a session works with me: questions through the QCM popup, the doubts asked first, ideas, a run without
+How a session works with me: questions through the QCM popup, the doubts asked first, ideas (or, deeper, a one-line
+prompt turned into a full spec and a seed grown into a full idea document), a run without
 interruption, a clean pause resumed at the next `continue`, the context of a project or of earlier sessions, a handover file, token-minimal outputs, writing in
 my voice, presentations with little text and real pictures, sessions on several computers linked, the progress of a
 session logged to Discord / a file / an API / a socket.
@@ -10,6 +11,8 @@ session logged to Discord / a file / an API / a socket.
 | Skill | What it does | Installs with it |
 |---|---|---|
 | [`ask-at-end`](ask-at-end/SKILL.md) | Runs the whole task without one interruption: no question, confirmation or plan to approve; every doubt decided with the sensible default (noted), blockers worked around or set aside, the user's hard rules kept (an action needing consent is prepared, not done); at the very end one report and every open point asked at once (`interactive-questions`, `ideation`) | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`ideation`](../ai/ideation/SKILL.md), [`rtk`](../ai/rtk/SKILL.md) |
+| [`better-clarify`](better-clarify/SKILL.md) | A short prompt turned into a full written spec: reads the project and earlier sessions first, walks a coverage map of every dimension (goal, scope, behavior, edge cases, constraints, data, security, UX, integration, tests, rollout, done), hunts ambiguities / contradictions / hidden assumptions, asks in popup rounds (xcluster `ask` categories or AskUserQuestion) with each answer checked against the others, then the spec for a last check, saved, executed or handed off. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
+| [`better-ideation`](better-ideation/SKILL.md) | A seed (a word, a sentence) grown into a complete idea document (game GDD, PRD, feature spec, business, story / world, event, generic): popup rounds (xcluster `ask` categories or AskUserQuestion) to diverge into distinct directions, converge, deepen section by section, then a coherence pass where every incoherence is asked; honest opinions by impact / effort; the document in Markdown, a PDF offered (`report`), next steps. | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`better-clarify`](../ai/better-clarify/SKILL.md), [`report`](../docs/report/SKILL.md) |
 | [`clarify`](clarify/SKILL.md) | Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; no popup when nothing is ambiguous. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 | [`continue-work`](continue-work/SKILL.md) | Resumes at the next `continue` what `pause` stopped: reads the checkpoint of the project, checks it against the real state (git, files, what runs, the real state wins), restarts what is still needed, redoes the interrupted step, goes on with the next steps without redoing or recapping, closes the checkpoint at the end. | [`pause`](../ai/pause/SKILL.md), [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 | [`export`](export/SKILL.md) | A handover file for another session / machine / model (`PASSATION.md` by default): goal, rules of the user, done / running / todo (each with its exact next step) / blocked, decisions, files and repo state, how to build / test / run, tools and scripts used, the skills to load and the MCP servers / CLI tools to set up, traps met - terse for an AI (`rtk`), never a secret; then the ready-to-paste prompt for the new session, saying whether the file must be sent with it (not when the new session works in its folder) | [`rtk`](../ai/rtk/SKILL.md) |
@@ -31,6 +34,8 @@ The *Installs with it* column comes from each `requires.txt`: `./setup.sh instal
 ## Examples
 - */clarify before you start: (request)*
 - */ideation ideas for the next version*
+- */better-clarify a CLI that syncs my dotfiles* (every question, then a written spec)
+- */better-ideation a roguelike where you play the dungeon* (then a full game design document)
 - */pause* (stop cleanly), then *continue* the next time
 - *export the session for another machine*
 - *make a 10 minute presentation on the project*
