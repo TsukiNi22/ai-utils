@@ -51,6 +51,13 @@ jobs:
           python3 scripts/smoke.py --exclude skills/studio/gameplay-mockups/
         timeout-minutes: 10
 
+      - name: Install git and shellcheck
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git shellcheck > /dev/null
+        timeout-minutes: 5
+
       - name: Self tests (code-mode, erase)
         run: |
           set -euo pipefail
@@ -61,8 +68,6 @@ jobs:
       - name: Shellcheck of the shell scripts
         run: |
           set -euo pipefail
-          apt-get update -qq
-          apt-get install -y -qq shellcheck > /dev/null
           find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck -S warning
           echo "✓ shellcheck: no warning"
         timeout-minutes: 10
