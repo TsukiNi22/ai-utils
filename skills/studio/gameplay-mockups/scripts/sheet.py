@@ -20,14 +20,17 @@ File Description:
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 import pathlib # Used for Path
 import sys # Used for argv, exit
-from PIL import Image # Used for open, new
 
 CELL_W, CELL_H = 960, 540
 
 def main() -> int:
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print("usage: sheet.py <game folder>\n", end="")
+        return 0
     if len(sys.argv) != 2:
         sys.stderr.write("usage: sheet.py <game folder>\n")
         return 2
+    from PIL import Image # pylint: disable=import-outside-toplevel
     out = pathlib.Path(sys.argv[1]) / "out"
     images = [Image.open(path).convert("RGB") for path in sorted(out.glob("*.png"))]
     if not images:
