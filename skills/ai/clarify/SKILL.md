@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Before doing a request, find everything in it that is unclear, ambiguous, missing, contradictory or open to several readings (scope, target, names, behavior, language, format, risky or irreversible actions, "etc."), and ask the user what is really wanted through the built-in questions popup (interactive-questions), in several rounds when it does not fit in one, before changing anything. Use whenever the user summons it (/clarify, "clarifie", "pose-moi des questions avant", "si ce n'est pas clair demande-moi", "vérifie que tu as bien compris") or when a request has real doubts that change what must be done.
+description: Before doing a request, find everything in it that is unclear, ambiguous, missing, contradictory or open to several readings (scope, target, names, behavior, language, format, risky or irreversible actions, "etc."), and ask the user what is really wanted through the built-in questions popup (interactive-questions), in several rounds when it does not fit in one, before changing anything. Use whenever the user summons it (/clarify, "clarifie", "pose-moi des questions avant", "si ce n'est pas clair demande-moi", "vérifie que tu as bien compris") or when a request has real doubts that change what must be done. A short prompt to turn into a full written spec with every dimension asked: better-clarify instead.
 metadata:
   summary: 'Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; no popup when nothing is ambiguous.'
 ---
@@ -11,6 +11,9 @@ The request is **not** done yet: first make sure it is understood. Everything un
 `interactive-questions` (AskUserQuestion popup, never a list in the text), then the work starts on the answers.
 
 **Request given with the skill:** the text after `/clarify` if any, otherwise the latest request of the user.
+
+A project or feature given in one line that needs a whole written spec (every dimension, coherence checks, a spec to
+validate): `better-clarify`, the deep variant.
 
 ## 1. Read the request and look
 - Read the request as written, then the context that can answer by itself (the code, `git status`, the README,

@@ -14,7 +14,9 @@ python-comments
 setup-project
 interactive-questions
 clarify
+better-clarify
 ideation
+better-ideation
 ask-at-end
 continue-work
 pause

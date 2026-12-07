@@ -31,6 +31,7 @@ each archive, as expected). Re-run the script and upload again after a change of
 - `code-mode` needs the MCP servers of a computer: Claude Code and Claude Desktop only.
 - `erase` needs a shell on the computer that holds the files: Claude Code and the desktop app only.
 - `gameplay-mockups` needs network access in code execution (Playwright); without it, the brief only.
+- `better-clarify`, `better-ideation`: no popup in the chat; their rounds become numbered questions.
 - The paths `~/.claude/skills/<other>/` of a skill become `../<other>/` (the skills side by side); the scripts that
   need your PC (git of a local repository, cmake, sudo...) only work in Claude Code.
 
