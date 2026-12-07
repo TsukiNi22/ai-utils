@@ -340,3 +340,39 @@ function greebleBlock(S,w,h,d,o={}){ const m=o.mat||GREEBLE('#4a4f57'); S.sbox(w
     else { const r=Math.min(bw,bd)*0.25; S.at([fx,h/2+r,fz],[0,rnd(0,180),0],1,()=>S.capsule([-bw,0,0],[bw,0,0],r,r,shade(m,0.8),10)); }
     if(o.lights&&rnd()<o.lights) S.at([fx,h/2+bh+0.02*h,fz],[0,0,0],1,()=>S.ssphere(Math.min(0.03,0.12*Math.min(bw,bd,h)),{c:o.lightCol||'#ffb25a',e:1},8)); }
 }
+
+// ---------- poses and inverse kinematics for figure() ----------
+// pose(name, o) -> the figure() options of a ready pose (merge them: figure(S, {...pose('walk', {phase: 0.3}), suit: ...}));
+// names: idle, walk, run, talk, point, wave, aim, carry, cheer, fight, crouch, sit, kneel, jump; o: {phase 0..1 (walk / run cycle), side 'L'|'R' (point, wave, aim)}
+// sit / crouch / kneel / jump also return y: the lift to apply to the figure (negative: lower it, e.g. S.at([0, P.y, 0], ...))
+function pose(name,o={}){ const t=(o.phase||0)*Math.PI*2, s=Math.sin(t), c=Math.cos(t), R=o.side==='L';
+  const one=(a,b)=>R?{armL:a,armR:b}:{armL:b,armR:a};
+  const P={
+    idle:{armL:{abd:8,el:12,fwd:3},armR:{abd:7,el:10,fwd:2},spine:[1,0,0]},
+    walk:{legL:{fwd:24*s,knee:8+22*Math.max(0,-c)},legR:{fwd:-24*s,knee:8+22*Math.max(0,c)},armL:{fwd:-18*s,el:18,abd:6},armR:{fwd:18*s,el:18,abd:6},spine:[3,0,0]},
+    run:{legL:{fwd:45*s,knee:20+60*Math.max(0,-c)},legR:{fwd:-45*s,knee:20+60*Math.max(0,c)},armL:{fwd:-40*s,el:85,abd:10},armR:{fwd:40*s,el:85,abd:10},spine:[12,0,0],y:0.05},
+    talk:{armL:{fwd:18,el:70,abd:12,grip:0.2},armR:{abd:7,el:12},spine:[0,0,0],head:[-4,12,0]},
+    point:one({fwd:85,abd:8,el:4,grip:0.7},{abd:7,el:10}),
+    wave:one({fwd:10,abd:150,el:40,grip:0},{abd:7,el:10}),
+    aim:{...one({fwd:80,abd:-10,el:25,grip:0.9},{fwd:75,abd:-38,el:60,grip:0.9}),head:[6,-6,0],spine:[4,0,0]},
+    carry:{armL:{fwd:40,el:70,abd:-15,grip:0.5},armR:{fwd:40,el:70,abd:-15,grip:0.5},spine:[-4,0,0]},
+    cheer:{armL:{abd:160,el:15,grip:0.9},armR:{abd:160,el:15,grip:0.9},head:[-12,0,0]},
+    fight:{legL:{fwd:18,knee:22},legR:{fwd:-14,knee:18,abd:6},armL:{fwd:60,el:110,abd:-12,grip:1},armR:{fwd:40,el:120,abd:-6,grip:1},spine:[8,-15,0],y:-0.03},
+    crouch:{legL:{fwd:80,knee:120},legR:{fwd:70,knee:125,abd:8},armL:{fwd:40,el:50,abd:10},armR:{fwd:30,el:40,abd:10},spine:[22,0,0],y:-0.42},
+    sit:{legL:{fwd:88,knee:88},legR:{fwd:84,knee:90,abd:4},armL:{fwd:30,el:50,abd:8},armR:{fwd:28,el:52,abd:8},spine:[-2,0,0],y:-0.47},
+    kneel:{legL:{fwd:85,knee:85},legR:{fwd:-5,knee:95},armL:{fwd:20,el:30,abd:8},armR:{fwd:20,el:30,abd:8},spine:[6,0,0],y:-0.42},
+    jump:{legL:{fwd:35,knee:70},legR:{fwd:10,knee:40},armL:{abd:120,el:20},armR:{abd:130,el:25},spine:[-6,0,0],y:0.45},
+  }[name];
+  if(!P) throw new Error(`pose: unknown '${name}' (idle walk run talk point wave aim carry cheer fight crouch sit kneel jump)`);
+  return JSON.parse(JSON.stringify(P)); }
+// two-bone IK: the arm / leg options that bring the hand / the ankle to a target point, given in the figure's own space (feet on y=0, +Z ahead, its left on +X)
+// side 'L'|'R'; o: {h height of the figure (1.7 f / 1.78 m), build 'f'|'m', grip}; out-of-reach targets give the straight limb towards them
+function ikArm(side,target,o={}){ const f=(o.build||'f')==='f', k=(o.h||(f?1.7:1.78))/1.75, sx=side==='L'?1:-1; const sh=[sx*(f?0.16:0.19)*k,(f?1.42:1.445)*k,0];
+  return ik2(sub(target,sh),0.28*k,0.25*k+0.08*k,sx,1,o.grip); }
+function ikLeg(side,target,o={}){ const f=(o.build||'f')==='f', k=(o.h||(f?1.7:1.78))/1.75, sx=side==='L'?1:-1; const hp=[sx*0.093*k,0.93*k,0];
+  const r=ik2(sub(target,hp),0.44*k,0.455*k,sx,-1); return {fwd:r.fwd,abd:r.abd,knee:r.el}; }
+// shared solver: d = target - root, bone lengths a and b, bend +1 (elbow: forearm forward) or -1 (knee: shank backward)
+function ik2(d,a,b,sx,bend,grip){ const deg=180/Math.PI, side=sx*d[0], down=Math.hypot(d[1],d[2]);
+  const abd=Math.atan2(side,down)*deg, D=Math.min(Math.max(Math.hypot(d[0],d[1],d[2]),Math.abs(a-b)+1e-4),a+b-1e-4);
+  const phi=Math.atan2(d[2],-d[1])*deg, inner=Math.acos((a*a+b*b-D*D)/(2*a*b))*deg, al=Math.acos((a*a+D*D-b*b)/(2*a*D))*deg;
+  const r={fwd:phi-bend*al,abd,el:180-inner}; if(grip!==undefined) r.grip=grip; return r; }
