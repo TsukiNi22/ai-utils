@@ -6,6 +6,7 @@
 Every plugin: description <= 500 characters, its folders exist, every skill of those folders is named in the description
 (skills: a, b, c). Exit 1 on any problem.
 """
+import argparse
 import json
 import re
 import sys
@@ -15,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMIT = 500
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Check the plugin descriptions of .claude-plugin/marketplace.json for"
+                                     f" claude.ai ({LIMIT} characters at most, folders present, every skill named).")
+    parser.parse_args()
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
     problems = 0
     for plugin in market["plugins"]:
