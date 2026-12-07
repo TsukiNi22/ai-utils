@@ -17,7 +17,8 @@ All the effects are custom code of the engine (no outside VFX tool).
 - `forestKit(S, {leaf, trunk, far, impostor})`: prototypes `pine`, `broadleaf`, `birch`, `deadTree`, `rockA`, `bushA`
   with LOD and impostor cards far away.
 - **A wide shot in a few lines**: `landscape(S, {size 900, seed, peaks 160, water, erosion, river: true, forest 0.7,
-  rocks, snow 0.6, clouds, eye, far 4, ocean})` -> `{hf, ter, river}` (example `vista`, `valley`).
+  rocks, snow 0.6, clouds, eye, far 4, ocean, trees (the `forestKit` options: leaf, broadleaf, trunk...)})` -> `{hf, ter, river}`
+  (example `vista`, `valley`).
 - `cloudBank(S, {c, size, n, s, col})`: big lit soft puffs (with `P.clouds` for the volumetric sky layer).
 - The engine `terrain(S, w, d, n, hFn, cFn, j)` stays for small grounds (`j` colour jitter per facet, 0.03; 0 for the
   cel / ink looks).
@@ -31,7 +32,7 @@ All the effects are custom code of the engine (no outside VFX tool).
 - `boat`, `fish` in the vehicles / creatures below.
 
 ## Weather and lights
-- `rain(S, {n, r, y, wind, speed, splash})`, `snowfall(S, {...})`, `dust(S, pos, {r, n})`; `P.wet` (wet ground,
+- `rain(S, {n, r, rmin, y, wind, speed, splash, c (centre), col, s, a})`, `snowfall(S, {n, r, y, c (centre), col})`, `dust(S, pos, {r, n})`; `P.wet` (wet ground,
   puddles), `P.snow` (snow cover), `P.wind`.
 - `S.light(pos, col, power, range, {shadow, flicker, vol, lens, size, flare, eye})`: 16 lights at most; shadows share
   16 tiles (a point light takes 6, a spot 1); `lens` adds a lens flare (4 at most).
@@ -55,9 +56,13 @@ All the effects are custom code of the engine (no outside VFX tool).
 - The effects facing the camera need `eye` (or `S.eye = cam.pos` once at the top of the scene).
 
 ## Cities, interiors, props, vehicles, creatures, crowds
-- `building(S, {floors, fh, style: modern|brick|glass|old, lit, shop, roof})`, `cityBlock(S, {nx, nz, block, street,
-  night, cars, people, eye})` (example `city`), `room(S, {w, d, h, window, furniture, lamp, night})` (open to +Z).
-- Props: `table`, `chair`, `shelf`, `bench`, `trashBin`, `hydrant`, `crateStack`, `signPost`.
+- `building(S, {floors, fh, style: modern|brick|glass|old, lit, shop, balconies, roof})`: a wall palette, window
+  shape, ledges and trims per style, balconies, AC units, shop fronts with doors, awnings and signs, lit windows of
+  varied colour with blinds, whole floors lit together.
+- `cityBlock(S, {nx, nz, block, street, night, cars, parked, props, people, eye})`: roads, sidewalks, lamps, buildings,
+  crossings, traffic lights, benches / bins / hydrants, driving and parked cars (example `city`).
+- `room(S, {w, d, h, window, furniture, lamp, night})` (open to +Z).
+- Props: `table`, `chair`, `shelf`, `bench`, `trashBin`, `hydrant`, `crateStack`, `signPost`, `trafficLight(S, {h, on: 0 red | 1 amber | 2 green})`.
 - Vehicles (front +Z): `boat`, `plane`, `truck`, plus `car` of `models.js`.
 - Creatures (head +Z): `quadruped(S, {kind: dog|wolf|horse|deer|cat, walk})`, `bird`, `fish`.
 - `crowd(S, {area, n, eye, near 25, poses, keep})`: cheap people far away, posed `figure`s close to the eye.
