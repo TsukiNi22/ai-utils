@@ -52,7 +52,7 @@ SCENES.real=()=>{ seed(7); const S=new Builder();
     S.at([s*5.4,7.2,z+0.5],[0,0,0],1,()=>S.ssphere(0.09,{c:'#ffb25a',e:1},8)); S.light([s*5.2,7,z+0.5],'#ffb25a',1.4,9); }
   cable(S,[-5.4,7.6,-8],[5.4,7.6,-14],1.6,0.05,plate);                     // a hanging cable
   // bright opening at the end: a framed door with a hazy glow and the silhouettes of the beams beyond, not a flat white wall
-  S.at([0,7,-56],[0,0,0],1,()=>{ S.box(6,9,0.2,{c:'#9fb6d8',e:0.38}); for(const x of [-3.3,3.3]) S.at([x,0,0.3],[0,0,0],1,()=>S.sbox(0.6,9.4,0.6,plate,0.1,10));
+  S.at([0,7,-56],[0,0,0],1,()=>{ S.box(6,9,0.2,{c:'#9fb6d8',e:0.5}); S.part([0,0,1.5],{kind:'glow',s:7,c:'#a9c4e8',a:0.16}); // the haze lit by the opening for(const x of [-3.3,3.3]) S.at([x,0,0.3],[0,0,0],1,()=>S.sbox(0.6,9.4,0.6,plate,0.1,10));
     S.at([0,4.8,0.3],[0,0,0],1,()=>S.sbox(7.2,0.6,0.6,plate,0.1,10)); for(const y of [-2.5,0.5,3]) S.at([0,y,-0.2],[0,0,0],1,()=>S.box(6,0.18,0.1,{c:'#30353c',r:0.6,m:0.6}));
     S.at([1.2,-1.5,-0.2],[0,0,0],1,()=>S.box(0.25,6,0.1,{c:'#30353c',r:0.6,m:0.6})); });
   S.at([0,0,-5],[0,165,0],1,()=>figure(S,{build:'f',accent:'#62cfe2',led:'#45dcff',slots:['#45dcff','#45dcff'],
@@ -60,7 +60,7 @@ SCENES.real=()=>{ seed(7); const S=new Builder();
   const cam={pos:[1.3,1.75,-0.6],target:[-0.2,1.5,-12],fov:52};
   const P={style:'real',cam,bg:{mode:'solid',color:[0.03,0.033,0.04]},sun:[-0.3,0.8,0.3],sunCol:[0.45,0.45,0.5],
     sky:[0.08,0.09,0.11],gnd:[0.05,0.045,0.04],emisK:2.6,fog:0.016,fogCol:[0.05,0.055,0.065],ao:{r:0.45,k:0.9},
-    greeble:{k:1,density:1,c1:'#ffb25a',c2:'#cfe6ff'},shafts:{pos:[0,6,-56],k:0.6,th:0.6},shadow:{c:[0,0,-6],r:8},dof:{focus:4.6,range:8,max:3},
+    greeble:{k:1,density:1,c1:'#ffb25a',c2:'#cfe6ff'},shafts:{pos:[0,6,-56],k:0.8,th:0.5},shadow:{c:[0,0,-6],r:8},dof:{focus:4.6,range:8,max:3},
     grade:{expo:1.0,bloom:0.8,bloomTh:0.85,vig:0.45,con:1.1,sat:0.92,grain:0.03},post:[{fx:'grade',look:'tealOrange'},{fx:'lensDirt',k:0.25}]};
   return {S,P,theme:'scifi',hud:r=>{ const p=r.project([-5.2,2,-8]); return hudPrompt(p[0]+20,p[1]-20,'E','Open','maintenance block'); }};
 };
@@ -123,4 +123,103 @@ SCENES.top=()=>{ seed(14); const S=new Builder();
     post:[{fx:'outline',w:1.4},light,{fx:'grade',look:'vintage'}]};
   return {S,P,name:'top-down',theme:'fantasy',hud:r=>hudPanel('left:24px;top:20px',hudBar('Health',70,100)+hudBar('Torch',40,100,{mt:10}))+
     hudPrompt(r.project([5.5,1,-5.5])[0],r.project([5.5,1,-5.5])[1]-40,'E','Search','supply crates')};
+};
+
+// ========== showcase: one scene per family of features (each one also renders with any --look) ==========
+// storm sea: storm waves with spray and foam, a boat riding the swell, rain, a far lightning bolt, the 'storm' light preset
+SCENES.storm=()=>{ seed(21); const S=new Builder(); const cam={pos:[0,6,22],target:[0,2,-10],fov:55}; S.eye=cam.pos;
+  S.ocean({y:0,storm:0.85,wind:[0.3,1],spray:600,c:[0,-5]});
+  S.floatOn(1.5,-5,()=>boat(S,{L:9}),{yaw:30,k:0.8,L:9});
+  lightning(S,[-90,170,-320],[-70,0,-280],{eye:cam.pos,w:0.9});
+  rain(S,{n:1000,r:30,wind:[0.8,0.4],speed:14,splash:0,c:'#a9b3bb'});
+  return {S,P:{style:'real',cam,preset:'storm'},name:'storm sea'};
+};
+// underwater: the camera below a calm surface - caustics on the sand, sun shafts through the waves, light absorbed with the depth, kelp, rocks, fish
+SCENES.under=()=>{ seed(22); const S=new Builder(); const cam={pos:[0,-8,12],target:[0,-5.5,-10],fov:62}; S.eye=cam.pos;
+  S.ocean({y:0,storm:0.1,wind:[0.4,1],abs:[0.2,0.045,0.03]});
+  noiseSeed(22); S.at([0,-12,-10],[0,0,0],1,()=>terrain(S,160,160,120,(x,z)=>fbm2(x*0.05,z*0.05)*2.5,(x,y,z)=>y>1.6?'#a49a84':'#cbb995'));
+  for(let i=0;i<14;i++) S.at([rnd(-18,18),-11.6,rnd(-40,4)],[rnd(-10,10),rnd(0,360),0],1,()=>S.rock(rnd(1.2,3),40,{c:'#8a8478',r:0.9,p:'rock',s:1},[1,rnd(0.5,0.9),1]));
+  const kelp={c:'#4f7a3a',r:0.7,sss:0.6};
+  for(let i=0;i<26;i++){ const x=rnd(-16,16), z=rnd(-36,2), h=rnd(5,10), ph=rnd(0,6);
+    let a=[x,-11.8,z]; for(let k=1;k<=8;k++){ const b=[x+Math.sin(ph+k*0.6)*0.5,-11.8+h*k/8,z+Math.cos(ph+k*0.4)*0.3]; S.capsule(a,b,0.16,0.12,kelp,6); a=b; } }
+  for(let i=0;i<40;i++) S.at([rnd(-5,5)+3,rnd(-7.5,-4.5),rnd(-9,-3)],[0,rnd(60,100),0],1,()=>fish(S,{L:rnd(0.45,0.7),col:'#b8c9d2'}));
+  return {S,P:{style:'real',cam,time:'12:40',volSun:1},name:'underwater'};
+};
+// eroded valley at sunset: eroded terrain, a river carved through it, an instanced forest that follows the slopes and the altitude
+SCENES.valley=()=>{ seed(23); const S=new Builder(); const size=1100, zc=x=>Math.sin(x/size*4.4+23)*0.09*size;   // the river line of landscape()
+  const cam={pos:[500,55,zc(500)+20],target:[-150,18,zc(-150)],fov:50}; S.eye=cam.pos;
+  landscape(S,{size,seed:23,peaks:240,forest:1,rocks:0.6,eye:cam.pos});
+  return {S,P:{style:'real',cam,time:'19:15',fog:0.0012,fogH:0.02},name:'valley at sunset'};
+};
+// wide procedural landscape: mountains with snow, forests, a river and cloud banks, a whole region from a few lines
+SCENES.vista=()=>{ seed(24); const S=new Builder(); const cam={pos:[150,430,1150],target:[0,120,0],fov:50}; S.eye=cam.pos;
+  landscape(S,{size:2400,res:240,seed:4,peaks:380,river:true,eye:cam.pos});
+  cloudBank(S,{c:[-300,520,-500],size:[900,60,400],n:70,s:110,seed:5});
+  return {S,P:{style:'real',cam,time:'16:30',fog:0.00015,clouds:{cov:0.35}},name:'procedural vista'};
+};
+// city block at the blue hour: buildings with lit windows, streets, lamps, cars and people, the land around
+SCENES.city=()=>{ seed(25); const S=new Builder(); const cam={pos:[36,16,118],target:[22,9,-40],fov:55}; S.eye=cam.pos;
+  cityBlock(S,{nx:3,nz:3,night:0.8,cars:25,people:40,eye:cam.pos});
+  return {S,P:{style:'real',cam,preset:'bluehour'},name:'city block'};
+};
+// a fused style: a look made of a projection x a rendering x post passes, saved as a named preset of LOOKS (usable with --look storybook)
+LOOKS.storybook={proj:'hd2d',render:'toon',grade:{bloom:0.8,vig:0.35,sat:1.1},post:[{fx:'watercolor',levels:8},{fx:'paper',k:0.4}]};
+SCENES.preset=()=>{ seed(26); const S=new Builder(); const cam={pos:[0,9,24],target:[0,1,0],fov:40}; S.eye=cam.pos;
+  terrain(S,60,60,40,(x,z)=>Math.max(0,Math.hypot(x,z+2)*0.06-0.9),()=>'#7fa35a',0);   // a smooth bowl: no jitter (the ink edges would draw every facet)
+  S.at([-6,0.05,4],[0,0,0],1,()=>water(S,8,5,20,'#5aa6c9',0.8));
+  for(const [x,z,r,c] of [[-4,-3,15,'#d9b38c'],[3,-4,-20,'#c98f6a'],[6,2,40,'#e0c9a0']]) S.at([x,0,z],[0,r,0],1,()=>house(S,4,3.5,2.6,{wall:c}));
+  for(let i=0;i<18;i++){ const a=rnd(0,6.283), d=rnd(10,18), x=Math.cos(a)*d, z=Math.sin(a)*d-2; if(x>-12&&x<0&&z>0&&z<9) continue;   // not in the pond
+    S.at([x,0,z],[0,rnd(0,360),0],1,()=>i%3?roundTree(S,rnd(3,5)):pineTree(S,rnd(4,6))); }
+  S.at([0.5,0,5.5],[0,200,0],1.3,()=>figure(S,{...pose('walk',{phase:0.2}),build:'f'}));
+  return {S,P:{style:'real',cam,time:'10:30',look:'storybook'},name:'storybook preset'};
+};
+// product shot: a glass bottle with its liquid on a podium, a seamless backdrop, two soft area lights and a rim light
+SCENES.product=()=>{ seed(27); const S=new Builder(); const cam={pos:[0,1.6,6.5],target:[0,1.05,0],fov:30}; S.eye=cam.pos;
+  const sweep={c:'#b4aca2',r:0.7};   // seamless backdrop: floor, a quarter circle, wall
+  S.at([0,-0.01,2.5],[0,0,0],1,()=>S.box(16,0.02,7,sweep)); S.at([0,5.25,-3.5],[0,0,0],1,()=>S.box(16,5.5,0.02,sweep));
+  S.surf(1,24,(u,v)=>{ const a=v*Math.PI/2; return [(u-0.5)*16,2.5-Math.cos(a)*2.5,-1-Math.sin(a)*2.5]; },sweep);
+  S.at([0,0.3,0],[0,0,0],1,()=>S.cyl(0.9,0.9,0.6,96,{c:'#2b2b2f',r:0.25,m:0.1}));
+  const prof=[[0,0],[0.42,0],[0.46,0.06],[0.46,0.95],[0.3,1.12],[0.13,1.2],[0.13,1.3]];
+  // the liquid in its own glass batch, created first: the bottle drawn after it refracts it
+  S.at([0,0.6,0],[0,0,0],1,()=>{ S.use('liquid','glass'); S.lathe([[0,0.05],[0.41,0.05],[0.41,0.72],[0,0.72]],{c:'#e07a1f',r:0.05,m:0.8},{seg:64});
+    S.use('glass','glass'); S.lathe(prof,{c:'#eef4f5',r:0.03,m:0.35},{seg:64}); S.use('main');
+    S.at([0,1.42,0],[0,0,0],1,()=>S.cyl(0.18,0.18,0.24,32,{c:'#8c5e1c',r:0.22,m:1})); });
+  S.at([-3,3.2,2.6],[-30,-130,0],1,()=>S.areaLight(2.4,1.6,'#fff1e0',6,14));
+  S.at([3.4,2.4,1.5],[-20,115,0],1,()=>S.areaLight(1.6,1.2,'#e6f0ff',3,12));
+  S.light([0.6,2.4,-2],'#ffffff',4,6);
+  return {S,P:{...LIGHT_PRESETS.studio,style:'real',cam,dof:{focus:6.5,range:3,max:1.5},grade:{expo:0.8}},name:'product shot'};
+};
+// battle VFX: an explosion with debris, sparks and a scorch mark, muzzle flashes, lasers, an energy shield, smoke and fires at dusk
+SCENES.battle=()=>{ seed(28); const S=new Builder(); const cam={pos:[5.5,1.8,10],target:[-1,1.6,-6],fov:50}; S.eye=cam.pos;
+  noiseSeed(28); terrain(S,220,220,90,(x,z)=>Math.max(0,Math.hypot(x,z+10)-28)*0.12*(0.6+fbm2(x*0.03,z*0.03)),(x,y)=>y>3?'#5d5348':'#4a4440');   // a flat battlefield, ridges far away
+  for(let i=0;i<9;i++) S.at([rnd(-14,14),0,rnd(-20,-4)],[0,rnd(0,360),0],1,()=>i%3===0?crateStack(S,5,1):S.rock(rnd(0.8,1.8),40,{c:'#6b655d',r:0.9,p:'rock',s:1},[1.4,0.6,1]));
+  for(const [x,z,w,h] of [[-7,-11,6,3.2],[-3.5,-12,2,1.6],[8,-15,5,4]]) S.at([x,h/2,z],[0,rnd(-15,15),0],1,()=>S.box(w,h,0.6,{c:'#8a8174',r:0.85,p:'rock',s:0.5,w:0.6}));   // ruined walls
+  explosion(S,[-2,0,-9],{r:3,t:0.18});
+  fire(S,[-7.5,0,-5],{h:1.4,shadow:1}); smoke(S,[-7.5,1.4,-5],{}); fire(S,[9,0,-9],{h:1,light:0.6});
+  for(const [x,z,r] of [[2.4,4.6,195],[0.4,5.8,185]]) S.at([x,0,z],[0,r,0],1,()=>{ figure(S,{...pose('aim',{side:'R'}),build:'m',suit:'#4d5a3c',accent:'#3b3f33'}); muzzleFlash(S,[0.25,1.45,1],[0,0,1],{eye:cam.pos,s:0.28}); });   // their backs to the camera, firing
+  laser(S,[-12,1.6,-16],[0.4,1.2,2],{col:'#ff4040',eye:cam.pos}); laser(S,[12,1.8,-18],[6,1.4,-12.5],{col:'#40b0ff',eye:cam.pos});
+  shield(S,[6,0,-12],{r:2.6,hits:[[0,0.5,1]]});
+  return {S,P:{style:'real',cam,time:'19:50',fog:0.006},name:'battle vfx'};
+};
+// fire-lit night: a campfire lighting the faces and casting moving shadows, embers, a tent, a forest edge, a starry sky
+SCENES.campfire=()=>{ seed(29); const S=new Builder(); const cam={pos:[1,1.3,4.6],target:[-0.2,0.7,-0.4],fov:52}; S.eye=cam.pos;
+  S.at([0,0,0],[0,0,0],1,()=>terrain(S,80,80,60,(x,z)=>Math.max(0,Math.hypot(x,z)-6)*0.05*fbm2(x*0.1,z*0.1),()=>'#3e4a30'));
+  for(let i=0;i<9;i++){ const a=i/9*6.283; S.at([Math.cos(a)*0.55,0.08,Math.sin(a)*0.55],[0,-a*57.3,0],1,()=>S.rock(0.16,24,{c:'#77716a',r:0.9},[1,0.7,1])); }
+  for(let i=0;i<4;i++) S.at([0,0.1+i*0.05,0],[0,i*45,90],1,()=>S.cyl(0.06,0.06,1,8,{c:'#4a3424',r:0.9}));   // crossed logs
+  fire(S,[0,0.1,0],{h:1.1,r:0.35,shadow:1,flicker:0.5,power:9,range:14});
+  for(const [x,z,r,b] of [[-1.6,0.4,95,'m'],[1.5,-0.6,-110,'f'],[0.2,-1.9,0,'m']]) S.at([x,0,z],[0,r,0],1,()=>{ const p=pose('sit'); S.at([0,p.y||0,0],[0,0,0],1,()=>figure(S,{...p,build:b})); S.capsule([-0.7,0.22,-0.12],[0.7,0.22,-0.12],0.2,0.2,{c:'#5a4030',r:0.9,p:'stripes',s:0.15},12); });   // each on a log
+  S.at([-3.5,0,-3],[0,30,0],1,()=>S.lathe([[1.6,0],[0,1.7]],{c:'#a65b2e',r:0.8,p:'fabric',s:0.2},{seg:4}));
+  for(let i=0;i<40;i++){ const a=rnd(0,6.283), d=rnd(9,22); S.at([Math.cos(a)*d,0,Math.sin(a)*d],[0,rnd(0,360),0],1,()=>pineTree(S,rnd(6,10),'#24402c')); }
+  return {S,P:{style:'real',cam,time:'23:40',fog:0.03},name:'campfire night'};
+};
+// magic effect: a mage casting a rune circle with rising motes, a spiral trail and its light, in a ring of standing stones at the blue hour
+SCENES.magic=()=>{ seed(30); const S=new Builder(); const cam={pos:[0,2.4,9],target:[0,1.3,0],fov:48}; S.eye=cam.pos;
+  S.at([0,-0.05,0],[0,0,0],1,()=>S.box(80,0.1,80,{c:'#4d5a42',r:0.95,p:'rock',s:3}));
+  for(let i=0;i<9;i++){ const a=i/9*6.283+0.3; if(Math.sin(a)>0.6) continue;   // no stone between the camera and the mage
+    S.at([Math.cos(a)*6,1.4,Math.sin(a)*6-2],[0,-a*57.3,rnd(-5,5)],1,()=>S.rock(1,30,{c:'#8a867e',r:0.9,p:'rock',s:0.8},[0.6,1.6,0.4])); }
+  magicCircle(S,[0,0,0],{r:1.8,eye:cam.pos});
+  const path=[]; for(let i=0;i<60;i++){ const t=i/59; path.push([Math.cos(t*12)*(1.4-t*0.8),0.2+t*3.2,Math.sin(t*12)*(1.4-t*0.8)]); }
+  trail(S,path,{col:'#b88cff',w:0.06,eye:cam.pos});
+  S.at([0,0,-0.6],[0,0,0],1,()=>figure(S,{...pose('cheer'),build:'f'}));
+  return {S,P:{style:'real',cam,preset:'bluehour'},name:'magic circle'};
 };
