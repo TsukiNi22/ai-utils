@@ -1,8 +1,8 @@
 ---
 name: gameplay-mockups
-description: Makes about ten fake gameplay screenshots, concept art and model sheets (1920x1080, real 3D built in code in a small WebGL2 engine rendered in headless Chrome - realistic style with physically based materials, greebled megastructures, smooth characters and volumetric light, or matte low-poly, toon or pixel - with an HTML HUD on the screenshots) and an art direction brief for a game idea, after a questionnaire on the gameplay and the style or from reference images - images that look like a real game, not AI art. Use whenever the user wants to see what a game idea would look like, gameplay mockups / fake screenshots / concept screenshots / concept art renders of a game, a visual pitch, the images of a GDD or an art direction for a game, "maquettes de gameplay", "à quoi ressemblerait mon jeu", "fausses captures".
+description: Makes about ten fake gameplay screenshots, concept art and model sheets (1920x1080, real 3D built in code in a small WebGL2 engine rendered in headless Chrome - realistic style with physically based materials, greebled megastructures, believable people (faces, fingered hands, hair, clothing layers, body types and ages) and volumetric light, or matte low-poly, toon, pixel, isometric, 2D side view, top-down or a custom mix, plus post passes (grades, tilt-shift, halftone, painterly, CRT, custom GLSL) - with an HTML HUD on the screenshots) and an art direction brief for a game idea, after a questionnaire on the gameplay and the style or from reference images - images that look like a real game, not AI art. Use whenever the user wants to see what a game idea would look like, gameplay mockups / fake screenshots / concept screenshots / concept art renders of a game, a visual pitch, the images of a GDD or an art direction for a game, "maquettes de gameplay", "à quoi ressemblerait mon jeu", "fausses captures".
 metadata:
-  summary: 'Fake gameplay screenshots and concept renders of a game idea (~10 images 1920x1080: real 3D rendered in headless Chrome, realistic PBR / matte / toon / pixel, HTML HUD) and an art direction brief, after a questionnaire on the gameplay and the style or from reference images.'
+  summary: 'Fake gameplay screenshots and concept renders of a game idea (~10 images 1920x1080: real 3D rendered in headless Chrome, realistic PBR / matte / toon / pixel / isometric / side / top-down / custom, post passes, HTML HUD) and an art direction brief, after a questionnaire on the gameplay and the style or from reference images.'
   author: MaxPeix
 ---
 
@@ -34,8 +34,9 @@ All the text meant for the person (questions, HUD, names in the game, brief) is 
    - On Windows, `python` instead of `python3`.
    - The folder is self-contained: the person can run the render at home with it.
 2. `check_env.py` reports:
-   - **Playwright missing**: `pip install playwright` (with `--break-system-packages` if pip asks for it). Without
-     Chrome, add `python3 -m playwright install chromium`.
+   - **Playwright missing**: `pip install playwright` (with `--break-system-packages` if pip asks for it).
+   - **No browser**: it prints the install command (`python3 -m playwright install --only-shell chromium`, about
+     150 MB); run it (through the memory guard on a small machine), or set `CHROME_PATH`.
    - **Render impossible** (no network to install, no browser): say it in one sentence, still deliver the
      questionnaire and the brief, and offer the person to run the render at home with this same folder.
 3. **Do not read the templates in full.** The API reference below is enough; open a file only to check a detail.
@@ -44,8 +45,8 @@ All the text meant for the person (questions, HUD, names in the game, brief) is 
 
 ## 1. The questionnaire
 
-**Load `interactive-questions`** and ask through the questions popup (**AskUserQuestion**), never a numbered list in the
-text:
+**Load `interactive-questions`** and ask through the questions popup (**AskUserQuestion**, or the host's own question
+tool when it replaces it, like the `ask` tool of xcluster), never a numbered list in the text:
 - 1 to 4 questions per call, 2 to 4 options each;
 - the recommended option first, with "(Recommended)" in the person's language;
 - `multiSelect: true` when the options add up;
@@ -65,6 +66,21 @@ text:
   health", no health bar at all in the screenshots.
 - **3 to 5 calls in total**, no more than needed. When the person wants you to decide alone, take the recommended
   options and say it in one line.
+
+### Style first - when the request does not give it
+When neither the request nor reference images fix the look, the **first question** is the rendering style (one
+single-choice question with previews), among:
+- **Realistic 3D** (physically based materials, greeble, fog, light shafts, believable people);
+- **Matte low-poly** (flat shading, soft colors);
+- **Toon** (cel shading and outlines);
+- **Pixel** (big pixels, few colors);
+- **Isometric** (orthographic 3/4 view, pixel or toon);
+- **2D side view** (orthographic side camera, parallax layers);
+- **Top-down** (orthographic camera from above, flat or toon);
+- **Custom**: the person describes a look in a few words; combine the parameters for it (see *Style recipes*) and show
+  one calibration render before the set.
+
+The camera of the gameplay is then asked only when the style leaves it open (isometric, side and top-down fix it).
 
 ### Round 1 - The core of the game
 - **Camera / view**, with previews: first person, third person, isometric, side (2D), top-down. Depending on the game,
@@ -93,8 +109,8 @@ Cover what applies, with options invented for this concept:
   4. Pick the closest preset, then **have it confirmed in one question**: what is kept and what is adapted to the game.
   5. Never copy their logos, characters or brands.
 - **Otherwise, ask:**
-  - rendering: realistic (physically based materials, greeble, fog and light shafts), matte low-poly, toon with
-    outlines, or pixel, with previews;
+  - rendering (when not asked yet, see *Style first*): realistic, matte low-poly, toon, pixel, isometric, 2D side
+    view, top-down or custom, with previews;
   - palette and mood: bright, pastel, dark and contrasted, desaturated, or per zone;
   - light: day, sunset, night, space;
   - HUD: `flat`, `scifi`, `cartoon`, `fantasy` or `pixel`, with ASCII previews;
@@ -118,17 +134,21 @@ the person's language).
 
 ## 2. Prepare the scenes
 
-Write `game.js` in the folder:
+Write `game.js` in the folder, starting from `game_example.js` (the starter kit):
 - a palette `PAL` (short keys -> hex);
-- a function `env(zone)` returning the shared render parameters (sun, ambient lights, color filter);
+- `env(zone)`: light presets `outside`, `hall`, `studio`, `space` of the realistic style, used as
+  `P = merge(env('hall'), {cam, ...})` (`merge` merges `grade`, `ao`, `bg`... key by key); add the zones of the game;
+- material wrappers named for the game: `HULL` (greeble structure), `PLATE` (metal plates), `WORN` (old paint),
+  `GRATE` (floor grating), `EMI` (light source);
 - **the models of the game itself**, as functions `name(S, options)` built from the bricks of the library.
 
 Then write `scenes.js`: `const SCENES={};` then one function per scene, with the keys `'01'`, `'02'`... Each function
-returns `{S, P, theme, hud}`.
+returns `{S, P, theme, hud, name}` (`name`: the short name of the image file with `shoot.py --name`).
 
-Start from `scenes_example.js` (and `game_example.js`): a scene in space, a toon forest, an isometric pixel view and a
-realistic sci-fi hall (`real`). In the realistic style, share the light presets in `env(zone)` (one per kind of place:
-outside, hall, studio...) and wrap the material presets in names of the game (`HULL`, `PLATE`...).
+Start from `scenes_example.js`, one example per style: `espace` (matte low-poly, first person in space), `foret` (toon,
+third person, `grade` post pass), `iso` (isometric pixel), `real` (realistic sci-fi hall, post passes), `concept` (model
+sheet of a cast: body types and ages, studio light), `turn` (turnaround of one character), `side` (2D side view,
+orthographic) and `top` (top-down, outline and a custom GLSL pass).
 
 **Keep the images consistent**: the same HUD numbers progressing from one scene to the next (credits, rank, level), the
 same names and the same palette everywhere.
@@ -143,25 +163,40 @@ same names and the same palette everywhere.
 
 ## 3. Render, look, fix
 
-1. **Calibrate on one scene**: `python3 shoot.py . 01`. Look at the image at full size, then fix the scale, the
+1. **Calibrate on one scene**: `python3 shoot.py . 01 --preview`. Look at the preview, then fix the scale, the
    exposure, the palette and the composition.
-2. **Render everything**: `python3 shoot.py .`. Then `python3 sheet.py .` makes `out/sheet.jpg`, an overview.
-3. **Open each image at full size** and fix what is wrong. Deliver nothing you have not looked at.
+2. **Render everything in one call**: `python3 shoot.py . --name --preview`. Then `python3 sheet.py .` makes
+   `out/sheet.jpg`, an overview.
+3. **Look at every image** (see *Token economy*) and fix what is wrong. Deliver nothing you have not looked at.
 
-An image takes about 3 to 8 s in software rendering (5 to 15 s in the realistic style). When a scene crashes,
-`shoot.py` prints the JavaScript stack.
+`shoot.py <folder> [scene...] [--w 1920 --h 1080] [--name] [--preview [W]] [--timeout S]`:
+- all the scenes in **one browser page** (each scene gets a fresh canvas, the WebGL memory of the previous one is
+  released), the screenshot taken when the fonts are loaded and two frames are drawn;
+- `--name`: `out/NN_name.png` (NN: the key when it is a number, else the position in `scenes.js`; name: the `name` the
+  scene returns, else its key);
+- `--preview [W]`: a small jpg (640 px wide by default) in `out/preview/`;
+- `--timeout S` (180): a scene stuck longer fails alone, the batch goes on in a new page;
+- output: one line per scene (`ok espace 3.1s 26k tris -> out/01_espace.png`), the stack only on error, up to 4
+  `warn:` lines (blockText glyphs, skipped NaN shapes, unknown post passes), then `N/M ok in Ts`.
 
-Render **one call at a time**: each `shoot.py` holds a headless Chrome of about 1 GB. On a small machine, run it
-through the memory guard of the computer (`memory-guard` skill) and `nice`. A small `r.sh` in the folder that renders,
-names `out/NN_name.png` and writes a small preview saves turns on a long series.
+An image takes about 2 to 6 s in software rendering (4 to 12 s in the realistic style). Render **one call at a time**:
+`shoot.py` holds a headless Chrome of about 1 GB. On a small machine, run it through the memory guard of the computer
+(`memory-guard` skill) and `nice`.
+
+### Token economy (same quality, fewer tokens)
+- **One guarded batch call** for the whole set; never one call per scene.
+- **Re-render only what changed**: `python3 shoot.py . 04 07 --name --preview`, never the whole set for one scene.
+- **Check small first**: the contact sheet or the previews; open a full-size image (or a crop of it) only where a detail
+  must be judged (text, faces, hands, a seam).
+- Read the one-line results; ask for nothing more when a scene is `ok` without `warn:`.
 
 ### Recipes and pitfalls (learned in practice)
 - **Placing a subject on screen**: compose in the camera frame, with `S.pushM(camFrame(cam)); S.at([x, y, -dist], …);
   S.pop();`. In this frame, x goes right, y up, and -z forward. Far more reliable than world coordinates.
 - **One image = one clear subject, one secondary subject and depth** (foreground, middle ground, background). No big
   blurred object stuck to the camera, no subjects piled up in the center.
-- **First-person view**: `fpArm` with `scale` between 0.6 and 0.75, the fist towards `[0.36, -0.4, -0.62]`. The tool
-  must not cover the center of the screen. A crosshair and the card of the target make the image believable.
+- **First-person view**: `fpArm` with `scale` between 0.6 and 0.75; the default fist `[0.3, -0.33, -0.6]` and forearm
+  `[0.5, -0.55, 0.62]` show the sleeve crossing the lower right corner. The tool must not cover the center of the screen. A crosshair and the card of the target make the image believable.
 - **Exposure**: no large surface brighter than `#cdd1d6`, or it burns. Keep `expo` around 0.9. Put emissive (0.3 to 1)
   only on lamps, screens, thrusters and hot objects: the bloom acts only on them.
 - **Effects sparingly**:
@@ -175,8 +210,9 @@ names `out/NN_name.png` and writes a small preview saves turns on a long series.
   - glass and water go in an `'alpha'` batch;
   - rays, grids and flames go in an `'add'` batch, with `S.use('fx', 'add', {noShadow: 1})` then `S.use('main')`.
 - **Text in the world**:
-  - block signs: `S.blockText('DEPOT', cell, depth, EM('#fff', 0.3))`. The pixel font covers A-Z, É, Ô, the digits 0
-    to 4 and 7, and `.`, `-` and `#`;
+  - block signs: `S.blockText('DEPOT', cell, depth, EM('#fff', 0.3))`. The pixel font covers A-Z, É, Ô, the digits
+    0-9 and `. , - # : ! ? / + ' ( ) % =`; any other character is drawn as a space with one console warning (shown by
+    `shoot.py`). Each run of lit pixels is one box (fewer triangles);
   - posters: `S.decal(w, h, makeCanvas(w, h, (g) => …))`.
 - **Build modes**: `gridLines` for the grid, and `ghost(S, () => model(S))` for the cyan ghost, plus machine cards in the
   HUD.
@@ -191,8 +227,12 @@ names `out/NN_name.png` and writes a small preview saves turns on a long series.
   - `pixel` turns off the depth blur, reduces the colors and enlarges the pixels. The terrain must go past the frame,
     or the background shows in bands.
 - **No brand, logo or existing character** in the images.
-- **Black or broken image**: a NaN from a degenerate shape (tube or capsule of length 0, zero normal) blacks out the
-  bloom. Find it by halves: comment out parts of the scene or `return` early.
+- **Black or broken image**: the engine guards against NaN (a surface with a NaN point is skipped with a warning, a
+  zero-length capsule becomes a sphere, NaN pixels are zeroed, a bad camera throws a clear error, a bad light or sun
+  is dropped with a warning). When an image still breaks, find the part by halves: comment out parts of the scene or
+  `return` early.
+- **Thin repeated patterns** (`grate`, `hex`, `stripes`) fade to their mean color when they get smaller than a pixel:
+  no moiré far away.
 - **HUD in HTML**:
   - no double quotes inside a `style="..."` attribute (`font-family:DejaVu Sans Mono,monospace`);
   - styles shared through one `<style>` string with classes, instead of repeating them on every element.
@@ -214,8 +254,13 @@ names `out/NN_name.png` and writes a small preview saves turns on a long series.
   - The scale comes from human-sized details: railings, ladders, lit windows, lamps.
   - Lights go in rows or clusters, never scattered at random (it looks like confetti).
   - Close the space (walls, a ceiling) so no empty void shows past a wall.
-- **Characters**:
-  - `figure(S, {...})` poses each limb (`{fwd, abd, el}`, `{fwd, knee}`, `false` = torn off) and returns its joints.
+- **Characters** (`figure`, see the API):
+  - a real face (eyes with iris and lids, nose, lips, ears, brows), hands with fingers (`grip` 0 open .. 1 fist), hair
+    volumes, cloth folds and seams, an optional `jacket` layer and `belt`, skin with a soft subsurface look;
+  - vary the cast: `body` (`slim`, `average`, `athletic`, `heavy`), `age` (`child`, `teen`, `adult`, `elder`), the six
+    `SKIN_TONES`, `hairStyle`, `beard`, `iris`;
+  - faces read from about 3 m with a fov of 50 or less: closer for a portrait, a model sheet at fov 22 to 30;
+  - poses each limb (`{fwd, abd, el, grip}`, `{fwd, knee}`, `false` = torn off) and returns its joints.
   - To put a camera or a climber on a model, build the model first in a throwaway `new Builder()` (a dry run), read
     its joints, then build the real scene.
 - **On a surface**: `S.pushM(M4.basis(side, normal, axis, origin))` orients anything on a slanted surface, and `S.wp(p)`
@@ -235,11 +280,52 @@ names `out/NN_name.png` and writes a small preview saves turns on a long series.
   it cannot be read.
 - **Sparks**: 6 to 10, small and close to the contact, or they read as confetti.
 
+### Style recipes
+| Style | Settings | Example |
+|---|---|---|
+| Realistic 3D | `style:'real'`, `env(zone)`, PBR materials, smooth shapes, `figure` | `real`, `concept` |
+| Matte low-poly | `style:'flat'` (default), flat boxes / hulls, soft fog | `espace` |
+| Toon | `style:'toon'` (cel bands + outline), massive shapes | `foret` |
+| Pixel | `style:'pixel'` (`grade.pixel` size, `poster` colors) | `iso` |
+| Isometric | `cam:{pos:[30,30,30], target, ortho:14}` + pixel or toon | `iso` |
+| 2D side view | `cam:{pos:[x,y,40], target:[x,y,0], ortho:7}`, play plane at z=0, layers at z<0 | `side` |
+| Top-down | `cam:{pos:[0,40,10], target:[0,0,0], ortho:9.5}` + flat or toon | `top` |
+
+**Custom**: mix the bricks for the look described: a style (`real`, `flat`, `toon`, `pixel`), a camera (perspective
+fov, ortho), `grade` (tint, sat, con, poster, pixel, outline) and `P.post` passes. Examples: watercolor = `toon` +
+`painterly` + `paper`; comic = `toon` + `halftone`; retro console = `pixel` + `dither` + `crt`; miniature = `real` +
+`tiltShift`; noir = any + `grade` `noir`. Show one calibration render before the set.
+
+### Post passes (`P.post`)
+`P.post = [ 'name' | {fx:'name', ...params} | {glsl, p, q, r, s, t, u} ]`, applied in order after the built-in grade:
+| Pass | Parameters (defaults) |
+|---|---|
+| `grade` | `look` (`tealOrange`, `bleach`, `noir`, `sepia`, `warm`, `cool`, `faded`, `vintage`, `night`), `lift`, `gamma`, `gain` ([r,g,b]), `sat`, `con`, `temp`, `shadows` / `shadowsK`, `highs` / `highsK` |
+| `radialBlur` | `c` center ([0.5,0.5]), `k` strength |
+| `motionBlur` | `dir` (px), `depth` (scale with depth), `ref` |
+| `tiltShift` | `y` (0.45), `w` (0.1), `blur` (10), `sat`, `con` |
+| `lensDirt` | `k`, `scale`, `seed` |
+| `halftone` | `size`, `angle`, `k`, `color`, `paper`, `ink` |
+| `painterly` | `r` (1 to 6, Kuwahara radius), `grain` |
+| `crt` | `curve`, `scan`, `mask`, `vig`, `line` |
+| `outline` | `w` (px), `th`, `colorK`, `col`, `a` |
+| `sharpen` | `k` |
+| `dither` | `levels`, `size` (Bayer) |
+| `paper` | `k`, `scale`, `edges`, `col` |
+
+A **custom pass** is a GLSL function `vec3 fx(vec2 uv)` given as `{glsl:'...', p:[4 floats], q, r, s, t, u:{name: value}}`:
+- uniforms: `uTex` (the image), `uDepth`, `uBloomT`, `uRes` (px), `uTime`, `uNear`, `uFar`, `uOrtho`, and `uP` to `uT`
+  (vec4, from `p` to `t`); declare any extra uniform yourself and set it in `u`;
+- helpers: `tex(uv)` (rgb), `depth(uv)` (linear distance, 1e6 for the sky), `luma(c)`, `hash(p)`, `noise(p)`, `fbm(p)`;
+- the result is clamped to 0..1 and a NaN becomes black. Example (a light radius around the player):
+  `{glsl:'vec3 fx(vec2 uv){ vec3 c=tex(uv); float d=length((uv-uP.xy)*vec2(uRes.x/uRes.y,1.)); return c*mix(1.,uP.w,smoothstep(uP.z,uP.z+.3,d)); }', p:[0.5,0.5,0.32,0.35]}`.
+An unknown pass is dropped with a warning; a GLSL error stops the render with the compiler message.
+
 ---
 
 ## 4. Check before delivering
 
-Check each image at full size:
+Check each image, small first (sheet or preview), at full size where a detail must be judged:
 - the subject reads even as a thumbnail;
 - no object going through another, no flickering;
 - no cut or unreadable text;
@@ -254,7 +340,7 @@ fresh agent that has not seen the work.
 
 ## 5. Deliver
 
-1. Rename the images `NN_scene-name.png`, then send them all with the session's file sending tool (or give their
+1. Render the final set with `--name` (`out/NN_scene-name.png`), then send them all with the session's file sending tool (or give their
    paths).
 2. Send **`brief.md`** too, filled from the template `brief_template.md`.
 3. End with a short message:
@@ -301,12 +387,13 @@ Smooth shapes (realistic style):
 
 ### Materials and helpers
 - Material: `'#hex'` or `{c:'#hex', e: emissive 0-1, a: alpha, j: variation per face}`. Also `EM(hex, e)`, `GLASS()`,
-  `shade(mat, k)`.
+  `shade(mat, k)`. Starter kit of `game_example.js`: `env(zone)`, `merge(a, b)`, `HULL`, `PLATE`, `WORN`, `GRATE`, `EMI`.
 - Realistic material fields:
   - `r` roughness (0.65), `m` metal;
-  - `p` pattern: `none`, `panels`, `greeble`, `grate`, `fabric`, `suit`, `rust`, `skin`, `rock`, `hex`, `stripes`;
+  - `p` pattern: `none`, `panels`, `greeble`, `grate`, `fabric`, `suit`, `rust`, `skin`, `rock`, `hex`, `stripes`,
+    `hair` (strands along the surface, locks, sheen);
   - `s` pattern scale in world units, `g` grime, `L` tiny lights of the greeble (1 by default).
-- Presets: `METAL(hex, over)`, `PAINT`, `GREEBLE`, `CLOTH`, `SKIN`.
+- Presets: `METAL(hex, over)`, `PAINT`, `GREEBLE`, `CLOTH`, `SKIN`; `SKIN_TONES` (6 skin colors, light to dark).
 - Randomness and noise: `seed(n)`, `rnd(a,b)`, `rndi`, `pick(list)`, `vnoise`, `fbm`, `relief(x, z, scale, amplitude)`.
 - Vectors: `add`, `sub`, `mul`, `norm`, `cross`, `lerp3`, `dot`, `len`.
 - Frames: `M4.basis(x, y, z, origin)` (a matrix for `S.pushM`).
@@ -316,15 +403,22 @@ Smooth shapes (realistic style):
 
 ### Model library (`models.js`)
 - Technical: `panelGrid`, `truss`, `lamp`, `cable`, `sparks`, `gridLines`, `ghost`, `conveyor`.
-- Nature: `pineTree`, `roundTree`, `bush`, `rockPile`, `cloudPuff`, `water`.
+- Nature: `pineTree`, `roundTree`, `bush`, `rockPile`, `cloudPuff(S, r, col)` (soft puffs),
+  `water(S, w, d, n, col, a, {round, rim, wave})` (calm surface with a rounded outline and a bank).
 - Objects: `crate`, `barrel`, `gem`, `coin`, `house`, `lampPost`, `fence`, `car` (with `{hover}`).
-- Character: `humanoid(S, {body, legs, skin, accent, helmet, pack, armL:[rx,rz], armR, legL, legR})`.
+- Character: `humanoid(S, {body, legs, skin, accent, helmet, pack, armL:[rx,rz], armR, legL, legR, toolL, toolR})`
+  (`toolR: fn(S)` drawn in the fist, -Y along the arm, +Z ahead).
 - Smooth character (realistic): `figure(S, {...})`:
   - feet on y = 0, facing +Z;
-  - options: `h`, `build:'f'|'m'`, materials `suit` / `plate` / `skin` / `glove` / `boot`, `hair`,
-    `hairStyle:'short'|'long'|'tail'`, `helmet`, `visor`, `plates`, `accent`, `led`, `slots`, `spine`, `head`;
-  - limbs: `armL` / `armR` `{fwd, abd, el, tw}`, `legL` / `legR` `{fwd, abd, knee}`, `false` = torn off;
-  - `toolL` / `toolR` = `fn(S)` drawn in the fist, `eye` = the camera position;
+  - body: `h` (height), `build:'f'|'m'`, `body:'slim'|'average'|'athletic'|'heavy'`, `age:'child'|'teen'|'adult'|'elder'`;
+  - materials: `suit`, `plate`, `skin`, `glove` (`false` = bare hands with nails), `boot`, `jacket` (outer layer with
+    collar, zip, hem and cuffs), `belt`; `seams` (true), `folds` (0 to 2, 1);
+  - face and hair: `hair` (color, grey for an elder by default), `hairStyle:'short'|'long'|'tail'|'bun'|'buzz'|'curly'|'bald'`,
+    `beard`, `iris`, `lips`, or `helmet` + `visor`;
+  - gear: `plates`, `accent` (emissive piping), `led`, `slots`, `backpack` (true), `collar`, `spine`, `head`;
+  - limbs: `armL` / `armR` `{fwd, abd, el, tw, grip}`, `legL` / `legR` `{fwd, abd, knee}`, `false` = torn off;
+  - `toolL` / `toolR` = `fn(S)` drawn in the fist (+Z where the thumb points, -Y towards the finger tips), `eye` = the
+    camera position;
   - returns the world joints `{head, eyes, led, chest, back, handL, handR, footL, footR, hip}`.
 - Greebled machine: `greebleBlock(S, w, h, d, {mat, parts, seed, lights, lightCol})`.
 - First-person view: `fpArm(S, cam, {tool:'hammer'|'sword'|'pistol'|'torch'|'pickaxe'|fn, fist, handle, fore, scale,
@@ -338,7 +432,8 @@ Smooth shapes (realistic style):
   `emisK`
 - `shadow: {c, r}`
 - `style: 'real' | 'flat' | 'toon' | 'pixel'`
-- `dof: {focus, range, max, sky, nearSharp}`
+- `post: [...]` (post passes, see *Post passes*)
+- `dof: {focus, range, max, sky, nearSharp}` (off by default with an orthographic camera and in the pixel style)
 - `grade: {tint, lift, sat, con, vig, expo, bloom, bloomTh, bloomWide, ca, frost, heat, blurAll, grain, pixel, poster,
   outline, outlineTh, outlineCol}`
 - Realistic style:

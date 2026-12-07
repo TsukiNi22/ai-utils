@@ -26,9 +26,10 @@ page, a deck or a README about the studio's work.
 - Load the skill of **every** domain the request touches (Skill tool): a video with music and a voice-over =
   `studio-video` + `studio-audio`; an animation with smoke = `studio-3d` + `studio-vfx`; a thumbnail from a render =
   `studio-3d` + `studio-image`.
-- A game idea to show (fake gameplay screenshots, art direction of a game): `gameplay-mockups`.
+- A game idea to show (fake gameplay screenshots in any style, character sheets, art direction of a game): `gameplay-mockups`.
 - Unclear (format, length, style, resolution, commercial use, quality against time): `clarify` /
-  `interactive-questions` first; ideas wanted: `ideation`.
+  `interactive-questions` first (`better-clarify` for a full spec of a big project); ideas wanted: `ideation`; a game
+  or project idea to grow into a whole document (game design document, brief): `better-ideation`.
 - Follow the *Which tool for what* table of the skill; a task no installed tool covers: its *Missing* part (propose the
   free tool, install only after a yes) or `/setup-studio` to add it.
 
