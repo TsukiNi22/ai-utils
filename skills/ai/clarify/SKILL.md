@@ -8,7 +8,7 @@ metadata:
 # Clarify the request before acting
 
 The request is **not** done yet: first make sure it is understood. Everything unclear is asked to the user with
-`interactive-questions` (AskUserQuestion popup, never a list in the text), then the work starts on the answers.
+`interactive-questions` (the questions popup, never a list in the text), then the work starts on the answers.
 
 **Request given with the skill:** the text after `/clarify` if any, otherwise the latest request of the user.
 
@@ -37,11 +37,11 @@ Go through the request and keep only the points whose answer **changes what will
 No real doubt left: say so in one line ("Rien d'ambigu : je fais ...") and do the task, without a popup.
 
 ## 3. Ask (skill `interactive-questions`, load it)
-- Group the doubts by theme (scope, approach, details, risks) and ask them with AskUserQuestion: **1 to 4 questions
-  per call, 2 to 4 options each**, French labels, the recommended option first, multi choice when the options add
-  up, previews to compare concrete things.
-- More than 4 doubts, or a doubt that depends on an earlier answer: **several rounds**, the blocking / structuring
-  questions first (scope, approach), the details after, each round using what was answered before.
+- Group the doubts by theme (scope, approach, details, risks) and ask them in the questions popup, within the sizes
+  of its tool (`interactive-questions`: xcluster ask with categories, or AskUserQuestion), French labels, the
+  recommended option first, multi choice when the options add up, previews to compare concrete things.
+- More doubts than one call holds, or a doubt that depends on an earlier answer: **several rounds**, the blocking /
+  structuring questions first (scope, approach), the details after, each round using what was answered before.
 - Write each question so it can be answered without reading anything else: say what the doubt is and what each
   option changes. Never ask the same thing twice, never ask what the user already stated.
 - "Explique plus" / a free text that opens a new doubt: answer it and ask again (see `interactive-questions`).

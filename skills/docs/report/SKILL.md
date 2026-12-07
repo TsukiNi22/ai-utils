@@ -10,7 +10,7 @@ metadata:
 `SKILL_DIR` = directory of this file. Requires `weasyprint` + `python3-markdown` (installed here) and the Noto fonts.
 The style is `templates/report.css`: never restyle unless the user asks. Start from `templates/report.md`.
 
-## 1. Ask once (AskUserQuestion, French question, per request)
+## 1. Ask once (questions popup, French question, per request)
 **Format du rendu** : `Markdown + PDF (Recommandé)` · `PDF seulement` · `Markdown seulement`.
 Skip the question when the user already said it. Several reports in the same request share the answer.
 

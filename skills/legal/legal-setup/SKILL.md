@@ -16,7 +16,7 @@ DPAs, a sensitive processing) are drafts to have reviewed by a lawyer, said once
 ## 1. Start from the facts
 - A recent `legal-check` report: take its findings (the fixes to do). None: run its inventory steps (§2 of
   `legal-check`) first - documents describe the real data flows, never a generic template.
-- Ask what only the user knows (skill `interactive-questions`, rounds of 1-4 questions): scope (global / web / both);
+- Ask what only the user knows (skill `interactive-questions`, in rounds or categories): scope (global / web / both);
   the publisher's identity (company name, legal form, address, RCS / SIREN, VAT, share capital, publication director,
   contact email / phone) or an individual; the host (name, address, phone); DPO / privacy contact; the countries and the
   **languages** of the documents (the language of the users: French for a French site); B2C / B2B; what is sold; the

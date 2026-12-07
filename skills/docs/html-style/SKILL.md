@@ -51,7 +51,7 @@ Dark theme: the same tokens in `@media (prefers-color-scheme: dark) { :root:not(
   code 4px, pills 999px. Card padding 28px 32px (20px 16px mobile), 24px between cards.
 - Layout `.layout`: sidebar 250px + content, max 1180px; from 1340px the content column (880px) is centered and
   the sidebar sits on its left. Breakpoints 480 / 600 / 860px (sidebar off-canvas, menu button, tabs hidden) / 1100 / 1340 / 1900px, see the Responsive rule.
-- **Logo of the brand** (one for the whole site, never one per page): **always ask** (AskUserQuestion, French) when
+- **Logo of the brand** (one for the whole site, never one per page): **always ask** (questions popup, French) when
   the site has none chosen yet or the user wants to change it - **"Quel logo pour la documentation ?"**:
   - `Logo du dépôt` (one option per logo found: `scripts/set_logo.py <docs dir> --list`, preview its path), only
     when the repository has one;
@@ -138,7 +138,7 @@ Dark theme: the same tokens in `@media (prefers-color-scheme: dark) { :root:not(
 - `localStorage` (theme, language, view state) always in `try / catch` under `<storage-key>-<name>`.
 
 ## 6. Define or change a style (palette, color, font)
-1. Ask (AskUserQuestion, French) when not given: **"Quelle palette ?"** - `Style par défaut (Recommandé)` ·
+1. Ask (questions popup, French) when not given: **"Quelle palette ?"** - `Style par défaut (Recommandé)` ·
    `Couleur du projet / de la marque` (hex or logo given) · `Palette personnalisée`. Font: system stacks unless the
    user asks (then a local / system font, never a downloaded one).
 2. Change only the tokens, never the components: for a project color, set `--accent` (light: dark enough for

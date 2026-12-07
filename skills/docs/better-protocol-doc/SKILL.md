@@ -13,7 +13,7 @@ handshake step by step, commands, storage; everything read from the code, unclea
 This skill writes it as page(s) of a `better-html-doc` site (`../better-html-doc`), with the built-in `protocol` kind
 (`templates/protocol.css`, loaded only on these pages).
 
-## 1. Ask (AskUserQuestion, French) unless known
+## 1. Ask (questions popup, French) unless known
 - **Contenu** (multiSelect) as `protocol-doc` §1.2; **Découpage** : `Une page (Recommandé)` · `Une page par partie`
   (framing + messages / codes / handshake / commands, a big protocol).
 - The site and its languages come from its `site.toml` (no site yet: `better-html-doc` first; the pages go in `Référence`).

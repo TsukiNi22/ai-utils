@@ -42,7 +42,7 @@ python3 SKILL_DIR/scripts/new_file.py <kind> <Name> --dir <folder> [--desc "..."
 - Names: `snake_case` file / function / method / attribute, `PascalCase` class, `_name` for the private ones (methods
   only used by the class, attributes not part of its API), `UPPER_SNAKE` constants. One class per file.
 - Where: application (MAGIC) `src/Class/`, `src/tool/`, feature folders (`src/window_build/`); package `src/<pkg>/` with
-  sub-packages per concern. Show the tree in the AskUserQuestion when a place is ambiguous.
+  sub-packages per concern. Show the tree in the questions popup when a place is ambiguous.
 - Signatures fully typed (`-> None` included), defaults on the parameters of a mode (`failsafe: bool = False`).
 
 ## 3. After

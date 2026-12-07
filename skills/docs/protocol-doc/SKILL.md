@@ -14,7 +14,7 @@ metadata:
 the checks below. Every byte, code, field and command is **read from the code** (the parser, the enums of the control
 bytes, the command table, the handshake functions): never invented, planned parts marked as such.
 
-## 1. Ask first, always (one AskUserQuestion call, French)
+## 1. Ask first, always (one call of the questions popup, French)
 Even when the request seems to say it, confirm (the answers decide the files):
 1. **Format** (multiSelect): `Markdown (Recommandé)` (`PROTOCOL.md`, or a section of the README when the project has
    no other doc) · `PDF` (from the Markdown, style of `report`) · `HTML dans la doc existante` (sections of the
@@ -36,7 +36,7 @@ The answers are kept for the rest of the conversation (a later update of the sam
 - Commands: the command table of the client (name, arguments, code sent) and its answer on the server; the server
   console commands.
 - Storage: the files written, their separators, the order of the fields, the type of the parsed data.
-- Anything unclear (a byte whose meaning the code doesn't show): ask in the same AskUserQuestion call or mark it
+- Anything unclear (a byte whose meaning the code doesn't show): ask in the same popup or mark it
   **TBD** in the doc, never guess.
 
 ## 3. Structure (`templates/PROTOCOL.md`)

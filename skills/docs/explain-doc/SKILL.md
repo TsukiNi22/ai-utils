@@ -12,7 +12,7 @@ metadata:
 the reference of a protocol - its frames, codes, commands (`protocol-doc`; an explanation page can link to it), nor
 for reports (`report`).
 
-## 1. Ask (one AskUserQuestion call, French), unless already given
+## 1. Ask (one call of the questions popup, French), unless already given
 1. **Public visé par défaut** (level shown at the first visit): `Simple (Recommandé)` · `Technique`.
 2. **Langue** : `Anglais (Recommandé)` · `Français` · `Bilingue EN / FR` (`--lang-switch`, `html-style`). Not asked
    when the folder already holds `html-doc` pages: the page follows the site (bilingual EN / FR like them).

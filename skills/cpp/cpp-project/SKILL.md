@@ -34,7 +34,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
 libutils accepts its own major only (5.x refuses `find_package(utils 4.1.0)`): with a newer major installed,
 `new_project.sh` raises `LIBUTILS_VERSION` to it (`libutils-setup`, line `libutils: find_package(utils): 4.1.0 -> 5.0.0`).
 
-## 1. Ask (one AskUserQuestion call, French)
+## 1. Ask (one call of the questions popup, French)
 Name and core class (PascalCase) are usually in the request: ask in plain text if missing. Both are **C++
 identifiers** (`[A-Za-z_][A-Za-z0-9_]*`: `my_project`, never `my-project`), neither a C++ keyword nor `std` / `utils`,
 nor `testing` / `Test` (GoogleTest): the script refuses them, ask another name.

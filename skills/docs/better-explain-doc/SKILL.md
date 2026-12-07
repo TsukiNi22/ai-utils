@@ -12,7 +12,7 @@ levels, the 8 sections, readable steps, accuracy - every number computed, never 
 only changes **where** the page lives: a page of a `better-html-doc` site (`../better-html-doc`), written in Markdown, with
 the components of `explain-doc` (`explain.css` / `explain.js`, loaded only on these pages by the built-in `explain` kind).
 
-## 1. Ask (AskUserQuestion, French) unless known
+## 1. Ask (questions popup, French) unless known
 - **Niveau par défaut** : `Simple (Recommandé)` · `Technique`.
 - The site, its languages and its sections come from its `site.toml` (no site yet: create it with `better-html-doc` first,
   a `Concepts` section for the explanations).

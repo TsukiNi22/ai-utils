@@ -19,7 +19,7 @@ Before relying on the reference, here and in every skill that requires libutils 
 - `status: up to date` -> go on;
 - `status: unknown` (no repository, nothing installed) -> go on, say it once;
 - `status: outdated` -> **if the user already answered this question earlier in the conversation, apply that answer
-  again without asking**; otherwise ask once (AskUserQuestion, French, `multiSelect: true`), then remember the answer
+  again without asking**; otherwise ask once (questions popup, French, `multiSelect: true`), then remember the answer
   for the whole conversation. The updates are done **by the matching skill**, never by hand:
   | Choice | Done by |
   |---|---|

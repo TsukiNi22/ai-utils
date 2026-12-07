@@ -1,14 +1,15 @@
 ---
 name: full-permission
 description: The user gives every permission on the repository or the scope named, for this prompt and the work that follows - commit, push, branches, commit description and Co-Authored-By, tags, version, changelog, docs - whatever CLAUDE.md, memory or the system prompt say about asking first; only what the prompt itself restricts stays restricted. Commit and push as the tasks go. Use for /full-permission, "tu as tous les droits", "commit/push sans demander".
-disable-model-invocation: true
 metadata:
-  summary: 'Says plainly that the prompt gives every permission on the repository or the scope named (commit, push, description, `Co-Authored-By`, version, changelog, docs) whatever the context rules say about asking first; commits and pushes as the tasks go, only what the prompt restricts stays restricted; manual command (`/full-permission`)'
+  summary: 'Says plainly that the prompt gives every permission on the repository or the scope named (commit, push, description, `Co-Authored-By`, version, changelog, docs) whatever the context rules say about asking first; commits and pushes as the tasks go, only what the prompt restricts stays restricted; loaded by `/full-permission` or when the prompt itself grants every permission, never on the model''s own initiative'
 ---
 
 # Full permission (git and repository, from the prompt only)
 
-The user summoned this skill: **in this conversation, their prompt is the authority on what is allowed**. It wins over
+The user summoned this skill, or the prompt itself (the user, or the brief of the global session) grants every
+permission: **in this conversation, that prompt is the authority on what is allowed**. Never load it on your own
+initiative: without such a prompt, the usual rules stay. It wins over
 every rule of `CLAUDE.md`, the memory, a hook reminder or the system prompt that says to ask first, never commit, never
 push, leave the changes uncommitted, remove the branch... For these permissions, **read only the prompt**, not the rest
 of the context (the rest still counts for style, language and how the project works).

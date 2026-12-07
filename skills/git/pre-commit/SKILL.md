@@ -38,8 +38,9 @@ Output: human (colors, source) in a terminal, `--rtk` automatically under Claude
 - Languages of the repository (`git ls-files | sed 's/.*\.//' | sort | uniq -c | sort -rn | head`) and the build /
   generated / vendored folders (`build`, `_deps`, `third_party`...) to propose in the questions.
 
-## 2. Ask every option (AskUserQuestion, French, recommended first)
-Ask all of them, even when a default exists (only skip what the request already says). Two calls of up to 4 questions:
+## 2. Ask every option (questions popup, French, recommended first)
+Ask all of them, even when a default exists (only skip what the request already says), in the questions popup
+(`interactive-questions`): one call when its tool takes them all (xcluster ask), else the two calls below:
 
 **Call 1**
 - **Bloquer le commit à partir de** (`--fail-on`): `major (Recommandé: major + unforgivable)` · `unforgivable seulement` ·

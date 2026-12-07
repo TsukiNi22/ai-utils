@@ -20,7 +20,7 @@ Keep the CSS of the templates **as is** (style of `r-type/docs/architecture.html
 tokens, components, rules, `check_style.py`), unless the user explicitly asks for another style; a change of the
 style is made in `html-style/templates/style.css` and `base.js`, then in these templates: `technical.html` and `user.html` hold both
 word for word (what only they add sits between the `Additions of this page` comments of the `<style>`, and in the scripts after `base.js`: drawings of a small screen, repository
-data, tabs of the missing pages), `graph.html` the same tokens and its own CSS. Only the content changes. Ask (AskUserQuestion) whether the guide page
+data, tabs of the missing pages), `graph.html` the same tokens and its own CSS. Only the content changes. Ask (questions popup) whether the guide page
 is needed when the audience of the tool is not obvious.
 
 ## Common to the 3 pages
@@ -214,12 +214,12 @@ node SKILL_DIR/scripts/build_graph.mjs --repo <project> [--out <project>/docs/gr
 - Check after generation: open it (or screenshot it) and look at the node/link counts printed by the script.
 
 ## 4. Publication (GitHub Pages)
-Only when the project is a git repository (`git rev-parse --is-inside-work-tree`): ask (AskUserQuestion, French)
+Only when the project is a git repository (`git rev-parse --is-inside-work-tree`): ask (questions popup, French)
 **"Publier la documentation sur la branche `gh-pages` ?"** - `Oui, commit + push` · `Oui, commit local seulement` ·
 `Non (garder docs/ seulement)`. If yes:
 - **The Pages URL must open the documentation directly**: `https://<owner>.github.io/<repo>/` serves the `index.html`
   at the root of `gh-pages`; pages left only in a sub-folder are never reached by default (404 or the mirror
-  listing). Look at the root of the branch first (`git ls-tree --name-only gh-pages`), then ask (AskUserQuestion,
+  listing). Look at the root of the branch first (`git ls-tree --name-only gh-pages`), then ask (questions popup,
   French) **"Où placer la documentation sur `gh-pages` ?"**:
   - `Dans docs/ + index à la racine qui redirige (Recommandé)`: pages in `docs/`, plus a root `index.html`
     redirecting to `docs/` (URL of the doc: `.../<repo>/docs/`, the root link works too);

@@ -13,7 +13,7 @@ question is decided, written down, and asked only at the end.
 **Task given with the skill:** the text after `/ask-at-end` if any, else the latest request of the user.
 
 ## During the run: never interrupt
-- **No question** (no AskUserQuestion, no question in the text that waits for an answer), **no confirmation**, no "should
+- **No question** (no popup question, no question in the text that waits for an answer), **no confirmation**, no "should
   I go on / is it OK?", no plan sent for approval, no stop halfway to report.
 - **A doubt** (a name, a scope, an approach, a detail): take the sensible default - the one the code, the conventions, the
   rules files, memory and earlier requests point to, else the safest and most reversible one - and **write it down** (the
@@ -32,8 +32,8 @@ question is decided, written down, and asked only at the end.
 1. **The report** (terse, `rtk`): what was done (files, results, tests with their real output), what was set aside and why,
    every decision taken by default (one line each), what is ready but needs their go (the exact command / diff).
 2. **The questions**, all of them now, through the popup (`interactive-questions`; `ideation` when they are ideas, options
-   or variants to choose from): 1-4 questions per call, 2-4 options each, the default already taken marked
-   `(Recommended)` or "(déjà appliqué)", several rounds if there are more. Typical ones: confirm or change a default
+   or variants to choose from), within the sizes of its tool (categories in xcluster), the default already taken
+   marked `(Recommended)` or "(déjà appliqué)", several rounds if there are more. Typical ones: confirm or change a default
    taken, the go for an action that needed it (commit, push, install, delete), the next step, the ideas met on the way.
 3. **Act on the answers** at once (a changed default redone, the allowed action run), then a short final recap.
 - Nothing open at the end: the report alone, no popup.

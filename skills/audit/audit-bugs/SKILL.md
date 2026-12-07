@@ -18,7 +18,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
 `SKILL_DIR` = the directory of this file. Main target: C/C++20 projects of the user (clang++, CMake, libutils),
 the checklist also covers other languages.
 
-## 1. Ask first (one AskUserQuestion call, French)
+## 1. Ask first (one call of the questions popup, French)
 1. **Périmètre**: `Tout le projet` · `Un module / dossier` (which one) · `Le diff depuis une ref` (`git diff <ref>`).
 2. **Mode**: `Agent seul (Recommandé)` (sequential, cheapest) · `Sous-agents en parallèle` (one Agent per module
    or per dimension, ~N times the tokens: give the estimated N) · `Workflow multi-agents` (only if the user wants

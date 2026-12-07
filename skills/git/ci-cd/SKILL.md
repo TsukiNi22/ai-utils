@@ -20,9 +20,9 @@ C++ project: copied from the local clone `~/personal_delivery/cpp/cpp_project_te
 (`git remote -v` shows `github.com`, or the user creates it with `gh repo create`): they hand over the CI/CD step here.
 Check: `python3 SKILL_DIR/scripts/check_workflows.py [files]` (YAML, actionlint when installed, the conventions below).
 
-## 1. Ask first, always (AskUserQuestion, French)
+## 1. Ask first, always (questions popup, French)
 Even when the request looks clear, confirm what the CI/CD must do (multiSelect), with the project's obvious choices
-pre-selected in the description. The popup takes 4 options per question and 4 questions per call (`interactive-questions`):
+pre-selected in the description, in the questions popup (`interactive-questions`, the sizes of its tool):
 the CI is one question, the CD two (publication: Release · Packages · Image · PyPI; then Docs · Dispatch · none):
 - CI: **Build** (compile check, executables present) · **Tests unitaires** · **Style (xstyle)** · **Coverage**
 - CD: **Release** GitHub sur tag (notes = section du CHANGELOG) · **Packages** RPM/DEB (+ gh-pages repository) ·
@@ -51,7 +51,7 @@ Read the current list and versions in the docker-image repository (`~/personal_d
 Pinned version (`ci:v2.1.0`) instead of `latest` only if the user asks for reproducible builds.
 
 ### A tool is missing in one of the user's images
-Propose (AskUserQuestion) to add it to the image instead of installing it in every run. If yes, in the docker-image
+Propose (questions popup) to add it to the image instead of installing it in every run. If yes, in the docker-image
 repository:
 1. the `*.Dockerfile`: the package in the matching commented group of `dnf install` (or a build block like xstyle's
    in `ci.Dockerfile`), `dnf clean all` kept last;
@@ -60,9 +60,10 @@ repository:
 3. `CHANGELOG.md`: `## [<image>:vX.Y.Z] - <date>` with `### Added` / `### Fixed` / `### Changed` under
    `[<image>:Unreleased]`, and the link line `[<image>:vX.Y.Z]: .../commits/<image>/vX.Y.Z/<image>.Dockerfile`;
 4. `README.md`: the tools table;
-5. **a local commit only**, like the other commits of that repository (`feat(ci-image): add <tool> ...`,
-   `fix(package): ...`), **without co-author / AI attribution and never pushed**: tell the user to push (the push
-   builds and publishes the image). Optionally build it locally first: `podman build -f <image>.Dockerfile -t test .`.
+5. ask (questions popup): **a local commit** like the other commits of that repository (`feat(ci-image): add <tool>
+   ...`, `fix(package): ...`, no AI attribution unless its `CLAUDE.md` allows it) or the change **left uncommitted**
+   with the commit command to run; **never pushed** either way: tell the user to push (the push builds and publishes
+   the image). Optionally build it locally first: `podman build -f <image>.Dockerfile -t test .`.
 
 ## 3. Conventions (from the user's workflows)
 - `name:` `<Name> - <Kind>` / `<Name> (CI)` / `(CD)` / `(CI/CD)` (`CI - Executables`, `Unit Tests - Libraries (CI)`,

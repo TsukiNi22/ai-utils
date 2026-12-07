@@ -170,7 +170,7 @@ Rules observed on the ~90 headers of libutils:
     even from the same namespace; no `using namespace`.
 
 Before creating files, decide the namespace of each one with these rules, show the tree
-(`include/<path>/X.hpp -> ns`) in the AskUserQuestion call when a choice is ambiguous
+(`include/<path>/X.hpp -> ns`) in the questions popup when a choice is ambiguous
 (grouping vs section folder, new sub-part vs family).
 
 ## Class layout

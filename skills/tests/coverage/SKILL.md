@@ -44,7 +44,7 @@ with its reason, not forced:
 tell the user and fix it only on request.
 
 ## 3. End: always ask for the report
-When the tests are written (or when the user only asked for the measure), always ask (AskUserQuestion, French):
+When the tests are written (or when the user only asked for the measure), always ask (questions popup, French):
 `Veux-tu un rapport de la couverture et de ce qui manque ?` · `Oui (Recommandé)` · `Non`. If yes, `report` skill
 (format asked there), location `audit/<YYYY-MM-DD>-coverage.md|pdf`:
 1. **Summary**: before / after (lines, functions, branches), tests added, tests failing (known bugs).
