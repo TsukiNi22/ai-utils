@@ -41,49 +41,9 @@ Getters `getX(void) const`, setters `setX(...)`, boolean queries `isX` / `hasX`,
 - Class, struct, enum, namespace, `if`, `else`, `for`, `while`, `switch`, `do`, lambda: brace **on the same line**.
 - `} else {` / `} else if (...) {` on the closing brace line.
 - Namespace content is **not** indented.
-- **Preprocessor conditionals** (`#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`): the directive is at
-  the **indentation of the code around it**, and everything it contains (code and directives) is indented **one level
-  (4 spaces) more**. Never a directive at column 0 in the middle of indented code, never content left at the level of
-  its directive:
-  ```cpp
-  _cold int utils::platform::close(int fd)
-  {
-      #ifdef UTILS_WINDOWS
-          if (fd < 0) _unlikely {errno = EBADF; return -1;}
-          return ::_close(fd);
-      #else
-          return ::close(fd);
-      #endif
-  }
-
-  class SharedMemory {
-      private:
-          void* _ptr = nullptr;
-          #ifdef UTILS_WINDOWS
-              void* _handle = nullptr; // file mapping HANDLE
-          #else
-              int _fd = -1; // shm_open fd
-          #endif
-  };
-
-  #ifdef UTILS_WINDOWS
-      // Quote an argument for the command line (file level: the definitions are indented too)
-      _cold static std::string quote(const std::string& arg)
-      {
-          /* ... */
-      }
-  #endif
-  ```
-  - In a header, the include guard is **not** a level for the C++ code: `#ifndef X_H` at column 0, `#define X_H`,
-    the INCLUDE / DEFINE directives and their conditionals indented by 4 (`    #ifdef A` + `        #include ...`),
-    while the namespace, structs, classes and their conditionals stay at column 0 (`#ifdef A` + `    struct ...`).
-  - A conditional never spans several sections or mixes indentation levels: close it and **open one per section**
-    (one `#ifdef UTILS_WINDOWS` in DEFINE for the macros, another one in STRUCT for the structs, another one in
-    TYPEDEF for the aliases) rather than one block whose content jumps between column 0 and 4.
-  - A whole function that only exists on one platform: prefer one `#ifdef` **inside** the body of each function
-    (Unix / Windows implementations side by side) over one big file level block; a file that only builds on one
-    platform is selected in the CMake (`SRC_WINDOWS`) instead of being wrapped in an `#ifdef`.
-  - Multi-line macros (`\`): the continuation lines follow their `#define`, indented one level more.
+- **Preprocessor conditionals** (`#if` ... `#endif`): the directive at the indentation of the code around it, its
+  content one level (4 spaces) more; the include guard, one conditional per section, platform functions and
+  multi-line macros: `reference/preprocessor.md` (read it before writing a conditional).
 
 ## Spacing
 - `if (`, `for (`, `while (`, `switch (`: space after the keyword; no space inside the parentheses.
@@ -94,76 +54,13 @@ Getters `getX(void) const`, setters `setX(...)`, boolean queries `isX` / `hasX`,
 - `&`/`*` glued to the type: `const std::string& name`, `char* buf`, `auto &[a, b]` for structured bindings.
 - `template<typename T>` without space. `(void)` for an empty parameter list, always.
 - One-liners: no space inside the braces and a `;` after: `{return this->_fd;};`, `{this->_help = false;};`.
-- **An empty constructor / destructor / operator defined in its class is one line**, never a `{` / `/* Nothing */` /
-  `};` block on several lines: its signature, its init list on the same line, `{ /* Nothing */ };` (a space inside
-  the braces: a comment, not a statement), then its trailing comment; an operator that only returns: `{return *this;};`.
-  The `:` of an init list on the line of its constructor is **glued to the `)`** (like `class A: public B`), never
-  `) :`: `HybridMemory(const std::size_t size, const MemoryMode mode = MemoryMode::Auto): HybridMemory(mode) {this->allocate_(size);}; // ...`
-  (`xstyle` rule `CPP-INIT-COLON`).
-  The declarations keep their blank line between them (`xstyle` rule `CPP-EMPTY-BODY`, auto fix):
-  ```cpp
-  HybridMemory& operator=(HybridMemory&& other) noexcept {return *this;}; // take the memory and the handler of other
-
-  // ---------- Constructor --------- //
-  HybridMemory(const utils::system::MemoryMode mode = utils::system::MemoryMode::Auto): _requested{mode} { /* Nothing */ }; // select the backend
-
-  HybridMemory(const std::size_t size, std::shared_ptr<utils::system::IGpu> gpu): _requested{utils::system::MemoryMode::Custom}, _gpu{gpu} { /* Nothing */ }; // a user handler
-
-  HybridMemory(HybridMemory&& other) noexcept { /* Nothing */ }; // take the memory and the handler of other
-
-  // ----------- Destructor --------- //
-  ~HybridMemory() noexcept { /* Nothing */ }; // release the memory
-  ```
-  Not (the multi-line form):
-  ```cpp
-  HybridMemory(HybridMemory&& other) noexcept // take the memory and the handler of other
-  {
-      /* Nothing */
-  };
-  ```
-- Consecutive similar lines of **one group** share a column (overloads, the setters, the getters, `using`, `case`):
-  ```cpp
-  _hot _nodiscard bool hasAcceptOverload(void) const override {return false;};
-  _hot _nodiscard bool hasRecvOverload(void) const override   {return false;};
-  ```
-- One-liner functions of a group are aligned **tight**: the `{` of every body sits on the column right
-  after the longest signature of the group + **one space**, never a wider fixed column:
-  ```cpp
-  _cold _nodiscard bool hasWindow(void) const              {return this->_window != nullptr;};
-  _cold _nodiscard rtype::engine::IWindow& getWindow(void) {return *this->_window;};
-  _cold _nodiscard rtype::engine::Layout& getRoot(void)    {return this->_root;};
-  ```
-  - **Every line of the group on that column**: no line of the group left further right or left (a group whose
-    setters sit on one column and two of its getters on another is wrong).
-  - A group is a run of consecutive lines of the **same category** (`/* setter */`, `/* getter */`, the overloads
-    of one name, one `enum`'s `case`s): a blank line or a `/* label */` starts a new column; the setters are never
-    aligned on the getters.
-  - **Count it, never guess it**: the column is the length of the longest signature (its indent included) + 1;
-    every other line gets exactly `column - its length` spaces. A space too many or too few is wrong (two spaces
-    before `{` on the longest line, a shorter line padded past the column, a group left on an old column after a
-    line was added or renamed). xstyle checks it (`CPP-ONELINER-ALIGN`) and fixes it (`--fix CPP-ONELINER-ALIGN`).
-  - **Lengths far apart: levels.** When the signatures of the lines to align fall in clearly separate lengths
-    (a jump of more than ~12 columns between them), align by **level** instead of one column for all: the short
-    ones together on their own tight column, the long ones together on theirs, the levels one after the other
-    (short first) with no blank line between them, even if that mixes setters and getters:
-    ```cpp
-    _cold inline void setToggle(const bool toggle)    {this->_toggle = toggle;};
-    _cold _nodiscard inline bool isToggle(void) const {return this->_toggle;};
-    _cold inline void setRepeat(const std::chrono::milliseconds delay)      {this->_repeat = delay;};
-    _cold _nodiscard inline std::chrono::milliseconds getRepeat(void) const {return this->_repeat;};
-    ```
-    A level needs **two lines or more**: a single short (or long) one never stands alone, it joins the closest
-    level and takes its column:
-    ```cpp
-    _cold _nodiscard inline bool isToggle(void) const                       {return this->_toggle;};
-    _cold inline void setRepeat(const std::chrono::milliseconds delay)      {this->_repeat = delay;};
-    _cold _nodiscard inline std::chrono::milliseconds getRepeat(void) const {return this->_repeat;};
-    ```
-    Lengths close together (the usual `/* setter */` and `/* getter */` groups): one column per group, as above.
-    No space is ever "for later".
-  - The trailing comment of a one-liner is **glued**: one space after `};`, never a second column of comments:
-    `_cold inline void seed(const brain::IType seed) {this->_seed = seed;}; // seed of the random generator`.
-  Include comments keep their own alignment (see `cpp-comments`), this rule is only for functions.
+- **An empty constructor / destructor / operator defined in its class is one line**: `{ /* Nothing */ };` (a space
+  inside: a comment, not a statement), its init list on the same line with the `:` glued to the `)`, a blank line
+  between the declarations (`xstyle` `CPP-INIT-COLON`, `CPP-EMPTY-BODY`).
+- The one-liners of **one group** (setters, getters, the overloads of a name, the `case`s of a switch) are aligned
+  **tight**: every `{` on the column of the longest signature + one space, counted, never guessed; levels when the
+  lengths are far apart; the trailing comment glued, one space after `};` (`xstyle` `CPP-ONELINER-ALIGN`, auto fix).
+  Rules and examples: `reference/one-liners.md` (read it before writing or aligning such a group).
 - Trailing comments of members and declarations are glued to the code too (one space before `//`, no column):
   `brain::UIType _neuron = 0; // number of neurons` right under
   `std::vector<brain::BrainNeuron> _neurons; // every neuron of the 2d space`.
@@ -275,38 +172,10 @@ simplest last. A `#define` stays glued above its include and moves with it.
   `catch (const std::exception& e) {throw utils::exception::ErrorException(InternalCode::ArgParserHook, e.what());}`.
 
 ## Attributes
-Every attribute / alignment / hint goes through the libutils macros when the project uses libutils
-(`cpp-class/scripts/detect_libutils.sh`), alignment included:
-`_alignas(std::hardware_destructive_interference_size) std::atomic<std::size_t> _head = 0;`, never a bare
-`alignas(...)` (`<utils/utils.hpp>` also guarantees `std::hardware_*_interference_size`, fallback 64).
-
-Lookup order before writing any attribute:
-1. the libutils default macros (table below, `libutils/reference/api/attribute.md`);
-2. not there: the attribute files really used, hard imported in the project or installed on the system
-   (`\bash cpp-class/scripts/list_attributes.sh <project_root>`, `cpp-class` = that skill folder, lists every `#define _x`), a
-   newer libutils may have it;
-3. still not there (or no libutils): the standard form, `[[...]]` (`[[gnu::...]]`), `alignas(...)`, or
-   `__attribute__((...))` / `__builtin_*` when no standard spelling exists.
-
-| libutils | standard |
-|---|---|
-| `_hot` / `_cold` | `[[gnu::hot]]` / `[[gnu::cold]]` |
-| `_nodiscard` | `[[nodiscard]]` |
-| `_unused` | `[[maybe_unused]]` |
-| `_likely` / `_unlikely` | `[[likely]]` / `[[unlikely]]` |
-| `_fallthrough` | `[[fallthrough]]` |
-| `_noinline` | `[[noinline]]` (`[[gnu::noinline]]` for gcc) |
-| `_deprecated(info)` | `[[deprecated(info)]]` |
-| `_noaddress` / `_packed` | `[[no_unique_address]]` / `[[gnu::packed]]` |
-| `_assume(expr)` | `[[assume(expr)]]` |
-| `_alignas(n)` | `alignas(n)` (`n` often `std::hardware_destructive_interference_size`) |
-| `_hidden` | `[[gnu::visibility("hidden")]]` |
-| `_ctor` / `_dtor` | `[[gnu::constructor]]` / `[[gnu::destructor]]` |
-| `_likely_c(c)` / `_unlikely_c(c)` / `_expect(c, v)` | `__builtin_expect(!!(c), 1)` / `(!!(c), 0)` / `(c, v)` |
-| `_alloc_size(i)` / `_alloc_size_mul(i, j)` | `[[gnu::alloc_size(i)]]` / `[[gnu::alloc_size(i, j)]]` |
-| `_read_only(p, s)` / `_write_only(p, s)` | `[[gnu::access(read_only, p, s)]]` / `[[gnu::access(write_only, p, s)]]` |
-| `_nonnull(p)` | `[[gnu::nonnull(p)]]` |
-| `_legacy` / `_migration(x, y, z)` | `[[deprecated("...")]]` |
+With libutils (`cpp-class/scripts/detect_libutils.sh`), every attribute, alignment and hint goes through its macros
+(`_hot`, `_cold`, `_nodiscard`, `_unused`, `_likely` / `_unlikely`, `_alignas(n)`...), never a bare `[[...]]` or
+`alignas(...)`; without libutils, the standard form. The lookup order and the whole table (macro -> standard):
+`reference/attributes.md`, read before writing an attribute that is not one of those.
 
 - Placement: before the return type (`_cold _nodiscard int getFd(void) const`), `_likely`/`_unlikely`
   after the condition (`if (id == 0) _unlikely {`, `} else _likely {`), `_unused` before the parameter type.
