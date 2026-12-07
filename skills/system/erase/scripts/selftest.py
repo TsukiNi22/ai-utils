@@ -295,7 +295,8 @@ def main() -> int:
         if args.keep:
             print(f"kept: {base}")
         else:
-            subprocess.run(["fusermount3", "-u", str(base / "home/mnt")], capture_output=True)
+            if shutil.which("fusermount3"): # the ext4 image of test_ext4, when it was mounted
+                subprocess.run(["fusermount3", "-u", str(base / "home/mnt")], capture_output=True)
             shutil.rmtree(base, ignore_errors=True)
     print(f"{'all checks passed' if not FAILED else f'{len(FAILED)} check(s) failed'}")
     return 1 if FAILED else 0
