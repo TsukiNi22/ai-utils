@@ -283,8 +283,9 @@ def main() -> int:
     cache = Path.home() / ".cache"
     cache.mkdir(exist_ok=True)
     base = Path(tempfile.mkdtemp(prefix="erase-selftest-", dir=cache))
+    (base / "run").mkdir(mode=0o700) # its own XDG_RUNTIME_DIR (where a plan keeps its text): set or not on the machine (CI)
     env = {**os.environ, "HOME": str(base / "home"), "CLAUDE_CODE_SESSION_ID": "sess-now", "WAYLAND_DISPLAY": "",
-           "GIT_CONFIG_NOSYSTEM": "1"}
+           "GIT_CONFIG_NOSYSTEM": "1", "XDG_RUNTIME_DIR": str(base / "run")}
     env.pop("CLAUDE_JOB_DIR", None)
     try:
         test_home(base, env)
