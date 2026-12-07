@@ -165,7 +165,7 @@ function landscape(S,o={}){ const size=o.size||900, seed=o.seed||7, peaks=o.peak
     const ffn=(x,z)=>{ const e=Math.max(Math.abs(x-c0[0]),Math.abs(z-c0[1])); return hfn(x,z)-smooth01(hs+st*2,hs-st*2,e)*peaks*0.3-0.5; };
     terrainMesh(S,heightfield(ffn,{size:fs,res:110,c:c0}),{eye:o.eye,water:o.water,biomes:B,top:ter.top,name:'terrainFar'}); }
   if(river) S.river(river,[14,22],{flow:1.4});
-  forestKit(S,{});
+  forestKit(S,o.trees||{});
   // tree counts follow the area (capped at 4x)
   const fd=o.forest===undefined?0.7:o.forest, ak=Math.min(Math.pow(size/900,2),4); const wy=o.water===undefined?(river?0.5:-1e9):o.water+0.5;
   if(fd>0){ scatter(S,hf,{proto:'pine',n:Math.floor(9000*fd*ak),ter,biomes:['forest','meadow'],density:(x,z,i)=>(i.b.b.name==='forest'?0.9:0.18)*fd,water:wy,slope:[0,0.75],clump:60,scale:[0.7,1.4],sink:0.2,seed});
@@ -176,17 +176,17 @@ function landscape(S,o={}){ const size=o.size||900, seed=o.seed||7, peaks=o.peak
   return {hf,ter,river}; }
 
 // ========== weather particles ==========
-// rain streaks around the eye (needs S.eye or o.c) and splashes on the ground (y), o: {n 1500, r 25, y 0, wind [x, z], speed 9, splash 300, c}
+// rain streaks around the eye (needs S.eye or o.c, the centre) and splashes on the ground (y), o: {n 1500, r 25, rmin 0, y 0, wind [x, z], speed 9, splash 300, c, col, s width 0.012, a alpha 0.35}
 function rain(S,o={}){ const r=mulberry32(o.seed||31), c=o.c||S.eye||[0,0,0], R=o.r||25, w=o.wind||[1,0], sp=o.speed||9, y0=o.y||0;
-  for(let i=0;i<(o.n||1500);i++){ const a=r()*6.283, d=Math.sqrt(r())*R; const p=[c[0]+Math.cos(a)*d,y0+r()*R*0.7,c[2]+Math.sin(a)*d];
-    S.part(p,{kind:'rain',s:0.012,c:o.c||'#cfd8e0',a:0.35+r()*0.3,vel:[w[0]*2,-sp,w[1]*2],stretch:0.09,seed:r()*99}); }
+  for(let i=0;i<(o.n||1500);i++){ const a=r()*6.283, d=(o.rmin||0)+Math.sqrt(r())*(R-(o.rmin||0)); const p=[c[0]+Math.cos(a)*d,y0+r()*R*0.7,c[2]+Math.sin(a)*d];
+    S.part(p,{kind:'rain',s:o.s||0.012,c:o.col||'#cfd8e0',a:(o.a||0.35)+r()*0.3,vel:[w[0]*2,-sp,w[1]*2],stretch:0.09,seed:r()*99}); }
   for(let i=0;i<(o.splash===undefined?300:o.splash);i++){ const a=r()*6.283, d=Math.sqrt(r())*R*0.7; const x=c[0]+Math.cos(a)*d, z=c[2]+Math.sin(a)*d, y=(o.ground?o.ground(x,z):y0)+0.02;
     S.part([x,y,z],{kind:'ring',s:0.05+r()*0.08,c:'#dfe8ee',a:0.5,n:[0,1,0],add:1,seed:r()*99});
     if(r()<0.4) S.part([x,y+0.05,z],{kind:'rain',s:0.01,c:'#e8eef2',a:0.6,vel:[(r()-0.5),1.5,(r()-0.5)],stretch:0.05,seed:r()*99}); }
   return S; }
-// snowfall around the eye, o: {n 1200, r 25, y 0, wind, c}
+// snowfall around the eye, o: {n 1200, r 25, y 0, wind, c (centre), col}
 function snowfall(S,o={}){ const r=mulberry32(o.seed||33), c=o.c||S.eye||[0,0,0], R=o.r||25;
-  for(let i=0;i<(o.n||1200);i++){ const a=r()*6.283, d=Math.sqrt(r())*R; S.part([c[0]+Math.cos(a)*d,(o.y||0)+r()*R*0.6,c[2]+Math.sin(a)*d],{kind:'smoke',s:0.025+r()*0.03,c:o.c||'#ffffff',a:0.9,lit:0.6,soft:0.05,seed:r()*99}); }
+  for(let i=0;i<(o.n||1200);i++){ const a=r()*6.283, d=Math.sqrt(r())*R; S.part([c[0]+Math.cos(a)*d,(o.y||0)+r()*R*0.6,c[2]+Math.sin(a)*d],{kind:'smoke',s:0.025+r()*0.03,c:o.col||'#ffffff',a:0.9,lit:0.6,soft:0.05,seed:r()*99}); }
   return S; }
 // dust kicked up at pos (local): o: {r 1, n 30, c, h}
 function dust(S,pos,o={}){ const p=S.wp(pos); S.emit({shape:'ring',r:o.r||1,dir:[0,1,0],n:o.n||30,speed:[0.4,1.4],gravity:0.3,drag:1.5,life:[1.5,3],kind:'smoke',
@@ -283,24 +283,49 @@ function trail(S,path,o={}){ const col=o.col||'#7fd8ff', w=o.w||0.08, eye=o.eye|
 
 // ========== cities ==========
 // building at the origin (footprint w x d, ground at y=0): o: {floors 6, fh 3.2, wall, glass, frame, style: 'modern'|'brick'|'glass'|'old', lit 0..1 (night: share of lit windows),
-//   shop: true (shop front on the ground floor), roof: true (roof units), seed}
-function building(S,o={}){ const r=mulberry32(o.seed||51), w=o.w||14, d=o.d||12, F=o.floors||6, fh=o.fh||3.2, H=F*fh, st=o.style||'modern';
-  const wall=o.wall||(st==='brick'?'#8a4b38':st==='old'?'#c9b48f':st==='glass'?'#3a4650':'#b9b6b0');
-  const wallM={c:wall,r:0.8,p:st==='brick'?'panels':'rock',s:st==='brick'?0.35:1.2,g:0.25,tri:0.6}, glassM={c:o.glass||'#1d2a33',r:0.08,m:0.6}, frameM={c:o.frame||'#3a3c40',r:0.5,m:0.4};
+//   shop: true (shop fronts, signs and awnings on the ground floor), balconies 0..1 (share of windows with one), roof: true (roof units), seed}
+// each style has its own wall palette, window shape, ledges and trims; lit windows vary in colour, strength and blinds, whole floors light up together
+function building(S,o={}){ const r=mulberry32(o.seed||51), w=o.w||14, d=o.d||12, F=o.floors||6, fh=o.fh||3.2, H=F*fh, st=o.style||'modern', pick=a=>a[Math.floor(r()*a.length)];
+  const wall=o.wall||pick({brick:['#8a4b38','#7a3f30','#9a5a42','#6e4a3c'],old:['#c9b48f','#d8c7a4','#b89a78','#c2a48a','#a9a08f'],glass:['#3a4650','#2f3b45','#45505a'],modern:['#b9b6b0','#9fa4a8','#cfc8bc','#8d8a84','#c4b7a6']}[st]||['#b9b6b0']);
+  // object space patterns: the triplanar ones cost about a third of a whole city render
+  const wallM={c:wall,r:0.8,p:st==='brick'?'panels':'rock',s:st==='brick'?0.35:1.2,g:0.25}, glassM={c:o.glass||'#1d2a33',r:0.08,m:0.6};
+  const frameM={c:o.frame||pick(['#3a3c40','#2b2a28','#d8d4cc','#4a3a2c']),r:0.5,m:0.3}, trimM={...shade(wall,st==='glass'?1.6:st==='brick'?1.45:0.82),r:0.7};
   S.at([0,H/2,0],[0,0,0],1,()=>S.box(w,H,d,wallM));
-  const lit=o.lit||0, warm=['#ffd9a0','#ffe8c0','#cfe6ff','#ffcf8a'];
-  const side=(L,face)=>{ const nc=Math.max(1,Math.floor(L/(st==='glass'?2:3))), cw=L/nc;
-    for(let f=(o.shop!==false?1:0);f<F;f++) for(let c=0;c<nc;c++){ const x=-L/2+(c+0.5)*cw, y=f*fh+fh*0.55, ww=cw*(st==='glass'?0.92:0.55), wh=fh*(st==='glass'?0.9:0.55);
-      const on=r()<lit; const m=on?{c:warm[Math.floor(r()*4)],e:0.18+r()*0.22,r:0.3}:glassM;
-      S.at([x,y,0.02],[0,0,0],1,()=>{ S.quad(ww,wh,m); if(st!=='glass') S.at([0,-wh/2-0.06,0.08],[0,0,0],1,()=>S.box(ww+0.2,0.1,0.16,frameM)); }); }
-    if(o.shop!==false){ S.at([0,fh*0.45,0.03],[0,0,0],1,()=>S.quad(L*0.86,fh*0.7,lit?{c:'#ffe2b0',e:0.3,r:0.2}:glassM)); S.at([0,fh*0.95,0.6],[0,0,0],1,()=>S.box(L*0.9,0.12,1.2,{c:o.awning||['#a83a32','#2f5d8a','#3c6e47'][Math.floor(r()*3)],r:0.8})); }
-    for(let f=1;f<F;f++) S.at([0,f*fh,0.1],[0,0,0],1,()=>S.box(L,0.18,0.2,frameM)); };
+  const lit=o.lit||0, warm=['#ffd9a0','#ffe8c0','#ffcf8a','#fff1d6','#ffc070','#cfe6ff','#9fc4ff'], neon=['#ff4f6a','#4fd8ff','#ffd24f','#b46bff','#5dff8a','#ff8a3d'];
+  const bal=o.balconies===undefined?({brick:0.3,old:0.35,modern:0.12}[st]||0):o.balconies, shop=o.shop!==false;
+  const side=L=>{ const nc=Math.max(1,Math.floor(L/(st==='glass'?2:st==='old'?2.6:3))), cw=L/nc, ww=cw*(st==='glass'?0.94:st==='old'?0.42:0.62), wh=fh*(st==='glass'?0.92:st==='old'?0.62:0.5);
+    for(let f=shop?1:0;f<F;f++){ const fl=r()<0.3?Math.min(1,lit*2):lit*0.6;   // floors lit together (an office, a party)
+      for(let c=0;c<nc;c++){ const x=-L/2+(c+0.5)*cw, y=f*fh+fh*0.55, on=r()<fl;
+        S.at([x,y,0.02],[0,0,0],1,()=>{ S.quad(ww,wh,on?{c:pick(warm),e:0.06+r()*0.3,r:0.3}:glassM);
+          if(on&&r()<0.4){ const bh=wh*(0.15+r()*0.55); S.at([0,wh/2-bh/2,0.01],[0,0,0],1,()=>S.quad(ww,bh,{c:pick(['#e8dcc4','#c9d3dc','#d9c2a0']),e:0.04,r:0.8})); }   // blinds
+          if(st!=='glass') S.at([0,-wh/2-0.06,0.08],[0,0,0],1,()=>S.box(ww+0.2,0.1,0.16,frameM));
+          if(st==='old') S.at([0,wh/2+0.14,0.07],[0,0,0],1,()=>S.box(ww+0.36,0.24,0.14,trimM));   // a stone lintel
+          if(bal>0&&f>1&&r()<bal) S.at([0,-wh/2-0.12,0.55],[0,0,0],1,()=>{ S.box(ww+0.7,0.12,1.1,trimM);
+            S.at([0,0.32,0.52],[0,0,0],1,()=>S.box(ww+0.7,0.5,0.03,{...frameM,p:'grate',s:0.12})); for(const sx of [-1,1]) S.at([sx*(ww/2+0.34),0.32,0],[0,0,0],1,()=>S.box(0.03,0.5,1.05,frameM)); });
+          else if(st==='modern'&&!on&&r()<0.1) S.at([0,-wh/2-0.45,0.25],[0,0,0],1,()=>S.box(0.8,0.5,0.45,{c:'#a7aaad',r:0.5,m:0.4,p:'grate',s:0.2}));   // an air conditioner
+        }); } }
+    // ledges: a band per floor (modern), every two floors in stone (brick), a cornice over the shops (old); mullions on glass
+    if(st==='glass') for(let c=0;c<=nc;c++) S.at([-L/2+c*cw,H/2+fh/2,0.05],[0,0,0],1,()=>S.box(0.1,H-fh,0.1,frameM));
+    else for(let f=1;f<F;f++) if(st==='modern'||(st==='brick'&&f%2===0)||(st==='old'&&f===1)) S.at([0,f*fh,0.12],[0,0,0],1,()=>S.box(L,st==='old'?0.36:0.2,st==='old'?0.34:0.24,trimM));
+    if(st==='old') for(const sx of [-1,1]) S.at([sx*(L/2-0.25),H/2,0.08],[0,0,0],1,()=>S.box(0.5,H,0.16,trimM));   // corner pilasters
+    if(shop){ const ns=Math.max(1,Math.round(L/7)), sw=L/ns;
+      for(let k=0;k<ns;k++) S.at([-L/2+(k+0.5)*sw,0,0],[0,0,0],1,()=>{ const sc=pick(neon), dr=r()<0.5?-1:1;
+        S.at([0,fh*0.42,0.03],[0,0,0],1,()=>S.quad(sw*0.84,fh*0.66,lit?{c:pick(warm),e:0.08+r()*0.12,r:0.2}:glassM));
+        S.at([dr*sw*0.3,fh*0.36,0.04],[0,0,0],1,()=>S.quad(1.1,fh*0.66,{c:'#1a1c1f',r:0.4}));   // the door
+        S.at([0,fh*0.86,0.7],[-14,0,0],1,()=>S.box(sw*0.86,0.08,1.4,{c:o.awning||pick(['#a83a32','#2f5d8a','#3c6e47','#c99a2e','#5a3a6e','#d9d6cf']),r:0.85,p:'stripes',s:0.5}));
+        S.at([0,fh*1.02,0.14],[0,0,0],1,()=>S.box(sw*(0.4+r()*0.35),0.42,0.1,{c:sc,e:lit?0.55:0.1,r:0.4})); });   // the sign
+      S.at([0,fh*1.18,0.12],[0,0,0],1,()=>S.box(L,0.2,0.22,trimM)); } };
   for(const [a,L,dz] of [[0,w,d/2],[180,w,d/2],[90,d,w/2],[270,d,w/2]]) S.at([0,0,0],[0,a,0],1,()=>S.at([0,0,dz],[0,0,0],1,()=>side(L)));
-  S.at([0,H+0.3,0],[0,0,0],1,()=>S.box(w+0.3,0.6,d+0.3,frameM));
+  S.at([0,H+0.3,0],[0,0,0],1,()=>S.box(w+0.3,0.6,d+0.3,st==='old'?trimM:frameM));
   if(o.roof!==false){ for(let i=0;i<3;i++) S.at([(r()-0.5)*w*0.6,H+0.9,(r()-0.5)*d*0.6],[0,0,0],1,()=>S.box(1.6,1.2,1.2,{c:'#8c8f93',r:0.5,m:0.5,p:'grate',s:0.4}));
     if(r()<0.5) S.at([w*0.25,H+2,-d*0.2],[0,0,0],1,()=>{ S.cyl(1,1,2.2,12,{c:'#6b5a48',r:0.8}); S.at([0,-1.6,0],[0,0,0],1,()=>S.cyl(0.1,0.1,1,4,frameM)); }); }
   return {h:H}; }
-// a city block grid: roads, sidewalks, lamps, buildings (taller towards the center), cars, trees; o: {nx 3, nz 3, block 44, street 14, seed, night: 0..1, cars 20, people: count (uses crowd), eye, ground: colour of the land around (false: none)}
+// traffic light at the origin, facing +Z: o: {h 3.6, on 0 red | 1 amber | 2 green}
+function trafficLight(S,o={}){ const h=o.h||3.6, on=o.on===undefined?2:o.on, m={c:'#2a2c2f',r:0.5,m:0.5};
+  S.at([0,h/2,0],[0,0,0],1,()=>S.cyl(0.07,0.08,h,8,m)); S.at([0,h-0.45,0.12],[0,0,0],1,()=>{ S.box(0.34,0.95,0.24,m);
+    ['#ff3b2f','#ffb02e','#3dff7a'].forEach((c,i)=>S.at([0,0.3-i*0.3,0.13],[0,0,0],1,()=>S.quad(0.18,0.18,i===on?{c,e:0.9}:{c:shade(c,0.25).c,r:0.3}))); }); }
+// a city block grid: roads, sidewalks, lamps, buildings (taller towards the center), crossings, traffic lights, street furniture, cars, trees;
+//   o: {nx 3, nz 3, block 44, street 14, seed, night: 0..1, cars 20 (driving), parked (0.8 x cars), props 6 (per block), people: count (uses crowd), eye, ground: colour of the land around (false: none)}
 function cityBlock(S,o={}){ const r=mulberry32(o.seed||61), nx=o.nx||3, nz=o.nz||3, B=o.block||44, Wd=o.street||14, T=B+Wd, X0=-nx*T/2, Z0=-nz*T/2, night=o.night||0;
   const asphalt={c:'#2b2d30',r:0.75,p:'rock',s:3,g:0.2}, walk={c:'#8d8a84',r:0.85,p:'panels',s:1.5};
   S.at([0,-0.05,0],[0,0,0],1,()=>S.box(nx*T+Wd,0.1,nz*T+Wd,asphalt));
@@ -320,11 +345,24 @@ function cityBlock(S,o={}){ const r=mulberry32(o.seed||61), nx=o.nx||3, nz=o.nz|
       S.at([lx,0.2,lz],[0,0,0],1,()=>{ lampPost(S,5); if(night>0.2){ S.light([0,4.6,0],'#ffcf8a',2.2*night,14,{size:0.2});
         // the pool of light on the ground and the glow of the bulb: visible even past the shaded lights (NL)
         S.part([0,0.06,0],{kind:'glow',s:5.5,c:'#ffb866',a:0.3*night,n:[0,1,0]}); S.part([0,4.55,0],{kind:'glow',s:0.6,c:'#ffd9a0',a:0.8*night}); } }); }
-    for(let t=0;t<4;t++){ const a=r()*6.283; S.at([cx+Math.cos(a)*(B/2-1.6),0.2,cz+Math.sin(a)*(B/2-1.6)],[0,r()*360,0],0.55,()=>roundTree(S,5)); } }
+    for(let t=0;t<4;t++){ const a=r()*6.283; S.at([cx+Math.cos(a)*(B/2-1.6),0.2,cz+Math.sin(a)*(B/2-1.6)],[0,r()*360,0],0.55,()=>roundTree(S,5)); }
+    // street furniture on the sidewalk, facing the road: benches, bins, hydrants
+    for(let k=0;k<(o.props===undefined?6:o.props);k++){ const t=(r()-0.5)*(B-10), e=B/2-1.1, [px,pz,ry]=[[t,-e,180],[t,e,0],[-e,t,270],[e,t,90]][Math.floor(r()*4)];
+      S.at([cx+px,0.2,cz+pz],[0,ry,0],1,()=>[()=>bench(S),()=>trashBin(S),()=>hydrant(S)][k%3]()); } }
+  // crossings and traffic lights at the intersections (none on the outer side of the border roads)
+  const zebra={c:'#e2ded2',r:0.7};
+  for(let i=0;i<=nx;i++) for(let j=0;j<=nz;j++){ const ix=X0+i*T, iz=Z0+j*T, e=Wd/2+1.6;
+    for(const [dx,dz] of [[e,0],[-e,0],[0,e],[0,-e]]){ if((i===0&&dx<0)||(i===nx&&dx>0)||(j===0&&dz<0)||(j===nz&&dz>0)) continue; const ax=dx!==0;
+      for(let k=-3;k<=3;k++) S.at([ix+dx+(ax?0:k*1.7),0.012,iz+dz+(ax?k*1.7:0)],[-90,ax?90:0,0],1,()=>S.quad(0.8,2.4,zebra)); }
+    for(const [sx,sz] of [[1,1],[-1,-1]]){ const x=ix+sx*(Wd/2+0.5), z=iz+sz*(Wd/2+0.5); if(Math.abs(x)<nx*T/2&&Math.abs(z)<nz*T/2) S.at([x,0.2,z],[0,sx>0?0:180,0],1,()=>trafficLight(S,{on:r()<0.5?0:2})); } }
   const cols=['#b3362d','#2e5f9a','#d9d6cf','#202326','#6c7a85','#d1a23a'];
   for(let c=0;c<(o.cars===undefined?20:o.cars);c++){ const alongX=r()<0.5, lane=(r()<0.5?-1:1)*Wd*0.22; const i=Math.floor(r()*(alongX?nz+1:nx+1));
     const p=alongX?[X0+r()*nx*T,0,Z0+i*T+lane]:[X0+i*T+lane,0,Z0+r()*nz*T];
     S.at(p,[0,alongX?(lane>0?90:-90):(lane>0?180:0),0],1,()=>car(S,{body:cols[Math.floor(r()*cols.length)]})); }
+  // cars parked along the curbs, out of the crossings
+  for(let c=0;c<(o.parked===undefined?Math.floor((o.cars===undefined?20:o.cars)*0.8):o.parked);c++){ const alongX=r()<0.5, lane=(r()<0.5?-1:1)*(Wd/2-1.2), i=Math.floor(r()*(alongX?nz+1:nx+1)), u=Wd/2+4+r()*(B-8);
+    const k=Math.floor(r()*(alongX?nx:nz)), p=alongX?[X0+k*T+u,0,Z0+i*T+lane]:[X0+i*T+lane,0,Z0+k*T+u];
+    S.at(p,[0,alongX?90:0,0],1,()=>car(S,{body:cols[Math.floor(r()*cols.length)]})); }
   if(o.people) crowd(S,{area:[X0,Z0,X0+nx*T,Z0+nz*T],n:o.people,y:0.2,eye:o.eye,seed:(o.seed||61)+5,keep:(x,z)=>lots.every(l=>Math.abs(l[0]-x)>B/2-3||Math.abs(l[1]-z)>B/2-3)});
   return {lots}; }
 // interior room (open towards +Z for the camera): o: {w 6, d 5, h 2.8, wall, floor, window: true (light from it), furniture: true, lamp: true, night}
