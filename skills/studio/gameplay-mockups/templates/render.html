@@ -1,25 +1,89 @@
 <!doctype html><html><head><meta charset="utf-8">
-<style>html,body{margin:0;overflow:hidden;background:#000}canvas,#hud{position:absolute;left:0;top:0}</style>
-<script src="engine.js"></script><script src="models.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="scenes.js"></script>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas,#hud{position:absolute;left:0;top:0}#live{position:fixed;right:8px;bottom:6px;font:12px sans-serif;color:#fff8;pointer-events:none}</style>
+<script src="engine.js"></script><script src="models.js"></script><script src="world.js"></script><script src="assets.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="scenes.js"></script>
 </head><body><div id="hud"></div>
 <script>
-// One page renders any number of scenes: __run(name) builds a fresh canvas (the WebGL context of the previous scene is released),
-// renders, fills the HUD, then sets __done once the fonts are loaded and two frames are drawn. ?s=name renders one scene at load.
+// One page renders any number of scenes: __run(name, opts) builds the scene (a scene function may be async: assets), renders it into a
+// fresh canvas (the WebGL context of the previous render is released), fills the HUD, then sets __done once the fonts are loaded and two
+// frames are drawn. ?s=name renders one scene at load; ?live=1 adds the live preview (orbit with the mouse, reload when a file changes).
+// opts: {look: a LOOKS name, ss: supersample factor (2 = 4x pixels, 0.5 = a fast half-size draft), accum: jittered frames averaged
+//   (anti-aliasing), t: time in s, frame: {i, n} (FRAME for the scene), orbit: degrees around the target,
+//   layer: [near, far, sky] (alpha cut by distance), hud: false to hide it, metrics: true for the image numbers (__info.metrics)}
 const q=new URLSearchParams(location.search); const W=+(q.get('w')||1920), H=+(q.get('h')||1080);
 document.body.style.width=W+'px'; document.body.style.height=H+'px';
-const hud=document.getElementById('hud'); hud.style.width=W+'px'; hud.style.height=H+'px'; hud.style.transform=`scale(${W/1920})`; hud.style.transformOrigin='0 0';
-let cv=null;
-function __run(n){
+const hud=document.getElementById('hud'); hud.style.width='1920px'; hud.style.height=Math.round(1920*H/W)+'px'; hud.style.transform=`scale(${W/1920})`; hud.style.transformOrigin='0 0';
+let cv=null; window.FRAME={i:0, n:1, t:0, u:0};
+const HALTON=i=>{ const h=(b, n)=>{ let f=1, r=0; while(n>0){ f/=b; r+=f*(n%b); n=Math.floor(n/b); } return r; }; return [h(2, i+1)-0.5, h(3, i+1)-0.5]; };
+const freeGL=c=>{ const g=c.getContext('webgl2'); const lose=g&&g.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext(); c.remove(); };
+
+// one render of the scene into a new WebGL canvas (the caller frees it)
+function shot(sc, P, w, h){ const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.width=W+'px'; c.style.height=H+'px'; return {c, r:render(sc.S, P, c)}; }
+// a camera turned by deg degrees around its target (turntables)
+function orbitCam(cam, deg){ const a=deg*Math.PI/180, t=cam.target, d=sub(cam.pos, t), c=Math.cos(a), s=Math.sin(a);
+  return {...cam, pos:[t[0]+d[0]*c+d[2]*s, cam.pos[1], t[2]-d[0]*s+d[2]*c]}; }
+
+// numbers of the final image, for the cheap checks (no need to look at a render that is black, blown out or flat)
+function metrics(src){ const w=160, h=Math.round(160*src.height/src.width), c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d=g.getImageData(0, 0, w, h).data, L=[];
+  let sat=0, clip=0, crush=0; for(let i=0;i<d.length;i+=4){ const r=d[i]/255, gg=d[i+1]/255, b=d[i+2]/255, l=0.2126*r+0.7152*gg+0.0722*b, mx=Math.max(r, gg, b), mn=Math.min(r, gg, b);
+    L.push(l); sat+=mx>0?(mx-mn)/mx:0; if(mx>0.985) clip++; if(mx<0.02) crush++; }
+  const n=L.length, mean=L.reduce((a, b)=>a+b, 0)/n, sd=Math.sqrt(L.reduce((a, b)=>a+(b-mean)**2, 0)/n); L.sort((a, b)=>a-b);
+  const m={luma:+mean.toFixed(3), p2:+L[Math.floor(n*0.02)].toFixed(3), p98:+L[Math.floor(n*0.98)].toFixed(3), sd:+sd.toFixed(3), sat:+(sat/n).toFixed(3),
+    clip:+(clip/n*100).toFixed(1), crush:+(crush/n*100).toFixed(1)}, warn=[];
+  if(sd<0.015) warn.push('empty (one flat colour: broken scene or camera inside an object?)');
+  else { if(m.luma<0.08) warn.push('dark'); if(m.luma>0.78) warn.push('washed out'); if(m.clip>10) warn.push(`clipped ${m.clip}%`); if(m.crush>40) warn.push(`crushed blacks ${m.crush}%`);
+    if(m.p98-m.p2<0.2) warn.push('flat contrast'); }
+  m.warn=warn; return m; }
+
+async function __run(n, o={}){
   window.__done=false; window.__err=null; window.__info=null; hud.innerHTML='';
-  if(cv){ const old=cv.getContext('webgl2'); const lose=old&&old.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext(); cv.remove(); }
-  cv=document.createElement('canvas'); cv.width=W; cv.height=H; cv.style.width=W+'px'; cv.style.height=H+'px'; document.body.insertBefore(cv,hud);
+  document.documentElement.style.background=document.body.style.background=o.layer&&!o.layer[2]?'transparent':''; // alpha layers: no black page behind
+  if(cv){ if(cv.getContext('webgl2')) freeGL(cv); else cv.remove(); cv=null; }
   try{ if(!SCENES[n]) throw new Error(`no scene '${n}' in scenes.js`);
-    const sc=SCENES[n](); const t0=performance.now(); const r=render(sc.S,sc.P,cv);
-    if(W!==1920){ const k=W/1920; const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k,v[1]/k,v[2]]; }; }
-    hud.innerHTML=hudTheme(sc.theme||'flat',sc.themeOver||{})+(sc.hud?sc.hud(r):'');
-    window.__info={tris:sc.S.triCount(),ms:(performance.now()-t0)|0,name:sc.name||null};
-    document.fonts.ready.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__done=true; }))); }
+    const fr=o.frame||{i:0, n:1}; window.FRAME={i:fr.i, n:fr.n, u:fr.n>1?fr.i/fr.n:0, t:o.t||0};
+    const t0=performance.now(), sc=await SCENES[n](); const P0={...sc.P};
+    if(o.look) P0.look=o.look; if(o.t!==undefined&&P0.t===undefined) P0.t=o.t;
+    if(o.orbit) P0.cam=orbitCam(P0.cam, o.orbit);
+    if(o.layer){ P0.clip=[o.layer[0], o.layer[1]]; if(!o.layer[2]){ P0.alpha=true; P0.skyOn=false; } } // the back layer keeps its sky, opaque
+    const ss=Math.min(Math.max(o.ss||1, 0.25), 4), N=Math.max(o.accum||1, 1), rw=Math.round(W*ss), rh=Math.round(H*ss);
+    let r=null;
+    if(ss===1&&N===1){ const s=shot(sc, P0, rw, rh); cv=s.c; r=s.r; document.body.insertBefore(cv, hud); }
+    else { // supersampled, draft or accumulated: averaged in float, shown in a 2D canvas
+      const out=document.createElement('canvas'); out.width=W; out.height=H; const og=out.getContext('2d', {willReadFrequently:true}); og.imageSmoothingQuality='high';
+      const acc=N>1?new Float32Array(W*H*4):null;
+      for(let i=0;i<N;i++){ const s=shot(sc, N>1?{...P0, jitter:HALTON(i).map(v=>v*ss)}:P0, rw, rh); if(!r) r=s.r;
+        let src=s.c; // halve step by step: a clean box filter for any ss
+        for(let k=ss;k>2.01;k/=2){ const t=document.createElement('canvas'); t.width=Math.round(W*k/2); t.height=Math.round(H*k/2);
+          const tg=t.getContext('2d'); tg.imageSmoothingQuality='high'; tg.drawImage(src, 0, 0, t.width, t.height); if(src!==s.c) src.width=0; src=t; }
+        og.clearRect(0, 0, W, H); og.drawImage(src, 0, 0, W, H); if(src!==s.c) src.width=0; freeGL(s.c);
+        if(acc){ const d=og.getImageData(0, 0, W, H).data; for(let j=0;j<d.length;j++) acc[j]+=d[j]; } }
+      if(acc){ const img=og.createImageData(W, H); for(let j=0;j<acc.length;j++) img.data[j]=acc[j]/N; og.putImageData(img, 0, 0); }
+      cv=out; document.body.insertBefore(cv, hud); }
+    const k=rw/1920; if(k!==1){ const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k, v[1]/k, v[2]]; }; }
+    if(o.hud!==false&&!o.layer) hud.innerHTML=hudTheme(sc.theme||'flat', sc.themeOver||{})+(sc.hud?sc.hud(r):'');
+    window.__info={tris:sc.S.triCount(), ms:(performance.now()-t0)|0, name:sc.name||null, metrics:o.metrics&&!P0.alpha?metrics(cv):null};
+    await document.fonts.ready; requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__done=true; })); }
   catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
 }
-if(q.get('s')) __run(q.get('s'));
+
+// ---------- live preview (open through `shoot.py <game> --serve`): drag = orbit, wheel = zoom, R = reset, the page reloads on save ----------
+function live(n){
+  const tag=document.createElement('div'); tag.id='live'; document.body.appendChild(tag);
+  const keep=SCENES[n]; let base=null, yaw=0, zoom=1, busy=false, again=null;
+  SCENES[n]=async()=>{ const sc=await keep(); base=base||sc.P.cam; const c=orbitCam(base, yaw), d=sub(c.pos, c.target);
+    sc.P={...sc.P, cam:{...c, pos:add(c.target, mul(d, zoom))}}; return sc; };
+  const draw=async(fast)=>{ if(busy){ again=fast; return; } busy=true; const t=performance.now();
+    await __run(n, {ss:fast?0.5:1}); tag.textContent=window.__err?window.__err.split('\n')[0]:`${n} - ${(performance.now()-t)|0} ms - drag: orbit, wheel: zoom, R: reset`;
+    busy=false; if(again!==null){ const f=again; again=null; draw(f); } };
+  let drag=null; addEventListener('mousedown', e=>{ drag=e.clientX; }); addEventListener('mouseup', ()=>{ drag=null; draw(false); });
+  addEventListener('mousemove', e=>{ if(drag===null) return; yaw+=(e.clientX-drag)*0.3; drag=e.clientX; draw(true); });
+  addEventListener('wheel', e=>{ zoom*=e.deltaY>0?1.1:1/1.1; draw(false); });
+  addEventListener('keydown', e=>{ if(e.key==='r'||e.key==='R'){ yaw=0; zoom=1; draw(false); } });
+  // reload when a file of the game changes (http only: a file:// page cannot read its files)
+  const files=['scenes.js', 'game.js', 'engine.js', 'models.js', 'world.js', 'assets.js', 'hud.js']; let seen=null;
+  const poll=async()=>{ try{ const all=(await Promise.all(files.map(f=>fetch(f, {cache:'no-store'}).then(x=>x.ok?x.text():'')))).join('\n');
+    if(seen!==null&&all!==seen) location.reload(); seen=all; }catch(e){ /* not served over http: no auto-reload */ } setTimeout(poll, 1000); };
+  draw(false); if(location.protocol.startsWith('http')) poll();
+}
+if(q.get('s')){ if(q.get('live')) live(q.get('s')); else __run(q.get('s'), {look:q.get('look')||undefined, ss:+(q.get('ss')||1), accum:+(q.get('accum')||1)}); }
 </script></body></html>

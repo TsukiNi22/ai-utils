@@ -18,14 +18,17 @@ File Description:
 ##  Dominant colors of reference images, to set the palette: python3 palette.py image1.png [image2.jpg...]
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 import sys # Used for argv, exit
-from PIL import Image # Used for open
 
 COLORS = 10
 
 def main() -> int:
+    if "-h" in sys.argv or "--help" in sys.argv:
+        print("usage: palette.py image1.png [image2.jpg...]\n", end="")
+        return 0
     if len(sys.argv) < 2:
         sys.stderr.write("usage: palette.py image1.png [image2.jpg...]\n")
         return 2
+    from PIL import Image # pylint: disable=import-outside-toplevel
     for path in sys.argv[1:]:
         image = Image.open(path).convert("RGB")
         image.thumbnail((320, 320))
