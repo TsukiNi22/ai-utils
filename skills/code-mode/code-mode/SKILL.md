@@ -12,7 +12,7 @@ hooks:
             [ -f "$d/scripts/codemode.sh" ] && exec sh "$d/scripts/codemode.sh" hook remind compress; done; exit 0
           timeout: 15
 metadata:
-  summary: 'Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop.'
+  summary: 'Code mode for the local MCP servers: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results). One engine without dependency, two entries picked by themselves (MCP tools `search` / `call` / `execute` / `job`, or a command line), background jobs, usage limits waited and partial failures resumed without redoing what succeeded, recipes kept like a cache, measured result sizes, profiles for Blender and Roblox Studio, hooks (reminder, compressor, Bash output cap), optional OS sandbox; `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop.'
 ---
 
 # Code mode: the local MCP servers driven by code
@@ -67,6 +67,7 @@ costs more than a direct one: **choose per task** (section 3).
   row on a server codemode reaches (none for a claude.ai connector or a plugin server: there is no other way), a direct
   result over ~6,000 tokens is replaced by a preview and the path of the full text, and a result wrapped as
   `{"result": "<text>"}` comes back as its plain text.
+- Bash cap (setup flag `cap`): long Bash outputs keep head + tail. The rest is in the named file.
 
 ```bash
 cm search                                  # the servers and what they hold

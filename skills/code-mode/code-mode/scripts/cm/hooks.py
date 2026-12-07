@@ -1,12 +1,13 @@
-"""The Claude Code hook (PostToolUse on the MCP tools): sizes learned, the reminder and the compressor.
+"""The Claude Code hook (PostToolUse on the MCP tools, and on Bash for the cap): sizes learned, reminder, compressor, cap.
 
-`codemode.py hook [remind] [compress]` reads the hook event on stdin and answers on stdout:
+`codemode.py hook [remind] [compress] [cap]` reads the hook event on stdin and answers on stdout:
 - always: the size of the direct result is recorded (search shows it next to the tool) and counted for the stats;
 - remind: at the Nth direct call in a row on a server codemode can reach, or after one big result, one line tells to use
   codemode (a server it cannot reach - a claude.ai connector, a plugin server - gets no reminder, only its record);
 - compress: a direct result over the threshold is replaced by a preview, its shape and the path of the full text; a
   result that Claude Code hands over as `{"result": "<the text, escaped again>"}` is given back as the text itself
-  (the same content, 5 to 25% fewer tokens).
+  (the same content, 5 to 25% fewer tokens);
+- cap: a Bash output over `bash_cap.chars` keeps its head and its tail, the whole kept in a file (bashcap).
 The same event may reach two hooks (the one of the skill and the one of the settings): a lock per session and the id of
 the call make the second one apply only the flags the first did not have, never a second record or reminder.
 It costs nothing in the context while it has nothing to say. Checked on Claude Code 2.1.331: the result of an MCP tool
@@ -124,11 +125,17 @@ def run(flags: list[str]) -> int:
     if os.environ.get("CODEMODE_HOOK_DEBUG"):  # keep the events as received, to check the shape a client sends
         with open(os.environ["CODEMODE_HOOK_DEBUG"], "a", encoding="utf-8") as file:
             file.write(raw.strip() + "\n")
-    name = str(event.get("tool_name") or "") if isinstance(event, dict) else ""
-    if not name.startswith("mcp__") or event.get("hook_event_name") != "PostToolUse":
+    if not isinstance(event, dict):
+        return 0
+    name = str(event.get("tool_name") or "")
+    if event.get("hook_event_name") != "PostToolUse" or not (name.startswith("mcp__") or (name == "Bash" and "cap" in flags)):
         return 0
     session = str(event.get("session_id") or "default")
-    server, tool = split(name)
+    if name == "Bash":
+        from . import bashcap  # only for Bash: the MCP path stays as light as it was
+        if not bashcap.needed(event, load_config(session)):
+            return 0  # a short output (most of them): no lock, no state
+    server, tool = split(name) if name != "Bash" else ("Bash", "output")
     state_path = sub("run") / f"hook-{safe_name(session)}.json"
     with locked(sub("run") / f"hook-{safe_name(session)}.lock"):
         state = read_json(state_path, {})
@@ -138,27 +145,46 @@ def run(flags: list[str]) -> int:
                 state["streak"] = {}
                 write_json(state_path, state)
             return 0
-        output = handle(event, flags, session, server, tool, state)
+        output = capped(event, session, state) if name == "Bash" else handle(event, flags, session, server, tool, state)
         write_json(state_path, state)
     if output:
         sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", **output}}, ensure_ascii=False) + "\n")
     return 0
 
-def handle(event: dict, flags: list[str], session: str, server: str, tool: str, state: dict) -> dict:
-    """The steps of this hook not done yet for this call (record, compress, remind); the answer of the hook."""
-    response = event.get("tool_response")
-    name = f"mcp__{server}__{tool}"
-    key, by_id = event_key(event, name, response)
+def claim(state: dict, event: dict, name: str, wanted: set[str]) -> set[str]:
+    """The steps of this hook not done yet for this call by another hook (two hooks may get the same event); claimed."""
+    key, by_id = event_key(event, name, event.get("tool_response"))
     handled = state.setdefault("handled", {})
     earlier = handled.get(key) if isinstance(handled.get(key), dict) else {}
     fresh = by_id or time.time() - float(earlier.get("t") or 0) < HANDLED_WINDOW
     done = set(earlier.get("did") or []) if fresh else set()
-    todo = ({"record"} | {flag for flag in flags if flag in ("remind", "compress")}) - done
+    todo = wanted - done
+    if todo:
+        handled[key] = {"did": sorted(done | todo), "t": time.time()}
+        for old in list(handled)[:-HANDLED_KEEP]:
+            handled.pop(old, None)
+    return todo
+
+def capped(event: dict, session: str, state: dict) -> dict:
+    """A Bash output over the cap: its head and its tail, the whole in a file (once per call)."""
+    if not claim(state, event, "Bash", {"cap"}):
+        return {}
+    from . import bashcap
+    config = load_config(session)
+    new, cut = bashcap.apply(event, config, session)
+    if new is None:
+        return {}
+    if cut:
+        audit.log({"op": "cut", "session": session, "server": "Bash", "tool": "output", "cut": cut}, config)
+    return {"updatedToolOutput": new}
+
+def handle(event: dict, flags: list[str], session: str, server: str, tool: str, state: dict) -> dict:
+    """The steps of this hook not done yet for this call (record, compress, remind); the answer of the hook."""
+    response = event.get("tool_response")
+    name = f"mcp__{server}__{tool}"
+    todo = claim(state, event, name, {"record"} | {flag for flag in flags if flag in ("remind", "compress")})
     if not todo:
         return {}
-    handled[key] = {"did": sorted(done | todo), "t": time.time()}
-    for old in list(handled)[:-HANDLED_KEEP]:
-        handled.pop(old, None)
     config = load_config(session)  # the thresholds of the priority of this session
     cwd = str(event.get("cwd") or os.getcwd())
     reach = reachable(server, cwd, config)

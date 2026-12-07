@@ -40,6 +40,12 @@ DEFAULTS: dict = {
     "compress_over_tokens": 6000,  # hook: a direct MCP result over this is replaced by a preview (measured: smaller ones are read back)
     "preview_chars": 2000,  # the size of that preview
     "remind_after": 3,  # hook: direct calls in a row on one server before the reminder
+    "bash_cap": {  # hook flag cap: a Bash output over chars keeps its head and its tail, the whole kept in a file
+        "chars": 4000,  # 0 = off; CODEMODE_CAP=<chars> in a command or in the environment of Claude Code wins
+        "head_chars": 1500,  # the head kept, the rest of chars goes to the tail (the end: results, errors, summaries)
+        "keep_files": 200,  # the newest whole outputs kept
+        "exclude": [r"^\s*(?:command\s+|\\)?(?:head|tail|sed\s+-n)\b", r"\bgit\s+(?:diff|show)\b"],  # never cut (re.search)
+    },
     "retry_attempts": 3,  # tries of one call on a usage limit / transient failure
     "retry_max_wait_s": 30,  # a longer wait is not slept: the failure is reported with its delay
     "pmap_limit": 8,  # parallel calls of one pmap
