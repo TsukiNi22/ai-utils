@@ -87,6 +87,6 @@ the other, accept the tension (noted in the risks). Answers can open new incoher
 - Next steps through the popup: **do it now**, **backlog** (the task list, or a file the user names), **later**.
   Useful links, offered when they fit:
   - `better-clarify` to turn the part to build first into a full build spec before any code;
-  - `gameplay-mockups` to see a game idea as fake gameplay screenshots and an art direction brief (games only);
+  - `gameplay-mockups` to see a game idea (or a product, a place) as fake screenshots or renders and an art direction brief;
   - `presentation` to pitch the idea to others.
 - Git rules stay those of the user's CLAUDE.md and `git-conventions`.
