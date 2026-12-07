@@ -1,6 +1,6 @@
 ---
 name: cpp
-description: Router for every C++ task of the user - looks at the request and the project, then loads the right C++ skills (cpp-project, cpp-class, cpp-style, cpp-comments, cmake-style, libutils, libutils-exception, cpp-tests, coverage, benchmark, ci-cd). Invoke manually with /cpp.
+description: Router for every C++ task of the user - looks at the request and the project, then loads the right C++ skills (project, classes, style, comments, CMake, libutils, tests, coverage, benchmark, CI: the table of its body). Invoke manually with /cpp.
 disable-model-invocation: true
 metadata:
   summary: 'Loads `cpp-project`, `cpp-class`, `cpp-style`, `cpp-comments`, `cmake-style`, `cpp-tests`, `audit-bugs`, `audit-quality`, `libutils`, `libutils-exception`, `libutils-install`, `libutils-setup`, `coverage`, `benchmark`, `ci-cd`.'

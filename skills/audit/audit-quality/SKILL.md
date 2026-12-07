@@ -1,6 +1,6 @@
 ---
 name: audit-quality
-description: Audit the cleanliness and conventions of a project (the user's coding style, comments, file layout, CMake, git history, tests coverage, docs, hygiene) and deliver the result as a PDF report in the user's report style. Use whenever the user asks for an audit of cleanliness / quality / conventions / style / code hygiene, a "rapport de propreté", or a review of a whole project against his conventions (not for bugs/UB: audit-bugs).
+description: Audit the cleanliness and conventions of a project (the user's coding style, comments, file layout, CMake, git history, tests coverage, docs, hygiene) and deliver the result as a PDF report in the user's report style. Use whenever the user asks for an audit of cleanliness / quality / conventions / style / code hygiene, or a review of a whole project against his conventions: "is the code clean", "quality audit", "check my conventions", "rapport de propreté", "audit de proprete", "le code est propre ?", "verifie les conventions". Bugs / UB: audit-bugs; security: audit-security.
 metadata:
   summary: 'Cleanliness / conventions audit of a project (`scripts/collect.py` metrics + review against the style skills) delivered as a PDF report.'
 ---

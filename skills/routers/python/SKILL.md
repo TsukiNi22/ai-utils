@@ -1,6 +1,6 @@
 ---
 name: python
-description: Router for every Python task of the user - looks at the request and the project, then loads the right Python skills (python-project, python-class, python-style, python-comments, tests, ci-cd, benchmark). Invoke manually with /python.
+description: Router for every Python task of the user - looks at the request and the project, then loads the right Python skills (project, classes, style, comments, tests, CI, benchmark: the table of its body). Invoke manually with /python.
 disable-model-invocation: true
 metadata:
   summary: 'Loads `python-project`, `python-class`, `python-style`, `python-comments`, `tests`, `ci-cd`, `benchmark`.'
