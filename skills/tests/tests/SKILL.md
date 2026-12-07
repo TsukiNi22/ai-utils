@@ -17,7 +17,7 @@ Everything else follows this file.
   `ctest`/`pytest`/`vitest` config, CI step running tests.
 - **A framework is already used: reuse it, say so, don't ask.**
 
-## 2. Ask (AskUserQuestion, French) when nothing is in place
+## 2. Ask (questions popup, French) when nothing is in place
 One question per language to set up, the default first with "(Recommandé)":
 
 | Language | Options (default first) |

@@ -8,7 +8,7 @@ metadata:
 # Ideation (ideas, recommendations, opinions, variants)
 
 The user wants **ideas or an opinion**, not code yet: think, propose, let them choose with `interactive-questions`
-(AskUserQuestion popup, French labels, never a numbered list to answer in the text), then act on what was chosen.
+(the questions popup, French labels, never a numbered list to answer in the text), then act on what was chosen.
 
 **Subject given with the skill:** the text after `/ideation` if any, otherwise the latest request of the user (the
 project, feature, text or ideas it talks about).
@@ -37,9 +37,9 @@ the user is said weak with the reason, never praised to please; uncertainty is s
 
 ## 3. Ask (skill `interactive-questions`, load it)
 - A few lines of text first when the ideas need explaining (the themes, the trade-offs), then the popup.
-- **New ideas / recommendations**: one question per theme, `multiSelect: true` ("Lesquelles garder ?"), 2-4 options
-  each (an idea = a label of 1-5 words + its description with effort and gain); more ideas than fit: several rounds,
-  the strongest first. Recommended ones marked `(Recommended)`.
+- **New ideas / recommendations**: one question per theme, `multiSelect: true` ("Lesquelles garder ?"), the ideas
+  as options within the sizes of the tool (an idea = a label of 1-5 words + its description with effort and gain);
+  more ideas than fit: categories (xcluster) or several rounds, the strongest first. Recommended ones marked `(Recommended)`.
 - **Opinion**: one question per idea: keep as is / keep with the change proposed / replace by the alternative / drop.
 - **Variants**: single choice per idea with a `preview` for each variant (ASCII mockup, code, config, text, a name).
 - Then, for the kept ones, a round on **how deep / when**: do it now, plan it (tasks / backlog), a mockup or POC

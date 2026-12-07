@@ -59,7 +59,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
   internals in a nested namespace, family umbrella header `templates/family.hpp`). Write the planned
   tree `include/<path>/X.hpp -> namespace` before generating.
 
-## 2. Ask (one AskUserQuestion call, before writing anything)
+## 2. Ask (one call of the questions popup, before writing anything)
 Always ask the header question, in French, and add in the same call any missing info from step 1
 (name, module, kind, namespace when ambiguous). Header question:
 - **Xartania (Recommandé)**: default `XARTANIA` banner.

@@ -19,7 +19,7 @@ pass and a list. The end: a **PDF only** report of what was found and fixed.
   outside** (network ports, HTTP routes, sockets, files it reads, command line, environment, IPC, plugins) - the attack
   surface, written down once and kept up to date across the passes.
 - Its tests and how to build them: a pass ends with the build and the tests green.
-- Fixes are part of this skill (the user asked for them): no question for each one. Ask (one AskUserQuestion call,
+- Fixes are part of this skill (the user asked for them): no question for each one. Ask (one call of the questions popup,
   French) only when a fix changes a behaviour the user relies on (a protocol, an option, a default, data on disk) or
   needs an architectural choice; the rest is fixed directly. Never commit or push (the user's git rules), never delete data.
 - Mode: one agent by default. Subagents in parallel (one per area of the attack surface) only when the user asks or

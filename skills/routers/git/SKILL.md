@@ -35,5 +35,5 @@ release, PR...).
 - Never commit / push / tag / release / open a PR without an explicit request in the current message: write the
   message and suggest the command otherwise. Asking to commit the current changes (`git-commit`) is that request for
   the local commits only; the push stays a suggestion.
-- No AI attribution (Co-Authored-By, "Generated with") except where the user allowed it (the ai-utils repository).
+- No AI attribution (Co-Authored-By, "Generated with") except in the repositories whose `CLAUDE.md` allows it (ex: ai-utils, the xsuite repositories).
 - Start the answer with one line listing the loaded skills.

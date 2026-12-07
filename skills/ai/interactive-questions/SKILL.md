@@ -1,16 +1,28 @@
 ---
 name: interactive-questions
-description: Ask the user through the built-in interactive questions (AskUserQuestion, a QCM / Q&A popup with options) instead of a list in the text - questions, proposals, ideas, choices, rounds of ideas, a decision between approaches, what to do next - in Tsukini's way (French labels, 1-4 questions per call, 2-4 options each, the recommended one first, multi choice when they add up, previews to compare, the answers read and followed exactly). Use whenever the user says "propose en qcm", "q&a", "demande-moi", "pose-moi des questions", "propose plusieurs choix / idées", "laisse-moi choisir", or when several options exist and the choice is really theirs.
+description: Ask the user through the built-in interactive questions (AskUserQuestion, a QCM / Q&A popup with options) instead of a list in the text - questions, proposals, ideas, choices, rounds of ideas, a decision between approaches, what to do next - in Tsukini's way (French labels, the sizes of the tool - xcluster ask or AskUserQuestion - the recommended one first, multi choice when they add up, previews to compare, the answers read and followed exactly). Use whenever the user says "propose en qcm", "q&a", "demande-moi", "pose-moi des questions", "propose plusieurs choix / idées", "laisse-moi choisir", or when several options exist and the choice is really theirs.
 metadata:
-  summary: 'Asks through the built-in QCM / Q&A popup (AskUserQuestion) instead of a list in the text: questions, proposals, ideas, choices, rounds of ideas; French labels, 1-4 questions × 2-4 options, the recommended one first, multi choice, previews to compare, the answers (and their notes) followed exactly. Works in xcluster too (its popups, the voice, *Global answers*).'
+  summary: 'Asks through the QCM / Q&A popup (the xcluster ask tool or AskUserQuestion, with their sizes) instead of a list in the text: questions, proposals, ideas, choices, rounds of ideas; French labels, the recommended one first, multi choice, previews to compare, the answers (and their notes) followed exactly. Works in xcluster too (its popups, the voice, *Global answers*).'
 ---
 
 # Interactive questions (QCM / Q&A)
 
-When the user has to choose, ask with the **AskUserQuestion** tool (the built-in popup: options, *Other* typed,
-multi choice, previews), never with a numbered list in the answer. It also works in xcluster: the question of a
-sub-session pops up there (terminal, window, web page, phone, the voice), and *Global answers* lets its global session
-answer it.
+When the user has to choose, ask with the **questions popup** (options, *Other* typed, multi choice, previews), never
+with a numbered list in the answer. In xcluster the popup of a sub-session shows there (terminal, window, web page,
+phone, the voice), and *Global answers* lets its global session answer it.
+
+## Which tool
+The sizes come from the tool of the session; the other skills say "the questions popup" and follow this table.
+
+| Where | Tool | Sizes per call |
+|---|---|---|
+| xcluster (AskUserQuestion taken away) | `mcp__xcluster__ask` (load it with ToolSearch when deferred) | 8 questions × 12 options; or up to 8 `categories` of 8 questions each |
+| Claude Code | AskUserQuestion | 1-4 questions × 2-4 options |
+| No popup (claude.ai, a script) | a short numbered list in the text, the recommended one first | - |
+
+- A big set (a clarification, an audit, a survey) in xcluster: one call with `categories` (one per theme, a one-line
+  `description` each) instead of several rounds.
+- The limits of the tool are the only ones: never cut a set to 4 when the tool takes more.
 
 ## When
 - The user asks for it: "propose en qcm / q&a", "demande-moi", "pose-moi des questions", "propose plusieurs idées /
@@ -21,19 +33,19 @@ answer it.
   ask "should I go on?" / "is it OK?" (do it; a plan is confirmed by its own mechanism).
 
 ## How
-- One call with **1 to 4 questions** asked together (related ones in the same popup), each with **2 to 4 options**;
-  *Other* is added by the tool: never write an "Other" option.
+- One call per theme (related questions in the same popup), within the sizes of the tool (table above), at least 2
+  options each; *Other* is added by the tool: never write an "Other" option.
 - Text in **the language of the user** (French here): `question` ends with `?`, `header` ≤ 12 characters (a chip:
   "Nom", "Style", "Portée"), `label` 1-5 words, `description` = what it means, its trade-off (cost, risk, time).
 - The **recommended** option first, its label ending with `(Recommended)`; at most one per question.
 - `multiSelect: true` when the options add up (ideas to keep, features, files, notifications...); false when they
   exclude each other.
-- `preview` (single choice only) to compare concrete things side by side: ASCII mockups of a UI, code, a config, a
-  diagram, an icon / logo drawn in text.
+- `preview` to compare concrete things side by side (AskUserQuestion: single choice only): ASCII mockups of a UI,
+  code, a config, a diff, a diagram, an icon / logo drawn in text; on every option once one has it.
 - A whole ideation (new ideas on a subject, recommendations, an opinion, variants of ideas): the `ideation` skill; a seed grown into a full idea document: `better-ideation`; a short
   prompt turned into a full spec: `better-clarify`.
-- Many ideas: several rounds (4 questions × 4 options max per call), grouped by theme ("Claude Code", "Confort",
-  "Contrôles"...), then a short recap of what was kept (and stored as tasks / backlog when asked).
+- Many ideas: grouped by theme ("Claude Code", "Confort", "Contrôles"...), in categories (xcluster) or several rounds
+  (AskUserQuestion), then a short recap of what was kept (and stored as tasks / backlog when asked).
 - A question whose answer needs explaining first: explain in a few lines, then ask. "Explique plus" / "clarifie" as an
   answer: detail each option (what happens, an example, its risks), then ask again with the same options refined.
 

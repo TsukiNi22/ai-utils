@@ -47,11 +47,11 @@ Five groups:
 Last, the **biggest folders of the home** (information only, never candidates): what is big but not a leftover (AI
 models, venvs of tools, wine prefixes, projects). `--json` gives the candidates to read programmatically.
 
-## 2. Show and ask (AskUserQuestion, French, interactive-questions rules)
+## 2. Show and ask (questions popup, French, interactive-questions rules)
 - First the summary in text: `df` (used / free), the total per group, the biggest items with their **real gain** on
   btrfs, what is `review` and why (ex: "un volume Docker orphelin = la base de données d'un ancien projet compose"),
   and the biggest folders worth knowing about.
-- Then the QCM (multiSelect), **1 to 4 questions of up to 4 options**, by theme: *Caches*, *Builds*, *Fichiers*,
+- Then the QCM (multiSelect, `interactive-questions`, within the sizes of its tool), one question per theme: *Caches*, *Builds*, *Fichiers*,
   *Système / conteneurs*, *Claude*; each option = one candidate or a set of the same kind (label: what + size, or the
   real gain when it is much smaller; description: **what it is for and what deleting it does**, from `for` / `after`).
   The `safe` ones recommended, the `review` ones explained. More candidates than fit: several rounds, or a set per kind

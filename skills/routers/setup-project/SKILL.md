@@ -25,8 +25,9 @@ Skill tool when their step comes** (never the other routers: they are manual-onl
   repository).
 - Tools: `command -v xstyle cmake clang++ python3 gh`.
 
-## 2. Ask everything once (AskUserQuestion, French, recommended first)
-Only what the request and the context don't already say; up to 4 questions per call, two calls at most here. The
+## 2. Ask everything once (questions popup, French, recommended first)
+Only what the request and the context don't already say, within the sizes of the tool (`interactive-questions`),
+two calls at most here. The
 answers are **passed to the skills**: their own questions already answered are skipped (say "déjà répondu" mentally,
 never ask twice).
 - **Langage / type** (when unknown): `C++ (cpp-project)` · `Python (python-project)` · `Autre (préciser)`; then the

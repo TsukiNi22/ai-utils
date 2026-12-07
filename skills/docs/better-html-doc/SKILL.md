@@ -11,7 +11,7 @@ metadata:
 (tokens, components, rules): both must sit next to this skill (`../`). Every fact of the site is **read from the project**
 (its code, README, config, CHANGELOG, commands): never invented; what is planned is marked `> [!PLANNED]`.
 
-## 1. Ask (one AskUserQuestion call, French), unless already given
+## 1. Ask (one call of the questions popup, French), unless already given
 1. **Langues** : `Bilingue EN / FR (Recommandé)` · `Anglais` · `Français`.
 2. **Emplacement** : `docs/site/ (Recommandé)` (sources) + `docs/` or the gh-pages branch for the built pages · other.
 3. **Sections** (multiSelect, the ones the project needs pre-described): `Guide utilisateur` · `Concepts / explications`

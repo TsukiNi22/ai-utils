@@ -22,7 +22,7 @@ Dependencies: `find_package`/`pkg_check_modules`/`FetchContent` of the CMake, ve
 (their LICENSE files when present locally).
 
 ## 2. Needs
-From the request, then one AskUserQuestion call (French) for what is still unknown, max 4 questions among:
+From the request, then one call of the questions popup (`interactive-questions`, French) for what is still unknown, among:
 commercial use by others, must modifications/derived works stay open (none / modified files / library / whole work /
 also SaaS), patent grant, attribution required, forbid selling or hosting, closed-source linking allowed,
 documentation/assets (CC) vs code, compatibility with a given dependency or ecosystem. The user's own projects use
@@ -31,7 +31,7 @@ documentation/assets (CC) vs code, compatibility with a given dependency or ecos
 ## 3. Match (matrix)
 - **Exact match** -> propose it with 1-2 alternatives and why (one line each).
 - **Close match** (an existing license differs on 2-3 points) -> show a table "besoin / licence proposée / écart",
-  then AskUserQuestion: accept the existing license as it is (Recommandé), pick another close one, or only if the
+  then the questions popup: accept the existing license as it is (Recommandé), pick another close one, or only if the
   points are really not negotiable, an addition. **Never** go straight to a custom license.
 - **Not negotiable** -> prefer, in this order: another known license (incl. source-available: `BUSL-1.1`,
   `Elastic-2.0`, `PolyForm-*`), a known license + an official exception/clause (`license.py exception <ID>`,
@@ -49,7 +49,7 @@ python3 SKILL_DIR/scripts/license.py fetch <SPDX-ID> --holder "<name>" [--year Y
 ```
 - Texts only from choosealicense.com / the SPDX list (cached in `~/.cache/license-skill`); fills `[year]`,
   `[fullname]`, `<year>`, `<copyright holders>`; holder = existing notice, else `git config user.name`, else ask.
-- **Existing LICENSE**: show its identification and ask (AskUserQuestion) before replacing it, with the option to
+- **Existing LICENSE**: show its identification and ask (questions popup) before replacing it, with the option to
   keep a backup (`LICENSE.old`); `--force` only after the confirmation. Relicensing code that has other contributors
   needs their agreement: say it.
 - Licenses with parameters: `BUSL-1.1` (Licensor, Licensed Work, Additional Use Grant, Change Date, Change License),

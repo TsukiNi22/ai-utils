@@ -54,9 +54,9 @@ The shell used by Claude has no terminal: a plain `sudo` can't ask for the passw
 
 # xstyle — coding style checker
 
-- `xstyle` (repository `TsukiNi22/xstyle`, packages `xstyle` of my-universe: `sudo dnf install xstyle`) checks and fixes the
-  user's coding style (C++, CMake, Python, shell, Rust, generic rules, libutils usage). When it is installed
-  (`command -v xstyle`), use it to check what was written or reviewed instead of re-reading the style rules by hand.
+- `xstyle` (repository `TsukiNi22/xstyle`, packages `xstyle` of my-universe:
+  `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A dnf install xstyle`) checks and fixes the user's coding
+  style (C++, CMake, Python, shell, Rust, generic rules, libutils usage). When it is installed (`command -v xstyle`), use it to check what was written or reviewed instead of re-reading the style rules by hand.
 - **Always run it with `--rtk`** (or `XSTYLE_RTK=1`): compact output made for the assistant (no colors, links,
   source lines or tables; ~5x fewer tokens). The human output is only for the user's own terminal.
   `xstyle --rtk <paths>`, `xstyle --rtk --fix [CODES] <paths>` (`-n` preview), `xstyle --rtk --diff` (changed lines),

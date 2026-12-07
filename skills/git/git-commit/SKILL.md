@@ -45,8 +45,9 @@ For each group, stage **by path** (never `git add -A` / `.`), check what is stag
 ```
 - Message = **the title only**: one short line in English, the global recap of the group, in the style of the
   recent log. No body, no description, no bullet list, no second `-m`.
-- **No `Co-Authored-By`, no "Generated with", no AI mention.** Only exception: a repository whose own
-  instructions require the trailer (the `ai-utils` repository, per its `CLAUDE.md`): then exactly that trailer, nothing else.
+- **No `Co-Authored-By`, no "Generated with", no AI mention.** Only exception: a repository whose
+  `CLAUDE.md` allows or requires the trailer (ex: ai-utils, the xsuite repositories): then exactly that trailer, nothing
+  else.
 - A CI keyword (`[build]` / `[release]` / `[ignore]`) only when the repository's workflows use them and the user
   asked for it.
 - A hook that fails (xstyle pre-commit, formatter): fix the cause, restage, commit again (a **new** commit, no

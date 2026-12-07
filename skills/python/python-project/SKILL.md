@@ -13,7 +13,7 @@ python3 SKILL_DIR/scripts/new_project.py <name> --kind script|app|package --dir 
     [--python 3.12] [--version 1.0.0] [--banner xartania|none|<text>]
 ```
 
-## 1. Ask (one AskUserQuestion call, French) - only what the request doesn't say
+## 1. Ask (one call of the questions popup, French) - only what the request doesn't say
 - **Type**: `Package installable (Recommandé pour un outil / une lib)` · `Application (structure MAGIC)` ·
   `Script seul`.
 - **Nom** (folder, distribution and command name; the package is the name in lower case with `_`), **description**,

@@ -45,7 +45,7 @@ or a snapshot; an immutable file); the traces with an id and their action; the s
 | `report` | out of reach here: pushed git history, cloud sync, backups, snapshots, a binary file |
 | `later` | this conversation or a file in use: erased once it is closed |
 
-## 3. Ask once (AskUserQuestion, French)
+## 3. Ask once (questions popup, French)
 One popup, the plan summed up in the question (files, size, traces found, what stays out of reach):
 1. **Effacer définitivement ?** - `Tout + traces + étapes root (Recommandé)` (`--free --memory --root`) ·
    `Tout + traces, sans root` (the root commands are printed) · `Les fichiers seuls` (`--traces none`) · `Annuler`.

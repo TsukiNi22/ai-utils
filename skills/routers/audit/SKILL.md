@@ -18,7 +18,7 @@ audit that offers parallel agents asks the user first (its own rule).
   system, `git log --oneline -1` (the commit audited).
 - Output folder: `audit/` at that root (created if missing), never `docs/` unless asked.
 
-## 2. Ask (one AskUserQuestion call, French questions)
+## 2. Ask (one call of the questions popup, French questions)
 1. **Quels audits lancer ?** (`multiSelect: true`, all checked = recommended):
    - `Bugs / UB` -> `audit-bugs` (sanitizers, tests, review; slow on big projects)
    - `Sécurité / failles` -> `audit-security` (memory errors, injection, auth, secrets, network...: fixed in passes until a clean

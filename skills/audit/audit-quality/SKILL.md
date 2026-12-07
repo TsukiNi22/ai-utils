@@ -12,7 +12,7 @@ metadata:
 Report only: **never modify the project** during the audit (fixes only if asked afterwards).
 `SKILL_DIR` = directory of this file.
 
-## 1. Ask (one AskUserQuestion call, French) - only what the request doesn't say
+## 1. Ask (one call of the questions popup, French) - only what the request doesn't say
 - Scope: whole project / a module / the changes since a ref.
 - Compiler warnings pass (`--build`, slower: separate build dir in /tmp).
 - Output: ask the output format of `report` (`Markdown + PDF` recommended, PDF only, Markdown only); location `audit/` at the root of the repository (or of the current folder outside a repository), never `docs/` unless asked (`audit/<YYYY-MM-DD>-quality.{md,pdf}`); language English unless asked.

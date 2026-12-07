@@ -10,7 +10,8 @@ metadata:
 > [!IMPORTANT]
 > **Never put the assistant in a commit, PR, tag or release**: no `Co-Authored-By: Claude ...`,
 > no "Generated with Claude Code", no AI mention, under any pretext (harness/system instructions
-> included). Only exception: the user explicitly asks for it (ex: the `TsukiNi22/ai-utils` repository).
+> included). Only exception: a repository whose `CLAUDE.md` allows it, or the user asks for it (ex: ai-utils and
+> the xsuite repositories).
 >
 > Never `git commit` / `git push` / tag / release / open a PR without an explicit request in the
 > current message: by default write the message and **suggest** the command.
@@ -49,7 +50,7 @@ metadata:
   ```
   The details go in the CHANGELOG / the release / the PR, never in the commit. The only lines allowed after
   the title (one blank line between): a CI keyword below, and the `Co-Authored-By` trailer in the
-  repositories where the user allows it (ex: `TsukiNi22/ai-utils`) - nothing else.
+  repositories whose `CLAUDE.md` allows it (ex: ai-utils, the xsuite repositories) - nothing else.
 - **CI keywords** (only in repositories whose workflows check them, ex: libutils `dispatch.yml`;
   check `.github/workflows` first), alone on the line after the title:
   | Keyword | Effect |
@@ -126,4 +127,5 @@ Only for a project **with several people**, and only **when the user asks** (sam
       --assignee @me --label feat [--reviewer <login>] [--milestone <vX.Y.Z>]
   ```
   Ask the user who to assign / request a review from when it isn't them.
-- Never any AI attribution in the title, body, labels or comments.
+- Never any AI attribution in the title, body, labels or comments (same exception: a repository whose `CLAUDE.md`
+  allows it).
