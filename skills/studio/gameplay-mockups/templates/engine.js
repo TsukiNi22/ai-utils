@@ -301,14 +301,14 @@ class Builder{
     return this; }
   // ----- voxel look: rebuilds the opaque batches as cubes of size vs (colors of the surfaces) -----
   // smooth shading: each vertex takes the mean normal of the faces that share its position within crease degrees (clay)
-  smoothNormals(crease=70,only=null){ const cs=Math.cos(crease*Math.PI/180);   // only: names of the batches to smooth (any mode), else every opaque one
+  smoothNormals(crease=70,only=null,inflate=0){ const cs=Math.cos(crease*Math.PI/180);   // only: names of the batches to smooth (any mode), else every opaque one; inflate: push along the new normals (m)
     for(const bn of this.order){ const B=this.batches[bn]; if(only?!only.includes(bn):(B.mode!=='opaque'||B.opts.earth||B.nv>400000)) continue; const V=B.v, at=new Map();
       for(let k=0;k<B.nv;k++){ const o=k*VF, key=Math.round(V[o]*500)+','+Math.round(V[o+1]*500)+','+Math.round(V[o+2]*500); let L=at.get(key); if(!L) at.set(key,L=[]); L.push(k); }
       const N=new Float32Array(B.nv*3);
       for(const L of at.values()) for(const k of L){ const o=k*VF; let x=0,y=0,z=0;
         for(const j of L){ const q=j*VF; if(V[o+3]*V[q+3]+V[o+4]*V[q+4]+V[o+5]*V[q+5]>=cs){ x+=V[q+3]; y+=V[q+4]; z+=V[q+5]; } }
-        const l=Math.hypot(x,y,z)||1; N[k*3]=x/l; N[k*3+1]=y/l; N[k*3+2]=z/l; }
-      for(let k=0;k<B.nv;k++){ V[k*VF+3]=N[k*3]; V[k*VF+4]=N[k*3+1]; V[k*VF+5]=N[k*3+2]; } }
+        const l=Math.hypot(x,y,z); if(l<0.3){ x=V[o+3]; y=V[o+4]; z=V[o+5]; } const m=l<0.3?1:l; N[k*3]=x/m; N[k*3+1]=y/m; N[k*3+2]=z/m; }   // a thin two-sided sheet keeps its own normal
+      for(let k=0;k<B.nv;k++){ const o=k*VF; V[o+3]=N[k*3]; V[o+4]=N[k*3+1]; V[o+5]=N[k*3+2]; if(inflate){ V[o]+=N[k*3]*inflate; V[o+1]+=N[k*3+1]*inflate; V[o+2]+=N[k*3+2]*inflate; } } }
     return this; }
   // voxels of the opaque batches; area {c,r}: only the cells within r (x / z) of c (the part the camera sees)
   voxelize(vs=0.25,area){ const cells=new Map(); const key=(x,y,z)=>x+','+y+','+z;
@@ -830,8 +830,8 @@ void main(){
     h=p.h*tw*uBump*.06; }
 #ifdef F_CLAY
   if(uClay>0.){ vec3 fq=fract(vPos*.9)-.5; h+=uClay*sin(dot(vPos,vec3(31.,17.,23.))+fb(vPos.xy*2.+vPos.z)*9.)*.002+uClay*(fb(vPos.xz*4.+vPos.y*3.)-.5)*.012
-      +uClay*smoothstep(.4,.65,fb(vPos.xz*.8+vPos.y*.6))*sin(length(fq)*80.)*.006;
-    rough=mix(rough,.48,uClay); metal*=1.-uClay; wrap=max(wrap,.3*uClay); }
+      +uClay*smoothstep(.55,.7,fb(vPos.xz*.8+vPos.y*.6))*sin(length(fq)*80.)*.012;
+    rough=mix(rough,.36,uClay); metal*=1.-uClay; wrap=max(wrap,.45*uClay); }
 #endif
   if(vRMP.z>0.||uClay>0.) n=bump(vPos,n,h);
   weather(base,rough,metal,n,n0,vX.x,refl);
@@ -1343,7 +1343,7 @@ const LOOKS={
   hd2d:{proj:'hd2d',render:'real',grade:{pixel:2,bloom:1.1,vig:0.45},post:[{fx:'tiltShift',y:0.5,w:0.12,blur:9,sat:1.2}]},
   'side-25d':{proj:'2.5d',render:'toon'}, 'top-toon':{proj:'top',render:'toon'}, lowfi32:{render:'lowfi'}, clay:{render:'clay'}, paper:{render:'paper'},
   anime:{render:'anime'}, manga:{render:'toon',own:1,grade:{vig:0},post:[{fx:'manga'}]}, ink:{render:'flat',own:1,grade:{vig:0,outline:0},post:[{fx:'ink',color:1}]},
-  watercolor:{render:'flat',own:1,grade:{vig:0},post:[{fx:'watercolor'}]}, ukiyoe:{render:'toon',own:1,grade:{vig:0,sat:1.25},post:[{fx:'ukiyoe'}]},
+  watercolor:{render:'flat',own:1,grade:{vig:0,outline:0},post:[{fx:'watercolor'}]}, ukiyoe:{render:'toon',own:1,grade:{vig:0,sat:1.25},post:[{fx:'ukiyoe'}]},
   blueprint:{render:'flat',post:[{fx:'blueprint'}]}, synthwave:{render:'toon',post:[{fx:'synthwave'},{fx:'crt',curve:0.02,scan:0.25,mask:0.12,vig:0.4}]},
   bit16:{render:'flat',grade:{pixel:3,outline:1},post:[{fx:'dither',levels:6,size:3}]}, miniature:{render:'real',post:[{fx:'tiltShift',y:0.5,w:0.1,blur:12,sat:1.35}]},
   noir:{render:'real',post:[{fx:'grade',look:'noir'}],grade:{grain:0.06,vig:0.6}}, map:{proj:'top',render:'flat',grade:{outline:1.2}},
@@ -1366,11 +1366,13 @@ function applyLook(S,P){ let L=P.look; if(!L) return P; if(typeof L==='string'){
   if(r==='real'||r==='flat'||r==='toon'||r==='pixel') Q.style=r;
   else if(r==='voxel'){ const vs=L.voxel||P.voxel||Math.max(0.2,half/32);
     if(!S._vox){ S.voxelize(vs,{c:cam.target,r:half*(cam.ortho?2.2:4)}); S._vox=1; } Q.style='real'; Q.ao={hq:1,k:1}; Q.fog=0; Q.dof=null; G.sat=G.sat||1.28; G.con=G.con||1.12; }
-  else if(r==='clay'){ if(!S._smooth){ S.smoothNormals(80); S._smooth=1; } Q.style='real'; Q.clay=1; Q.shadowSoft=Q.shadowSoft||6; G.sat=G.sat||1.08; G.con=G.con||1.1; G.tint=G.tint||[1.05,1.0,0.92];
-    if(Q.bg&&Q.bg.mode==='sky'&&!Q.time) Q.bg={...Q.bg,zenith:[0.22,0.45,0.9],horizon:[0.62,0.78,0.98]}; G.vig=G.vig??0.4; G.bloom=G.bloom??0.2; Q.fog=0;
-    Q.sky=(Q.sky||[0.3,0.32,0.36]).map(v=>v*1.35); Q.dof=Q.dof||{focus:dist,range:dist*0.35,max:5}; }
-  else if(r==='paper'){ Q.style='flat'; G.outline=G.outline||1.2; Q.post=[...(Q.post||[]),{fx:'paper',k:0.7,edges:0.8}]; }
-  else if(r==='lowfi'){ Q.style='flat'; Q.snap=Q.snap||[240,180]; Q.affine=1; G.pixel=G.pixel||6; G.poster=0; Q.fog=Q.fog||0.02; Q.dof=null; Q.post=[...(Q.post||[]),{fx:'dither',levels:10,size:5}]; }
+  else if(r==='clay'){ if(!S._smooth){ S.smoothNormals(180,null,Math.max(0.02,half*0.004)); S._smooth=1; } Q.style='real'; Q.clay=1; Q.shadowSoft=Math.max(Q.shadowSoft||0,12);
+    G.sat=G.sat||0.84; G.con=G.con||1.02; G.tint=G.tint||[1.06,1.0,0.9]; G.lift=G.lift||[0.035,0.03,0.025]; G.vig=G.vig??0.42; G.bloom=G.bloom??0.15; Q.fog=0;
+    Q.bg={mode:'sky',zenith:[0.36,0.42,0.5],horizon:[0.84,0.8,0.72],below:[0.55,0.5,0.44],sunSize:0};   // a painted studio sweep, not a sky
+    Q.sky=(Q.sky||[0.3,0.32,0.36]).map(v=>v*1.5); Q.dof=Q.dof||{focus:dist,range:dist*0.22,max:7}; }
+  else if(r==='paper'){ Q.style='flat'; G.outline=0; G.sat=G.sat||0.9; G.vig=G.vig??0.25; Q.fog=(Q.fog||0)*0.5; Q.dof=null; Q.post=[...(Q.post||[]),{fx:'cutpaper'}]; }
+  else if(r==='lowfi'){ Q.style='flat'; Q.snap=Q.snap||[160,120]; Q.affine=1; G.pixel=G.pixel||8; G.poster=0; G.sat=G.sat||0.88; G.con=G.con||1.12; G.bloom=0; Q.dof=null;   // ~240x135 inside
+    const fc=[0.3,0.33,0.4]; Q.fog=Math.max(Q.fog||0,0.022); Q.fogH=0; Q.fogCol=fc; Q.fogSun=0; if(!cam.ortho) Q.bg={mode:'sky',zenith:[0.16,0.2,0.3],horizon:fc,below:fc,sunSize:0}; Q.post=[...(Q.post||[]),{fx:'dither',levels:32,size:8}]; }   // a short draw distance, 15-bit colour
   else if(r==='anime'){ Q.style='toon'; Q.anime=1; G.outline=G.outline||1.6; G.sat=G.sat||1.3; G.con=G.con||1.08; G.bloom=G.bloom??0.45; Q.fog=(Q.fog||0)*0.3; Q.dof=null;
     if(Q.bg&&Q.bg.mode==='sky'&&!Q.time) Q.bg={...Q.bg,zenith:[0.04,0.22,0.85],horizon:[0.3,0.62,1.0]}; }
   Q.grade=G; if(L.post) Q.post=[...L.post,...(Q.post||[])]; return Q; }
@@ -1466,13 +1468,38 @@ vec3 fx(vec2 uv){ vec2 p=floor(uv*uRes/uP.y); vec3 c=tex((p+.5)*uP.y/uRes); ivec
   vec2 r=mat2(.7071,-.7071,.7071,.7071)*(uv*uRes)/uP.y; float tone=clamp((.58-l)/.46,0.,1.), rad=sqrt(tone)*.6;
   float dots=(1.-smoothstep(rad-.07,rad+.07,length(fract(r)-.5)))*step(.03,tone);
   float v=1.-dots; if(l<.12) v=0.; if(d>1e5) v=1.; v=min(v,1.-line); return vec3(v)*vec3(.98,.975,.96); }`},
-  // watercolor: soft bleeding washes, pigment pooled at the wash edges, white paper in the lights, light granulation; wobble, r (bleed px), levels, gran
-  watercolor:{u:o=>({uP:[o.wobble??1,o.r??3,o.levels??5,o.gran??0.12]}), src:`vec3 fx(vec2 uv){ vec2 w=(vec2(noise(uv*7.),noise(uv*7.+5.))-.5)*uP.x*12./uRes;
+  // watercolor: flat transparent washes (shading removed), colour bleeding between areas, pigment pooled in a dark wet edge, the white paper left
+  //   in the lights, the sky and ragged gaps, granulation and a light pencil line under the wash; wobble, r (bleed px), levels (washes), gran, pencil
+  watercolor:{u:o=>({uP:[o.wobble??1,o.r??3,o.levels??3,o.gran??0.14],uQ:[o.pencil??0.4,0,0,0]}), src:`vec3 fx(vec2 uv){ vec2 px=1./uRes, w=(vec2(fbm(uv*5.),fbm(uv*5.+5.))-.5)*uP.x*22.*px;
+  vec2 u2=uv+w; vec3 b=tex(u2); float d=depth(u2), sky=step(1e5,d); vec3 a=vec3(0.);
+  for(int i=0;i<16;i++){ float an=float(i)*2.39996, rr=uP.y*1.8*sqrt(float(i)+.5); a+=tex(u2+vec2(cos(an),sin(an))*rr*px); } a/=16.;
+  vec3 c=mix(b,a,.6); float l=max(luma(c),.02); float lq=l*uP.z+(fbm(uv*4.)-.5)*.9; c=clamp(c*((floor(lq)+smoothstep(.3,.7,fract(lq))+.35)/uP.z)/l,0.,1.2);
+  float ed=0.; for(int k=0;k<8;k++){ float an=float(k)*.785; ed=max(ed,length(tex(u2+vec2(cos(an),sin(an))*uP.y*1.6*px)-b)); }
+  c=mix(vec3(1.),c,.8); c*=1.-smoothstep(.06,.35,ed)*.32;
+  float wp=smoothstep(.8,.94,l+(noise(uv*20.)-.5)*.14)+smoothstep(.8,.86,fbm(uv*uRes/90.)+ed*.7)*.8;
+  if(sky>.5){ c=mix(vec3(1.),c,.5*smoothstep(.25,.85,uv.y+(fbm(uv*3.)-.5)*.4)); wp=0.; }
+  c=mix(c,vec3(1.),clamp(wp,0.,1.)); c*=1.-uP.w*(1.-clamp(wp+sky,0.,1.))*(noise(uv*uRes/5.)-.35);
+  float e=0., d0=depth(uv); for(int k=0;k<4;k++){ float an=float(k)*1.571; float dn=depth(uv+vec2(cos(an),sin(an))*1.2*px); e=max(e,abs(dn-d0)/min(min(dn,d0),1e4)); }
+  float pl=smoothstep(.04,.12,e)*uQ.x*(.6+.4*noise(uv*uRes/4.)); c=mix(c,vec3(.32,.31,.33),pl);
+  return c*vec3(.99,.97,.93)*(.96+.06*fbm(uv*uRes/40.)); }`},
+  // wash: the soft watercolor of a fused look (bleeding washes over the shading, paper in the lights); wobble, r, levels, gran
+  wash:{u:o=>({uP:[o.wobble??1,o.r??3,o.levels??5,o.gran??0.12]}), src:`vec3 fx(vec2 uv){ vec2 w=(vec2(noise(uv*7.),noise(uv*7.+5.))-.5)*uP.x*12./uRes;
   vec3 b=tex(uv+w), a=vec3(0.); for(int i=0;i<12;i++){ float an=float(i)*.5236; a+=tex(uv+w+vec2(cos(an),sin(an))*uP.y*(1.+float(i%3))/uRes); } a/=12.;
   vec3 c=mix(b,a,.65); float l=max(luma(c),.02); float lq=l*uP.z+(noise(uv*9.)-.5)*.7; c=c*((floor(lq)+smoothstep(.3,.7,fract(lq)))/uP.z)/l;
   c=mix(vec3(1.),c,.86); c*=1.-clamp(length(a-b)*4.,0.,1.)*.5;
   float wp=smoothstep(.84,.96,l+(noise(uv*22.)-.5)*.1); if(depth(uv)>1e5) wp=max(wp,.3); c=mix(c,vec3(1.),wp);
   c*=1.-uP.w*(1.-wp)*(noise(uv*uRes/7.)-.3); return c*vec3(.98,.96,.92); }`},
+  // cut paper: flat layers of coloured paper (lightness in a few steps), a drop shadow cast by each nearer layer, a light cut edge, ragged
+  //   edges and paper fibre; levels, wobble (px), shadow (px at 1080p), dark (shadow strength)
+  cutpaper:{u:o=>({uP:[o.levels??3,o.wobble??1,o.shadow??22,o.dark??0.55]}), src:`float iz(vec2 p){ return 1./max(depth(p),.01); }
+vec3 fx(vec2 uv){ vec2 px=1./uRes; float sc=uRes.y/1080.; vec2 dr=vec2(-.75,.75)*sc*px;
+  vec2 u2=uv+(vec2(noise(uv*uRes/(9.*sc)),noise(uv*uRes/(9.*sc)+7.))-.5)*uP.y*4.*sc*px; vec3 c=tex(u2); float z0=iz(u2);
+  float l=max(luma(c),.02); float lv=(floor(l*uP.x+.5)+.2)/uP.x; c=clamp(c*lv/l,0.,1.);
+  float sh=0.; for(int i=1;i<=7;i++){ vec2 o2=dr*float(i)*uP.z/7.; float pr=2.*z0-iz(u2-o2); sh=max(sh,step(pr*1.1+1e-4,iz(u2+o2))*(1.-float(i)/9.)); }
+  vec2 o1=dr*2.; float rim=step(iz(u2-o1)*1.1+1e-4,2.*z0-iz(u2+o1))*step(1e-5,z0);
+  c=mix(c,vec3(1.),rim*.45); c*=1.-sh*uP.w;
+  float g=fbm(uv*uRes/(3.*sc))*.6+fbm(uv*uRes/(16.*sc))*.4, fib=noise(uv*uRes*vec2(1.,.12)/(2.*sc))*.5+noise(uv*uRes*vec2(.12,1.)/(2.*sc))*.5;
+  return c*vec3(1.,.97,.92)*(.84+.18*g+.06*fib); }`},
   // woodblock print: flat strong tones, a Prussian blue band at the top of the sky (bokashi), bold outlines, light paper fibre
   ukiyoe:{u:o=>({uP:[o.levels??4,o.w??1.8,o.grain??0.05,0],uQ:[...(o.sky||[0.1,0.2,0.42]),0],uR:[...(o.paper||[0.95,0.92,0.84]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); float l=luma(c), d=depth(uv);
   float lv=floor(l*uP.x+.5)/uP.x; vec3 hue=clamp(c/max(l,.05),0.,2.2); vec3 col=clamp(mix(vec3(.1,.12,.2),uR.xyz,clamp(lv*1.1,0.,1.))*mix(vec3(1.),hue,.8),0.,1.);
