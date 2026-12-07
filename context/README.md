@@ -11,6 +11,7 @@ Global / default context of Claude Code (not skills): what every session loads o
 | `claude/RTK.md` | `~/.claude/RTK.md` | How to read the command output condensed by [rtk](https://github.com/rtk-ai/rtk) (imported by `CLAUDE.md`) |
 | `claude/hooks/session-aliases.sh` | `~/.claude/hooks/session-aliases.sh` | `SessionStart` hook: gives the zsh aliases to Claude (and the ones that lock the session) |
 | `claude/settings.hooks.json` | merged in `~/.claude/settings.json` | Hooks: `SessionStart` aliases + `PreToolUse` `rtk hook claude` |
+| `claude/settings.deny.json` | merged in `~/.claude/settings.json` | `permissions.deny`: 5 unused built-in tools denied |
 | `bin/sudo-askpass` | `~/.local/bin/sudo-askpass` | Graphical password prompt (zenity) for `sudo -A` when there is no terminal |
 
 ## Installation
@@ -45,14 +46,17 @@ cd ai-utils
 ./setup.sh context install                # symlinks + hooks merge + rtk if missing
 ./setup.sh context install --copy         # copies instead of symlinks
 ./setup.sh context install --no-rtk       # don't install rtk
-./setup.sh context install --no-hooks     # don't touch ~/.claude/settings.json
+./setup.sh context install --no-hooks     # don't merge the hooks in ~/.claude/settings.json
+./setup.sh context install --no-deny      # don't merge the denied tools
 ./setup.sh context update                 # git pull (the symlinks follow)
-./setup.sh context remove                 # remove, restore the replaced files, unmerge the hooks
+./setup.sh context remove                 # remove, restore the replaced files, unmerge the hooks and denials
 ```
 
 > [!NOTE]
 > The files replaced by `install` are saved in `~/.claude/backups/context/` and restored by `remove`.
-> The hooks are merged in `settings.json` without touching the other settings or hooks.
+
+> [!NOTE]
+> The hooks and denials are merged in `settings.json`, the other settings untouched; `remove` takes back only its own.
 
 > [!WARNING]
 > `rtk` is installed with its official installer (`rtk-ai/rtk`, into `~/.local/bin`). Without it the

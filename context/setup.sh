@@ -6,9 +6,10 @@
 #        ./setup.sh context <command> ...   (from the root of the repository)
 #
 # Commands:
-#   install    link (or copy) the files into ~/.claude and ~/.local/bin, merge the hooks in settings.json,
-#              install rtk if it is missing
-#   remove     remove what was installed (restore the backups of the replaced files, unmerge the hooks)
+#   install    link (or copy) the files into ~/.claude and ~/.local/bin, merge the hooks and the denied tools in
+#              settings.json, install rtk if it is missing
+#   remove     remove what was installed (restore the backups of the replaced files, unmerge the hooks and the
+#              denied tools it added)
 #   update     pull the last version (the symlinks follow)
 #   status     show what is installed
 #   list       list the files (repo file:installed path)
@@ -16,7 +17,8 @@
 # Options:
 #   --copy       copy the files instead of symlinks (default: symlink, edits are live and versioned)
 #   --no-rtk     don't install rtk (the RTK.md instructions and the rtk hook need it)
-#   --no-hooks   don't touch ~/.claude/settings.json (hooks)
+#   --no-hooks   don't merge the hooks in ~/.claude/settings.json
+#   --no-deny    don't merge the denied tools (permissions.deny) in ~/.claude/settings.json
 #   -h, --help   show this help
 #
 # Replaced files are saved in ~/.claude/backups/context/ and restored by remove.
@@ -29,7 +31,7 @@ SELF="${BASH_SOURCE[0]}"
 REPO="$(cd "$(dirname "$SELF")" && pwd)"
 BACKUP="$HOME/.claude/backups/context"
 SETTINGS="$HOME/.claude/settings.json"
-MODE="link"; RTK=true; HOOKS=true
+MODE="link"; RTK=true; HOOKS=true; DENY=true
 COMMAND=""
 
 # repo file -> installed path
@@ -40,7 +42,7 @@ FILES=(
     "bin/sudo-askpass:$HOME/.local/bin/sudo-askpass"
 )
 
-usage() { sed -n '2,23p' "$REPO/setup.sh" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,/^$/p' "$REPO/setup.sh" | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -48,6 +50,7 @@ while [[ $# -gt 0 ]]; do
         --copy) MODE="copy" ;;
         --no-rtk) RTK=false ;;
         --no-hooks) HOOKS=false ;;
+        --no-deny) DENY=false ;;
         -h|--help) usage 0 ;;
         *) echo "Error: unknown argument '$1'" >&2; usage 1 ;;
     esac
@@ -79,17 +82,21 @@ is_ours() { # <repo file> <target>
     else [[ -f "$dst" ]] && [[ -f "$dst.context-installed" ]]; fi
 }
 
-# Merge (or remove) the hooks of claude/settings.hooks.json in ~/.claude/settings.json
-hooks() { # merge|unmerge|check
-    python3 - "$1" "$REPO/claude/settings.hooks.json" "$SETTINGS" <<'PY'
+# Merge (or remove) a fragment of settings (claude/settings.*.json) in ~/.claude/settings.json, never touching the
+# other keys: "hooks" (groups added / removed as a whole) and "permissions" lists (entries added; remove takes back
+# only the entries this script added, kept in $BACKUP/settings-added.json, never one the user had already)
+settings() { # merge|unmerge|check <fragment file>
+    python3 - "$1" "$REPO/claude/$2" "$SETTINGS" "$BACKUP/settings-added.json" <<'PY'
 import json, os, sys
-action, frag_path, path = sys.argv[1:4]
-frag = json.load(open(frag_path))["hooks"]
-data = json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
-hooks = data.setdefault("hooks", {})
+action, frag_path, path, record_path = sys.argv[1:5]
+frag = json.load(open(frag_path))
+data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) and os.path.getsize(path) else {}
+record = json.load(open(record_path)) if os.path.exists(record_path) else {}
 def key(h): return json.dumps(h, sort_keys=True)
-changed, missing = False, 0
-for event, groups in frag.items():
+changed, missing, what = False, 0, []
+hooks = data.setdefault("hooks", {})
+for event, groups in frag.get("hooks", {}).items():
+    what = what or ["hooks"]
     current = hooks.setdefault(event, [])
     for g in groups:
         present = any(key(g) == key(c) for c in current)
@@ -98,12 +105,31 @@ for event, groups in frag.items():
         if action == "check" and not present: missing += 1
     if not current: del hooks[event]
 if not hooks: data.pop("hooks", None)
+perms = data.setdefault("permissions", {})
+for kind, entries in frag.get("permissions", {}).items():
+    what.append(f"permissions.{kind}")
+    current = perms.setdefault(kind, [])
+    added = record.setdefault(kind, [])
+    for entry in entries:
+        if action == "merge" and entry not in current: current.append(entry); added.append(entry); changed = True
+        if action == "unmerge" and entry in added:
+            if entry in current: current.remove(entry); changed = True
+            added.remove(entry)
+        if action == "check" and entry not in current: missing += 1
+    if not current: del perms[kind]
+    if not added: del record[kind]
+if not perms: data.pop("permissions", None)
+label = " + ".join(what) or "nothing"
 if action == "check":
-    print("merged" if not missing else f"{missing} hook(s) missing"); sys.exit(0)
+    print("merged" if not missing else f"{missing} missing"); sys.exit(0)
 if changed:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    json.dump(data, open(path, "w"), indent=2); open(path, "a").write("\n")
-print(("hooks " + ("merged into " if action == "merge" else "removed from ") + path) if changed else "hooks already " + ("merged" if action == "merge" else "removed"))
+    json.dump(data, open(path, "w", encoding="utf-8"), indent=2, ensure_ascii=False); open(path, "a").write("\n")
+if "permissions" in frag:
+    if record: os.makedirs(os.path.dirname(record_path), exist_ok=True); json.dump(record, open(record_path, "w"), indent=2)
+    elif os.path.exists(record_path): os.remove(record_path)
+done = ("merged into " if action == "merge" else "removed from ") + path
+print(f"{label} {done}" if changed else f"{label} already " + ("merged" if action == "merge" else "removed"))
 PY
 }
 
@@ -118,6 +144,7 @@ case "$COMMAND" in
     list)
         printf '%s\n' "${FILES[@]}" | sed "s#$HOME#~#"
         printf '%s\n' "claude/settings.hooks.json:~/.claude/settings.json (hooks merged)"
+        printf '%s\n' "claude/settings.deny.json:~/.claude/settings.json (permissions.deny merged)"
         ;;
 
     status)
@@ -130,7 +157,9 @@ case "$COMMAND" in
             printf "  %-34s %s\n" "${dst/#$HOME/\~}" "$state"
         done
         # shellcheck disable=SC2088 # a label shown to the user, not a path
-        printf "  %-34s %s\n" "~/.claude/settings.json (hooks)" "$(hooks check)"
+        printf "  %-34s %s\n" "~/.claude/settings.json (hooks)" "$(settings check settings.hooks.json)"
+        # shellcheck disable=SC2088 # a label shown to the user, not a path
+        printf "  %-34s %s\n" "~/.claude/settings.json (deny)" "$(settings check settings.deny.json)"
         printf "  %-34s %s\n" "rtk" "$(command -v rtk > /dev/null && rtk --version || echo 'not installed')"
         ;;
 
@@ -149,7 +178,8 @@ case "$COMMAND" in
             else cp "$REPO/$src" "$dst"; touch "$dst.context-installed"; fi
             echo "  installed ${dst/#$HOME/\~} ($MODE)"
         done
-        if $HOOKS; then echo "  $(hooks merge)"; fi
+        if $HOOKS; then echo "  $(settings merge settings.hooks.json)"; fi
+        if $DENY; then echo "  $(settings merge settings.deny.json)"; fi
         if $RTK && ! command -v rtk > /dev/null 2>&1; then
             echo "  installing rtk ($RTK_INSTALL)"
             curl -fsSL "$RTK_INSTALL" | sh
@@ -167,7 +197,8 @@ case "$COMMAND" in
                 else echo "  removed ${dst/#$HOME/\~}"; fi
             fi
         done
-        if $HOOKS; then echo "  $(hooks unmerge)"; fi
+        if $HOOKS; then echo "  $(settings unmerge settings.hooks.json)"; fi
+        if $DENY; then echo "  $(settings unmerge settings.deny.json)"; fi
         echo "  rtk is kept (remove it with: rm ~/.local/bin/rtk)"
         ;;
 esac

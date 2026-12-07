@@ -47,7 +47,7 @@ other ones (`skills/<category>/<skill>/requires.txt`): `install` adds them.
 ./setup.sh install --project ~/my/project # in <project>/.claude/skills instead (never the context: it is global)
 ./setup.sh install --copy                 # copy instead of symlink
 ./setup.sh install --force                # replace a skill of the same name that does not come from this repository
-./setup.sh install context --no-rtk       # the context without rtk (--no-hooks: settings.json untouched)
+./setup.sh install context --no-rtk       # the context without rtk (--no-hooks / --no-deny: no hooks / denials)
 ./setup.sh update                         # git pull, repair the links of the moved skills
 ./setup.sh doctor                         # what is broken in the installed skills (exit 1 when something is)
 ./setup.sh doctor --fix                   # repair it: relink, copy again, remove, install the missing requirements

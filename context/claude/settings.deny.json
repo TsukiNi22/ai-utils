@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Artifact",
+      "Workflow",
+      "SendFeedback",
+      "ReportFindings",
+      "ListAgents"
+    ]
+  }
+}
