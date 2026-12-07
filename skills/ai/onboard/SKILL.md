@@ -17,7 +17,7 @@ it as the context of this conversation. Read-only: nothing built, changed, commi
   subagents before using one (say how many and why), never on your own.
 
 ## 1. The project
-- **Tree**: `git ls-files` (else `find`, skipping `.git`, `build*`, `node_modules`, `.venv`, `dist`, caches), sizes, languages.
+- **Tree**: `\git ls-files` (else `find`, skipping `.git`, `build*`, `node_modules`, `.venv`, `dist`, caches), sizes, languages.
 - **Docs, read entirely**: README*, CLAUDE.md / AGENTS.md / `.cursorrules` / `.github/copilot-instructions.md` (rules to
   follow from now on), CONTRIBUTING, CHANGELOG, `docs/`, wiki pages in the repo, TODO / NOTES / PASSATION.md / handover files.
 - **License and credits**: LICENSE / COPYING / NOTICE, SPDX headers and file banners, third-party credits, the licenses
@@ -27,24 +27,24 @@ it as the context of this conversation. Read-only: nothing built, changed, commi
 - **Code**: entry points and the module layout first, then every file (a big one: its structure and the parts that
   matter); the tests (what they cover, how they run); `TODO` / `FIXME` / `XXX` / `HACK` (grep, with their place).
 - **Links**: the remotes, homepage, issues, CI badges, docs sites, submodules, dependencies. With a GitHub remote and
-  `gh`: `gh repo view`, `gh issue list`, `gh pr list`, `gh release list` (read-only); other URLs only when they matter.
+  `gh`: `\gh repo view`, `\gh issue list`, `\gh pr list`, `\gh release list` (read-only); other URLs only when they matter.
 - **Secrets**: never copied - `.env`, keys, tokens, credentials: their existence and place only.
 
 ## 2. Its history (git)
-- `git log` (subjects of everything, `--stat` of the recent ones), the conventions of the messages, the authors, the pace.
-- Branches (local and remote) and how far each is from the main one; tags / releases; worktrees (`git worktree list`);
-  stashes (`git stash list`, never popped); submodules.
-- The work not in the history: `git status`, `git diff --stat` (and the diff of what matters), unpushed commits,
+- `\git log` (subjects of everything, `--stat` of the recent ones), the conventions of the messages, the authors, the pace.
+- Branches (local and remote) and how far each is from the main one; tags / releases; worktrees (`\git worktree list`);
+  stashes (`\git stash list`, never popped); submodules.
+- The work not in the history: `\git status`, `\git diff --stat` (and the diff of what matters), unpushed commits,
   untracked files that look like work in progress.
 
 ## 3. Earlier sessions on this computer
 Search by the absolute path of the project (and its parents / subfolders / worktrees), newest first:
 - **Claude Code**: `~/.claude/projects/<the path, every / and . turned into ->/*.jsonl` (worktrees:
   `<repo>--claude-worktrees-<name>`), and its `memory/` (MEMORY.md and the files it lists); `~/.claude/todos`, plans.
-- **xcluster**: `xcluster list --rtk` and `xcluster external --rtk` (every instance: `instances/*` in
+- **xcluster**: `\xcluster list --rtk` and `\xcluster external --rtk` (every instance: `instances/*` in
   `~/.local/share/xcluster`), the sessions whose folder is the project, their transcripts (`logs/`), tasks, schedules
   and todo lists; a running session is only read, never sent anything.
-- **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `opencode session list`, Gemini
+- **Other agents**: Codex `~/.codex/sessions`, Qwen Code `~/.qwen/projects`, opencode `\opencode session list`, Gemini
   `~/.gemini` - grep the project path.
 - **Handover files** anywhere in the project or its parent: PASSATION.md, HANDOFF.md, NOTES.md.
 - From each conversation: the requests of the user (their words for the important ones), what was done, what was left

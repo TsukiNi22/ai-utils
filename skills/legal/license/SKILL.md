@@ -13,7 +13,7 @@ restrictions, relicensing, incompatible dependencies) and recommend a lawyer for
 
 ## 1. Current state
 ```bash
-python3 SKILL_DIR/scripts/license.py identify <LICENSE|COPYING|LICENSE.md>   # SPDX id + similarity + copyright notice
+\python3 SKILL_DIR/scripts/license.py identify <LICENSE|COPYING|LICENSE.md>   # SPDX id + similarity + copyright notice
 ```
 Also look at where the license is declared: README (badge, `## License`), `CMakeLists.txt`
 (`CPACK_RPM_PACKAGE_LICENSE`, `CPACK_RESOURCE_FILE_LICENSE`, `install(FILES LICENSE ...)`), `package.json`,
@@ -44,11 +44,11 @@ documentation/assets (CC) vs code, compatibility with a given dependency or ecos
 
 ## 4. Write it
 ```bash
-python3 SKILL_DIR/scripts/license.py info <SPDX-ID>                             # permissions / conditions / limitations
-python3 SKILL_DIR/scripts/license.py fetch <SPDX-ID> --holder "<name>" [--year YYYY] --out LICENSE [--force]
+\python3 SKILL_DIR/scripts/license.py info <SPDX-ID>                             # permissions / conditions / limitations
+\python3 SKILL_DIR/scripts/license.py fetch <SPDX-ID> --holder "<name>" [--year YYYY] --out LICENSE [--force]
 ```
 - Texts only from choosealicense.com / the SPDX list (cached in `~/.cache/license-skill`); fills `[year]`,
-  `[fullname]`, `<year>`, `<copyright holders>`; holder = existing notice, else `git config user.name`, else ask.
+  `[fullname]`, `<year>`, `<copyright holders>`; holder = existing notice, else `\git config user.name`, else ask.
 - **Existing LICENSE**: show its identification and ask (questions popup) before replacing it, with the option to
   keep a backup (`LICENSE.old`); `--force` only after the confirmation. Relicensing code that has other contributors
   needs their agreement: say it.

@@ -9,7 +9,7 @@ metadata:
 
 English (unless the user asks for another language), direct, technical, no emoji, no marketing.
 `SKILL_DIR` = the directory of this file.
-**Location**: `README.md` at the root of the repository (`git rev-parse --show-toplevel`), or in the current folder
+**Location**: `README.md` at the root of the repository (`\git rev-parse --show-toplevel`), or in the current folder
 outside a repository; never in `docs/` unless the user asks for it. The detail goes in `readme/<subject>.md` next to it.
 Templates: `templates/README.md` (application or full library), `templates/README-lib.md` (small header-only /
 algorithm library), `templates/readme/workflows.md` (a sub-doc).
@@ -48,7 +48,7 @@ The length depends on the place: tight where the reader scans, looser where they
 | To build the project, you simply need to run the following commands: | *(nothing: the bash block says it)* |
 | Run the setup script directly, without cloning the repository manually. It: 1. Setup the mirror 2. Import the GPG key used to sign the packages/metadata... (+ 2 warnings, a note) | No clone needed. The script: 1. adds the mirror 2. imports its key 3. installs; one restriction callout, the errors in `readme/install.md` |
 
-Check every Markdown file written or changed: `python3 SKILL_DIR/scripts/check_text.py <files.md>` (`LONG` sentence,
+Check every Markdown file written or changed: `\python3 SKILL_DIR/scripts/check_text.py <files.md>` (`LONG` sentence,
 `PARA` paragraph, `NOTE` callout, `CELL` table cell, `ITEM` list item, `FILLER` word, `SIZE` README over 600 words of
 prose). A file under `readme/` or `docs/` (or `--sub`) gets the sub-doc limits. Fix each line, or keep it on purpose
 and say why; a `(generated)` line is fixed in its source (ex: the frontmatter).

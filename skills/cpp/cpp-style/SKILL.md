@@ -283,7 +283,7 @@ Every attribute / alignment / hint goes through the libutils macros when the pro
 Lookup order before writing any attribute:
 1. the libutils default macros (table below, `libutils/reference/api/attribute.md`);
 2. not there: the attribute files really used, hard imported in the project or installed on the system
-   (`bash cpp-class/scripts/list_attributes.sh <project_root>`, `cpp-class` = that skill folder, lists every `#define _x`), a
+   (`\bash cpp-class/scripts/list_attributes.sh <project_root>`, `cpp-class` = that skill folder, lists every `#define _x`), a
    newer libutils may have it;
 3. still not there (or no libutils): the standard form, `[[...]]` (`[[gnu::...]]`), `alignas(...)`, or
    `__attribute__((...))` / `__builtin_*` when no standard spelling exists.
@@ -314,9 +314,9 @@ Lookup order before writing any attribute:
   `_nodiscard` on every getter and function whose result matters.
 
 ## Checking
-`xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle), installed by `curl -fsSL https://tsukini22.github.io/my-universe/install.sh | bash -s` then `sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `wget -qO-` instead of `curl -fsSL`)) checks this style,
+`xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle), installed by `\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `\wget -qO-` instead of `\curl -fsSL`)) checks this style,
 `cpp-comments` / `cpp-class` layout points and the libutils usage (`LU-*` rules), with a severity per rule and the fix
 proposed. When it is installed (`command -v xstyle`), run it on the files written or reviewed and fix what it
-reports: `xstyle --rtk <files|dirs> -r`, `xstyle --rtk --fix [CODES] <paths>` (preview with `-n`), `xstyle -x CODE` explains a
+reports: `\xstyle --rtk <files|dirs> -r`, `\xstyle --rtk --fix [CODES] <paths>` (preview with `-n`), `\xstyle -x CODE` explains a
 rule, `// xstyle: ignore CODE` for a justified exception. Its findings are heuristic: a rule that contradicts the
 local style of the file loses (local style wins).

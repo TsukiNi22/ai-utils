@@ -40,6 +40,6 @@ This skill writes it as page(s) of a `better-html-doc` site (`../better-html-doc
 - Sizes and orders exactly as the parser reads them (endianness stated once in the framing section).
 
 ## 3. Build and check
-The commands of `better-html-doc`, then `python3 ../protocol-doc/scripts/check_protocol.py` on the Markdown sources when it
+The commands of `better-html-doc`, then `\python3 ../protocol-doc/scripts/check_protocol.py` on the Markdown sources when it
 applies (codes unique, every message of the summary documented), `check_render.py` of `html-style` on the built page (0 error) and
 the screenshots at 1280 and 390 px (the layout of a message wraps, never scrolls the page sideways).

@@ -13,7 +13,7 @@ metadata:
 
 ## 1. New page
 ```bash
-python3 SKILL_DIR/scripts/new_page.py <body.html> -o <out.html> [--css extra.css] [--js extra.js] \
+\python3 SKILL_DIR/scripts/new_page.py <body.html> -o <out.html> [--css extra.css] [--js extra.js] \
     [--actions actions.html] [--lang-switch] --set PROJECT="Name" TITLE="Page title" FOOTER="..."
 ```
 `<body.html>` = what goes inside `.layout`: an optional `<aside class="sidebar" id="sidebar">` (contents list) and
@@ -146,7 +146,7 @@ Dark theme: the same tokens in `@media (prefers-color-scheme: dark) { :root:not(
    light; ~20% on `--bg`, dark), keep the neutrals. A full palette defines every token of section 2 in both themes.
 3. Write it as a `:root` override in the page extra CSS (or in `templates/style.css` when the default itself
    changes, then the same values in the `<style>` of the `html-doc` templates).
-4. `python3 SKILL_DIR/scripts/check_style.py <page.html|css> [--compare SKILL_DIR/templates/style.css]`: 0 error
+4. `\python3 SKILL_DIR/scripts/check_style.py <page.html|css> [--compare SKILL_DIR/templates/style.css]`: 0 error
    (tokens of both themes, contrast, inherited colors, self-contained, diagrams: arrows touching their shapes,
    text inside the drawing and not across a box border); `--compare` lists what differs from the
    default.

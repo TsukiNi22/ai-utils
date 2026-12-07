@@ -14,7 +14,7 @@ do and without telling the whole story again.
 
 ## 1. Find where it stopped
 ```bash
-bash <pause>/scripts/checkpoint.sh show       # the checkpoint of the current project, exit 1 when there is none
+\bash <pause>/scripts/checkpoint.sh show       # the checkpoint of the current project, exit 1 when there is none
 ```
 - A checkpoint: it is the plan. Several projects paused and the current folder is not one of them:
   `checkpoint.sh list`, take the one the conversation is about, else ask which one (`interactive-questions`).
@@ -25,7 +25,7 @@ bash <pause>/scripts/checkpoint.sh show       # the checkpoint of the current pr
 The checkpoint can be old: the user may have edited, committed, pulled or run things since.
 - `\git status`, `\git log -3 --oneline`, `\git diff --stat`: compare with *State of the files* and the commit noted.
 - The files of *Interrupted* and of the first *Next* steps: read them before editing.
-- What was stopped: still stopped? (`pgrep -fa <command>`), a workflow run id to resume.
+- What was stopped: still stopped? (`\pgrep -fa <command>`), a workflow run id to resume.
 - A difference: **the real state wins**. A step the user did meanwhile is done; a change of theirs is kept (never
   overwritten, never reverted); a plan that no longer fits is adapted, said in one line. A contradiction that changes
   what to do (the goal itself moved, a decision undone): ask once, briefly (`interactive-questions`).
@@ -38,5 +38,5 @@ The checkpoint can be old: the user may have edited, committed, pulled or run th
 - A new `pause` during the work: the `pause` skill again (the checkpoint is replaced).
 
 ## 4. Close
-When the task is over (its last step done and verified): `bash <pause>/scripts/checkpoint.sh done` (moved to
+When the task is over (its last step done and verified): `\bash <pause>/scripts/checkpoint.sh done` (moved to
 `~/.claude/pauses/done/`, kept), then the usual final report of the task.

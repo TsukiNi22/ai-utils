@@ -19,7 +19,7 @@ latest request of the user; if there is none, inspect the project and propose wh
 ## 1. Look at the context (quickly, in parallel)
 - `pyproject.toml` (package), `src/main.py` + `src/app.py` (MAGIC application), a lone script, `requirements.txt`,
   `tests/`, `.venv/`. Empty folder = new project.
-- GitHub repository? `git remote -v` (`github.com` -> CI/CD through `ci-cd`).
+- GitHub repository? `\git remote -v` (`github.com` -> CI/CD through `ci-cd`).
 - Files the request is about (open them before deciding).
 
 ## 2. Pick the skills (several can apply, load all of them before writing)
@@ -29,7 +29,7 @@ latest request of the user; if there is none, inspect the project and propose wh
 | new class, abstract class, tool function, module, exception, constants, test file | `python-class` (+ `python-style`, `python-comments`) |
 | write / edit / refactor / fix Python code | `python-style` + `python-comments` |
 | comments / docstrings only | `python-comments` |
-| review Python code against the user's style | `python-style` + `python-comments` (`xstyle --rtk -c PY,G` first) |
+| review Python code against the user's style | `python-style` + `python-comments` (`\xstyle --rtk -c PY,G` first) |
 | unit tests (pytest): setup, write, run | `tests` |
 | slow code, profiling, benchmark | `benchmark` (py-spy / cProfile part) |
 | CI / CD (tests, style, PyPI, release) | `ci-cd` |

@@ -14,7 +14,7 @@ Based on the libutils sources (`include/utils/exception/`, `src/utils/exception/
 Existing codes: `../libutils/reference/exception-codes.md` (the `libutils` skill).
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it.
@@ -149,14 +149,14 @@ code names and the restrictions too). cpp_project_template writes its header in 
 4. **Git**: add `include/exception/generated_external_exception_header.hpp` to `.gitignore` (regenerated at
    each build when a JSON or the script changes).
 5. **Use**: `utils::exception::ExternalCode::InvalidConfig` with any exception class. Build once
-   (`cmake --build`) before the IDE sees the new codes.
+   (`\cmake --build`) before the IDE sees the new codes.
 
 Notes:
 - The generated header defines `ExternalCode` (values = 64-bit hash of `<code>ExternalCode`),
   `ExternalMessages`, `ExternalInfo`, `ExternalRestriction`; `AException` merges them with the internal maps.
 - A project code with the same name as an internal one is a **different** code (different hash, its own
   message/info/restrictions): don't duplicate a libutils code, use `InternalCode::X` directly.
-- The script runs `pip install -r requirements.txt` (empty) when not root; Python 3 only needs the stdlib.
+- The script runs `\pip install -r requirements.txt` (empty) when not root; Python 3 only needs the stdlib.
 - To get the codes as internal ones instead, rebuild libutils itself with the extra JSON (wiki tip).
 
 ## 4. Add a code inside libutils (internal)

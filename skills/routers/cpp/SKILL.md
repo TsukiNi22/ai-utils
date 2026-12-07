@@ -18,8 +18,8 @@ if there is none, inspect the project and propose what can be done).
 
 ## 1. Look at the context (quickly, in parallel)
 - `CMakeLists.txt`, `include/`, `src/`, `tests/`, `cmake/config/exceptions/` present? Empty folder = new project.
-- libutils used? `bash <cpp-class>/scripts/detect_libutils.sh <root>` (`internal` / `libutils` / `std`),
-  `grep -rl "utils::" src include`.
+- libutils used? `\bash <cpp-class>/scripts/detect_libutils.sh <root>` (`internal` / `libutils` / `std`),
+  `\grep -rl "utils::" src include`.
 - Files the request is about (open them before deciding).
 
 ## 2. Pick the skills (several can apply, load all of them before writing)

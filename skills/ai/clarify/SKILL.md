@@ -16,7 +16,7 @@ A project or feature given in one line that needs a whole written spec (every di
 validate): `better-clarify`, the deep variant.
 
 ## 1. Read the request and look
-- Read the request as written, then the context that can answer by itself (the code, `git status`, the README,
+- Read the request as written, then the context that can answer by itself (the code, `\git status`, the README,
   the conversation, memory): **never ask what can be found or decided from them**; a harmless default is taken and
   said in one line.
 - Quick read-only look only (files, grep, `git`): no change, no build, no commit during this step.

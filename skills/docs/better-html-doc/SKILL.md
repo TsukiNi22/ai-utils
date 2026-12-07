@@ -22,11 +22,11 @@ metadata:
 
 ## 2. Create the site
 ```bash
-cp -r SKILL_DIR/templates/site docs/site            # site.toml, src/pages/{guide,reference,resources}/*.md, gen/_example.py
+\cp -r SKILL_DIR/templates/site docs/site            # site.toml, src/pages/{guide,reference,resources}/*.md, gen/_example.py
 # fill site.toml ({{PROJECT}}, {{REPO_URL}}, taglines, sections), write the pages, then:
-python3 SKILL_DIR/scripts/build_site.py --site docs/site --out docs/site/out [--version X.Y.Z] [--split]
-python3 SKILL_DIR/scripts/check_site.py docs/site/out              # 0 error
-node SKILL_DIR/scripts/test_search.js docs/site/out [cases.json]   # every page found by its title, also with a typo
+\python3 SKILL_DIR/scripts/build_site.py --site docs/site --out docs/site/out [--version X.Y.Z] [--split]
+\python3 SKILL_DIR/scripts/check_site.py docs/site/out              # 0 error
+\node SKILL_DIR/scripts/test_search.js docs/site/out [cases.json]   # every page found by its title, also with a typo
 ```
 - `--split`: the style / scripts shared by every page go to `site.css` / `site.js` (a big site: smaller pages, one cache);
   without it each page is self-contained (offline, `file://`, attachable alone).

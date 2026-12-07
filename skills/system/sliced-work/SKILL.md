@@ -9,7 +9,7 @@ metadata:
 
 A job of several minutes is cut in **slices**: each one is done or not (never half done), a crash costs one slice, and
 the merge gives the result of a single pass. `SKILL_DIR` = the directory of this file, `slices.py` =
-`python3 SKILL_DIR/scripts/slices.py`. Heavy slices run limited (`memory-guard`).
+`\python3 SKILL_DIR/scripts/slices.py`. Heavy slices run limited (`memory-guard`).
 
 ## 1. Cut
 | Work | Slice | Merge |
@@ -28,7 +28,7 @@ A slice: 1 to 5 minutes. Outputs on disk (`~/.cache/<task>/`), not in tmpfs `/tm
 - **Neighbourhood effects once, after the merge**: denoise, glare / bloom, blur, sharpen, the video encode (rate
   control, GOP). `blender_tiles.py` turns the Cycles denoiser off; denoise the merged image.
 - **Prove it on a sample**: a small frame or a few items both ways, then
-  `magick compare -metric AE full.png merged.png null:` (0 = identical). Measured: a 203x117 Cycles frame, 3x2 uneven
+  `\magick compare -metric AE full.png merged.png null:` (0 = identical). Measured: a 203x117 Cycles frame, 3x2 uneven
   tiles, killed after 2 tiles and resumed -> 0 pixels differ.
 
 ## 3. Run, resume, merge

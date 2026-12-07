@@ -27,7 +27,7 @@ Only what this session started for the task, never a process of the user:
 - subagents, forks, workflows: `TaskStop` (a workflow keeps its run id: note it, it can be resumed);
 - a `/loop` running: `ScheduleWakeup` with `stop: true`; crons created for the task: `CronDelete`;
 - processes it launched outside the task tools (a server, a build in another folder): stop them by their exact
-  command line (`pgrep -fa` to check first), never a broad `pkill`;
+  command line (`\pgrep -fa` to check first), never a broad `pkill`;
 - a temporary branch or worktree it made: leave it, write its path in the checkpoint (never delete work).
 For each one, note how to start it again (the command), or that it is not needed any more.
 
@@ -35,11 +35,11 @@ For each one, note how to start it again (the command), or that it is not needed
 - Commit or push **only** what the rules of the user already allow for this repository (a project rule granting
   commits after each batch: commit the finished part, never a half step). Otherwise nothing is committed: the
   changes stay in the working tree and are listed in the checkpoint.
-- Nothing destructive to "clean up" (no `git reset`, no deleted file the user did not ask to delete).
+- Nothing destructive to "clean up" (no `\git reset`, no deleted file the user did not ask to delete).
 
 ## 4. Write the checkpoint
 ```bash
-bash SKILL_DIR/scripts/checkpoint.sh path      # the file of this project (~/.claude/pauses/<project>.md)
+\bash SKILL_DIR/scripts/checkpoint.sh path      # the file of this project (~/.claude/pauses/<project>.md)
 ```
 Fill `templates/checkpoint.md` into that file (one per project, a new pause replaces the old one), terse like `rtk`
 (facts, one per line, no prose), every path and command exact:

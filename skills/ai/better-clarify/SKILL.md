@@ -22,7 +22,7 @@ The request turns out small (one file, one or two doubts): say so in one line an
 ## 1. Read before asking
 Every option offered must come from the real project, never from a generic list. Read-only, in parallel:
 - The project: README, CLAUDE.md / rules files, tree, the files and modules the prompt names and their neighbours,
-  conventions (naming, style skills, layout), build and tests, `git status` and the recent log, open tasks / TODOs.
+  conventions (naming, style skills, layout), build and tests, `\git status` and the recent log, open tasks / TODOs.
 - The earlier sessions when the prompt points at past work ("comme avant", "the thing we said", a name you do not know):
   memory, handover files (`export`, `pause` checkpoints), and `setup-context` when installed for the transcripts.
 - The outside facts the spec depends on (a format, an API, a tool version), checked rather than guessed.

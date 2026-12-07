@@ -82,7 +82,7 @@ The answers are kept for the rest of the conversation (a later update of the sam
   (`## Documentation` line) when it is a separate file.
 - **PDF**: from that Markdown, `python3 <report>/scripts/md2pdf.py PROTOCOL.md --format both -o PROTOCOL.pdf
   --footer "<Project> — <NAME> protocol"` (style of `report`, GitHub callouts rendered: note / tip blue, warning
-  orange); `pdftoppm -r 60 -png -f 1 -l 2` to look at it (no line wider than the page, tables whole).
+  orange); `\pdftoppm -r 60 -png -f 1 -l 2` to look at it (no line wider than the page, tables whole).
 - **HTML in the existing doc** (`html-doc` + `html-style`): the sections of `templates/protocol.html` pasted into
   `docs/technical.html` (or the technical `index.html`) as numbered cards after the existing ones (one `<section>` per
   `##` of the Markdown: Protocol, Handshake, Commands, Storage), their links added to the sidebar, every text in
@@ -93,14 +93,14 @@ The answers are kept for the rest of the conversation (a later update of the sam
   its width together). Every bracket of a frame is written `&lt;tag&gt;` (a raw `<tag>` is hidden by the browser); a text of a
   drawing per language is one `<text data-lang>`, never a `<span>` (the browser leaves the drawing there). A table too wide for a
   phone scrolls in its box: `style="min-width:14em"` on the `th` of a column of sentences, `style="min-width:18ch"` on one of
-  long names, never a word per line. Then `python3 <html-style>/scripts/check_style.py docs/*.html` (0 error),
-  `python3 <html-style>/scripts/check_render.py docs/technical.html` (0 error, both languages and themes, on a phone too) and
-  `python3 <html-style>/scripts/sync_nav.py docs`.
+  long names, never a word per line. Then `\python3 <html-style>/scripts/check_style.py docs/*.html` (0 error),
+  `\python3 <html-style>/scripts/check_render.py docs/technical.html` (0 error, both languages and themes, on a phone too) and
+  `\python3 <html-style>/scripts/sync_nav.py docs`.
   No `docs/` yet: create the technical page with `html-doc` first (ask its questions: logo...).
 
 ## 6. Check
 ```bash
-python3 SKILL_DIR/scripts/check_protocol.py PROTOCOL.md [docs/technical.html] [--fr]
+\python3 SKILL_DIR/scripts/check_protocol.py PROTOCOL.md [docs/technical.html] [--fr]
 ```
 It checks the anchors of the contents and of the tables (every link reaches a heading / an `id`), that every row of
 the types table and of the command table has its section, the codes unique in each table, the frames of the summary

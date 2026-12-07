@@ -13,12 +13,12 @@ item explained: what it is for, what deleting it does.
 
 ## 1. Find
 ```bash
-python3 SKILL_DIR/scripts/computer_clean.py scan [--days 30] [--min-mb 5] [--root ~/projects]... [--top 12] [--json]
+\python3 SKILL_DIR/scripts/computer_clean.py scan [--days 30] [--min-mb 5] [--root ~/projects]... [--top 12] [--json]
 ```
-Run `df -h ~ /` first (the "before" of the report). A deep clean: `--days 7`. Each candidate has an id, its size, its
+Run `\df -h ~ /` first (the "before" of the report). A deep clean: `--days 7`. Each candidate has an id, its size, its
 age, `safe` (made again when needed) or `review` (to check), **for** (what it is for), **after** (what deleting it
-does), its command when it is not a plain `rm -rf`, and on btrfs **frees at least** (the part no other file shares:
-uv venvs, `cp --reflink` copies and snapshots keep the shared part alive - ex: a 6 GB uv cache that frees 45 MB).
+does), its command when it is not a plain `\rm -rf`, and on btrfs **frees at least** (the part no other file shares:
+uv venvs, `\cp --reflink` copies and snapshots keep the shared part alive - ex: a 6 GB uv cache that frees 45 MB).
 Five groups:
 - **Caches**: every folder of `~/.cache` (known ones `safe` with their own text, unknown ones `review`: some tools keep
   real data there), the caches of the language tools (`~/.npm`, pnpm store via `pnpm store prune`, cargo, `go clean
@@ -41,7 +41,7 @@ Five groups:
   data of flatpak apps no longer installed. Root ones say so.
 - **Claude Code / xcluster**: conversations of `~/.claude/projects` older than `--days`, finished jobs of
   `~/.claude/jobs` (never the running one), old shell snapshots / file history / todos, worktrees of
-  `.claude/worktrees` with nothing uncommitted (`git worktree remove`, the branch kept), xcluster: transcripts of
+  `.claude/worktrees` with nothing uncommitted (`\git worktree remove`, the branch kept), xcluster: transcripts of
   sessions it no longer has, `logs/archive`, the showcase session, the debug trace, old pasted pictures.
 
 Last, the **biggest folders of the home** (information only, never candidates): what is big but not a leftover (AI
@@ -63,18 +63,18 @@ models, venvs of tools, wine prefixes, projects). `--json` gives the candidates 
 
 ## 3. Delete the chosen ones
 ```bash
-python3 SKILL_DIR/scripts/computer_clean.py clean <id> <id>... [--days 30 ...]   # the same options as the scan
+\python3 SKILL_DIR/scripts/computer_clean.py clean <id> <id>... [--days 30 ...]   # the same options as the scan
 ```
 The scan is made again with the same options: an id that changed or disappeared is skipped (said). Before a `review`
-one, look at it: a Docker volume (`docker volume inspect`: compose project, date; which volume the running container
-mounts), a `node_modules` / venv mounted in a running container (`docker inspect -f '{{.Mounts}}'`), a download or a
+one, look at it: a Docker volume (`\docker volume inspect`: compose project, date; which volume the running container
+mounts), a `node_modules` / venv mounted in a running container (`\docker inspect -f '{{.Mounts}}'`), a download or a
 big file (its name, what folder it belongs to). Root ones (dnf, journals, crash dumps, kernels, PackageKit):
-`SUDO_ASKPASS=~/.local/bin/sudo-askpass` exported, run with `sudo -A` (a password window on this computer); without it,
+`SUDO_ASKPASS=~/.local/bin/sudo-askpass` exported, run with `\sudo -A` (a password window on this computer); without it,
 the command to run is printed. Flatpak SDKs are removed with `--no-related` (their related extensions, like
 `codecs-extra`, may be needed by a Platform). `--dry-run` first when the selection is big.
 
 ## 4. Report
-A short table: what was deleted, the space freed (`df -h ~` before / after; on btrfs the space can come back a few
+A short table: what was deleted, the space freed (`\df -h ~` before / after; on btrfs the space can come back a few
 seconds later), what failed and why, what was left (unticked, `review`). Never delete anything outside the list of the
 scan; a request beyond it (a project folder, a whole directory, one of the biggest folders): say it is not part of
 this skill and ask explicitly.

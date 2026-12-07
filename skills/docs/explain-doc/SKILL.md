@@ -21,11 +21,11 @@ Both levels are always written; the switch (and `?level=simple|technical` in the
 
 ## 2. Build
 ```bash
-python3 ../html-style/scripts/new_page.py SKILL_DIR/templates/explain.body.html -o <out>.html \
+\python3 ../html-style/scripts/new_page.py SKILL_DIR/templates/explain.body.html -o <out>.html \
     --css SKILL_DIR/templates/explain.css --js SKILL_DIR/templates/explain.js \
     --actions SKILL_DIR/templates/actions.html --attr data-page=explain data-nav-title="<tab name>" \
     --set PROJECT="..." TITLE="..." SUBTITLE="..." FOOTER="..."
-python3 ../html-style/scripts/sync_nav.py <folder of the page>
+\python3 ../html-style/scripts/sync_nav.py <folder of the page>
 ```
 `explain.body.html` is a complete working example (hash table: stepper, formulas, simulation playground, hash
 playground, quiz, glossary): keep its structure and components, replace its content. Default level:
@@ -121,18 +121,18 @@ than 45 % of the screen. On paper: no control, each stepper at its last state wi
 
 ## 6. Accuracy
 - Every number of the page is computed, never written from memory: the playground formulas are the same functions
-  as the ones of the text, and the static tables / captions are checked with them (`node -e` with the page
+  as the ones of the text, and the static tables / captions are checked with them (`\node -e` with the page
   functions) before delivering.
 - A formula comes with its assumptions and a source; when it can be simulated (probability, cost, physics), the
   playground shows **predicted vs measured** side by side, as in the template.
 - Mark what is approximate (`≈`, "on average", "under uniform hashing").
 
 ## 7. Check
-- `python3 ../html-style/scripts/check_style.py <page>`: 0 error.
-- `python3 ../html-style/scripts/check_render.py <page> [--shots DIR]`: 0 error. It measures both levels, both themes, each language
+- `\python3 ../html-style/scripts/check_style.py <page>`: 0 error.
+- `\python3 ../html-style/scripts/check_render.py <page> [--shots DIR]`: 0 error. It measures both levels, both themes, each language
   and width, but only the **first step** of a stepper, with the definitions closed: the other steps and the longest definitions are looked at.
 - Screenshots at both levels (`?level=simple`, `?level=technical`), light / dark, 1280px and 390px
   (`firefox --headless --screenshot out.png --window-size 1280,1600 "file://<page>?level=technical"`; a running
-  Firefox needs `--profile $(mktemp -d)`): every step of each stepper readable, playground outputs
+  Firefox needs `--profile $(\mktemp -d)`): every step of each stepper readable, playground outputs
   filled (no empty `[data-out]`), no console error.
 - Read each level alone: the Simple version must be understandable without the Technical one.

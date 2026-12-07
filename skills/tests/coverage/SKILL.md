@@ -14,8 +14,8 @@ missing, as tables). Tools: `clang++`, `llvm-profdata`, `llvm-cov` (`llvm` packa
 
 ## 1. Measure (baseline)
 ```bash
-bash SKILL_DIR/scripts/coverage.sh <root> --out /tmp/coverage-<name>-before [--html] [--run "./unit_tests --gtest_filter=..."]
-python3 SKILL_DIR/scripts/uncovered.py /tmp/coverage-<name>-before --md /tmp/coverage-<name>-before/uncovered.md
+\bash SKILL_DIR/scripts/coverage.sh <root> --out /tmp/coverage-<name>-before [--html] [--run "./unit_tests --gtest_filter=..."]
+\python3 SKILL_DIR/scripts/uncovered.py /tmp/coverage-<name>-before --md /tmp/coverage-<name>-before/uncovered.md
 ```
 - No `tests/` / `BUILD_TESTS` yet: set them up with `cpp-tests` first (ask the user).
 - The build is Debug + `-fprofile-instr-generate -fcoverage-mapping` (clang), one profile per process (forked tests and
@@ -32,7 +32,7 @@ public API needs no direct test). For each module:
 2. Write the tests with `cpp-tests` (file mirroring the tree, nominal / edge / error cases, libutils error codes,
    sub-process isolation with timeout for threads / IPC / `exit`, mocks of the interfaces, `TempDir` / `ScopedEnv`),
    register them in `tests/CMakeLists.txt`.
-3. Build and run the tests normally (`cmake -B build -DBUILD_TESTS=ON`...) until they pass, then re-measure
+3. Build and run the tests normally (`\cmake -B build -DBUILD_TESTS=ON`...) until they pass, then re-measure
    (`coverage.sh` with the same options) and note the gain of the module.
 Stop when a pass gains nothing (only what can't be reached is left). What can't (or shouldn't) be covered is listed
 with its reason, not forced:

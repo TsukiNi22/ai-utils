@@ -11,32 +11,32 @@ metadata:
 
 Everything goes through `scripts/libutils.sh` (`SKILL_DIR` = directory of this file):
 ```bash
-bash SKILL_DIR/scripts/libutils.sh status                      # always first (no root needed)
-bash SKILL_DIR/scripts/libutils.sh install [--variants db,as|all] [--stable|--pre]
-bash SKILL_DIR/scripts/libutils.sh channel                     # the channel install would take (no root)
-bash SKILL_DIR/scripts/libutils.sh refresh                     # reload the metadata of the mirror (root cache too)
-bash SKILL_DIR/scripts/libutils.sh update                      # keeps the installed variants
-bash SKILL_DIR/scripts/libutils.sh remove [--repo] [--local]
-bash SKILL_DIR/scripts/libutils.sh repo                        # mirror + GPG key only
-bash SKILL_DIR/scripts/libutils.sh install --source [<git ref>] # build from the sources into /usr/local
-bash SKILL_DIR/scripts/libutils.sh windows [--variants db] [--source] [--prefix <dir>]   # libutils for Windows
+\bash SKILL_DIR/scripts/libutils.sh status                      # always first (no root needed)
+\bash SKILL_DIR/scripts/libutils.sh install [--variants db,as|all] [--stable|--pre]
+\bash SKILL_DIR/scripts/libutils.sh channel                     # the channel install would take (no root)
+\bash SKILL_DIR/scripts/libutils.sh refresh                     # reload the metadata of the mirror (root cache too)
+\bash SKILL_DIR/scripts/libutils.sh update                      # keeps the installed variants
+\bash SKILL_DIR/scripts/libutils.sh remove [--repo] [--local]
+\bash SKILL_DIR/scripts/libutils.sh repo                        # mirror + GPG key only
+\bash SKILL_DIR/scripts/libutils.sh install --source [<git ref>] # build from the sources into /usr/local
+\bash SKILL_DIR/scripts/libutils.sh windows [--variants db] [--source] [--prefix <dir>]   # libutils for Windows
 ```
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it.
 
 ## What it does
 - OS from `/etc/os-release`: `rpm` family -> `dnf`, `deb` family -> `apt`, anything else -> source build
-  (clone, `cmake --build build --target install_release` = Debug + Asan + Optimized into `/usr/local`).
+  (clone, `\cmake --build build --target install_release` = Debug + Asan + Optimized into `/usr/local`).
 - Mirror: any repository file whose URL is `https://tsukini22.github.io/libutils/` counts: the one of libutils
   (`/etc/yum.repos.d/libutils.repo`, `/etc/apt/sources.list.d/libutils.list`) or of my-universe (`universe.repo`, id
   `universe-libutils`). None -> the official `TsukiNi22/libutils/main/setup.sh` (+ the GPG key). `remove --repo` keeps
   a my-universe file (shared with other packages).
-- Cache: `status` / `channel` reload the metadata of the mirror first (`dnf makecache --refresh --repo=<id>`, user
-  cache), `install` / `update` use `dnf --refresh` (root cache): a version published since the last cache is seen.
+- Cache: `status` / `channel` reload the metadata of the mirror first (`\dnf makecache --refresh --repo=<id>`, user
+  cache), `install` / `update` use `\dnf --refresh` (root cache): a version published since the last cache is seen.
   `refresh` reloads both (apt: `apt-get update`). GitHub Pages serves the mirror with `max-age=600`: a version published
   less than 10 minutes ago can still be missing.
 - Channel: **the newest one by default** (`channel` tells it): the pre channel can lag behind a stable release (ex:
@@ -48,7 +48,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
   libutils stops with an explicit message otherwise).
 - **A new major** (4.x -> 5.0.0): the config of libutils accepts its own major only, so a project with
   `find_package(utils 4.x)` no longer finds it (or silently takes a `/usr/local` 4.x). Before the update, say which
-  projects require 4.x (`grep -rn 'find_package(utils\|LIBUTILS_VERSION' --include=CMakeLists.txt <projects>`) and
+  projects require 4.x (`\grep -rn 'find_package(utils\|LIBUTILS_VERSION' --include=CMakeLists.txt <projects>`) and
   move them to 5.0.0 with `libutils-setup` (`setup_project.py <root> --version 5.0.0`).
 - `status` warns when a source install in `/usr/local` shadows the packages (`/usr/local` is searched first by
   the compiler and `find_package`): headers of one version, library of another. `remove --local` deletes it.
@@ -77,5 +77,5 @@ else ask once (continue / update the installed libutils with `libutils-install` 
   versions and a `windows --source` build (into the home folder) need no confirmation.
 - Variants: install `db` (and `as`) when the project is built in `Debug`/`Asan` (`buildD`/`buildA` aliases of the
   user, `CMAKE_BUILD_TYPE`), otherwise the optimized build is enough.
-- After an install/update: `status` again, then rebuild the project (`make re`) and report the version used.
+- After an install/update: `status` again, then rebuild the project (`\make re`) and report the version used.
 - Setup of libutils **in a project** (CMake, exceptions, includes): the `libutils-setup` skill.

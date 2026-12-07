@@ -14,7 +14,7 @@ site is `better-html-doc`; explanation and protocol pages in that site: `better-
 
 ## 1. One page
 ```bash
-python3 SKILL_DIR/scripts/new_page.py <body.html> -o <out.html> [--lang-switch] [--css extra.css] [--js extra.js] \
+\python3 SKILL_DIR/scripts/new_page.py <body.html> -o <out.html> [--lang-switch] [--css extra.css] [--js extra.js] \
     [--actions more.html] [--no-search] --set PROJECT="Name" TITLE="Page title" FOOTER="..." [VERSION=1.2.0]
 ```
 The same body as `html-style` (`<aside class="sidebar" id="sidebar">` + `<main>` with `<section id>` cards). The search box of
@@ -70,6 +70,6 @@ one-character shortcut controllable (12.10), a visible `:focus-visible` everywhe
 a site that breaks one of them.
 
 ## 5. Check
-`python3 ../html-style/scripts/check_style.py <page.html>` and `python3 ../html-style/scripts/check_render.py <page.html> --shots DIR`
+`\python3 ../html-style/scripts/check_style.py <page.html>` and `\python3 ../html-style/scripts/check_render.py <page.html> --shots DIR`
 (0 error, `html-style` §7: both themes, 1280 / 768 / 375 px), look at the screenshots, and type a query with a typo in the search
 (`?q=word` in the address opens the results): the right section comes first.

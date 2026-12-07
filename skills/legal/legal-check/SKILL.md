@@ -26,7 +26,7 @@ binding (a contract, a sanction risk, a sensitive processing) is flagged "to ver
   backups, caches, search indexes, AI prompts. A table: data · where stored · why · who receives it · kept how long.
 - **Third parties / recipients**: every SDK, script, API key, env var, infra file (docker-compose, Terraform, CI
   secrets), DNS / CDN, email provider, payment, error tracking, AI API, fonts, embeds - with their country.
-- **Web**: load the site with an empty browser profile (or `curl -I` + the HTML when no browser): cookies / storage set
+- **Web**: load the site with an empty browser profile (or `\curl -I` + the HTML when no browser): cookies / storage set
   before any consent, third-party requests, the banner and its buttons, the footer links (legal notice, privacy,
   cookies, terms, accessibility), the forms and their notices, HTTPS / headers.
 - **Documents present**: privacy policy, legal notice, terms, cookie policy, accessibility statement, records, DPAs,

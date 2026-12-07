@@ -13,6 +13,6 @@
 
 New since this commit:
 ```bash
-git -C <libutils> log --oneline c129a5e..HEAD -- include src CHANGELOG.md   # or ..origin/main
-git -C <libutils> diff --stat c129a5e HEAD -- include
+\git -C <libutils> log --oneline c129a5e..HEAD -- include src CHANGELOG.md   # or ..origin/main
+\git -C <libutils> diff --stat c129a5e HEAD -- include
 ```

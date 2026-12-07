@@ -15,7 +15,7 @@ request; if none, inspect `README.md`, `CHANGELOG.md`, `docs/` and propose what 
 
 ## Context
 - Existing docs: `README.md`, `CHANGELOG.md`, `docs/*.html`, wiki (`<repo>.wiki`), `Doxyfile`.
-- What changed since the docs were written: `git log --oneline -- . ':!docs' | head`, version in `CMakeLists.txt`.
+- What changed since the docs were written: `\git log --oneline -- . ':!docs' | head`, version in `CMakeLists.txt`.
 - Audience: users (non-technical) or developers.
 
 ## Skills

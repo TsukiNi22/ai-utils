@@ -18,7 +18,7 @@ The files of `examples/` (real libutils code) are the ground truth for the layou
 `SKILL_DIR` below = the directory of this file.
 
 ## libutils freshness
-First, once per conversation: the freshness check of the `libutils` skill (`bash <libutils skill>/scripts/check.sh`,
+First, once per conversation: the freshness check of the `libutils` skill (`\bash <libutils skill>/scripts/check.sh`,
 section "Freshness check" of `libutils/SKILL.md`). Outdated -> reuse the answer already given in this conversation,
 else ask once (continue / update the installed libutils with `libutils-install` / the project's requirement with
 `libutils-setup` / the skills reference) and remember it.
@@ -71,7 +71,7 @@ Ask it once per request, even when many files are generated.
 
 ## 3. Detect the attributes mode
 ```bash
-bash SKILL_DIR/scripts/detect_libutils.sh <project_root>
+\bash SKILL_DIR/scripts/detect_libutils.sh <project_root>
 ```
 - `internal` -> libutils macros, Attribute include **relative** in headers.
 - `libutils` -> libutils macros, everything from libutils through `#include <utils/utils.hpp>` (never a
@@ -81,12 +81,12 @@ bash SKILL_DIR/scripts/detect_libutils.sh <project_root>
 Same logic for errors: libutils exceptions only in `internal`/`libutils` mode.
 Any attribute (alignment `_alignas(std::hardware_destructive_interference_size)` included) follows the lookup
 order of `cpp-style` "Attributes": libutils default macros, then the ones really available in the project /
-system (`bash SKILL_DIR/scripts/list_attributes.sh <project_root>`), then only the standard `[[...]]` form.
+system (`\bash SKILL_DIR/scripts/list_attributes.sh <project_root>`), then only the standard `[[...]]` form.
 
 ## 4. Generate each file
 1. Header (skip if "Aucun header"):
    ```bash
-   python3 SKILL_DIR/scripts/header.py --file X.hpp --banner xartania|none|"<NAME>" --desc "<one line>"
+   \python3 SKILL_DIR/scripts/header.py --file X.hpp --banner xartania|none|"<NAME>" --desc "<one line>"
    ```
    `.hpp`: a real one-line description. `.cpp`: omit `--desc` (default sentence) unless asked.
 2. Start from the matching template, replace the placeholders:
@@ -114,7 +114,7 @@ system (`bash SKILL_DIR/scripts/list_attributes.sh <project_root>`), then only t
 ## 5. Register the sources in CMake
 For each new `.cpp`:
 ```bash
-python3 SKILL_DIR/scripts/cmake_add.py <project_root>/CMakeLists.txt src/<path>/X.cpp
+\python3 SKILL_DIR/scripts/cmake_add.py <project_root>/CMakeLists.txt src/<path>/X.cpp
 ```
 It inserts the file next to the files of the same folder (or in a new `## Module (sub-part: x)` block),
 does nothing if already listed or if sources are collected with `file(GLOB ...)`. Exit code 2 = no
@@ -125,8 +125,8 @@ source list found: add it by hand in the right `add_executable`/`add_library`/`t
   `clang++ -std=c++20 -Wall -Wextra -Wno-unused-parameter -fsyntax-only -I<project_root>/include <file>`
   (`g++` as fallback). Fix every error/warning caused by the generated code (the unused parameters
   of the empty bodies are expected, never silence them in the code).
-- When `xstyle` is installed (`command -v xstyle`): `xstyle --rtk <created files>` (**always `--rtk`**: compact output
-  made for the assistant), `xstyle --rtk --fix [CODES] <files>` for the fixable ones; what it can't see (logic in a
+- When `xstyle` is installed (`command -v xstyle`): `\xstyle --rtk <created files>` (**always `--rtk`**: compact output
+  made for the assistant), `\xstyle --rtk --fix [CODES] <files>` for the fixable ones; what it can't see (logic in a
   body, `inline`, names ending with `_`) is still checked by hand below.
 - Re-read the files against `reference/layout.md` and `cpp-style` (braces, `(void)`, `this->`,
   `;` after one-liners, one-liner bodies aligned tight (longest signature + 1 space), aligned include comments, section separators, guard name, namespace comments)

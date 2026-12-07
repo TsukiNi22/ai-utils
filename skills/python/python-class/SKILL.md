@@ -10,7 +10,7 @@ metadata:
 `SKILL_DIR` = the directory of this file. Load `python-style` (code) and `python-comments` (comments) first; a project
 layout comes from `python-project`. Generator (`--help` for every option):
 ```bash
-python3 SKILL_DIR/scripts/new_file.py <kind> <Name> --dir <folder> [--desc "..."] [--base Parent] \
+\python3 SKILL_DIR/scripts/new_file.py <kind> <Name> --dir <folder> [--desc "..."] [--base Parent] \
     [--attributes "name: type = default # comment; ..."] [--methods "name(params) -> type # what it does; ..."] \
     [--relative] [--export] [--banner xartania|none|<text>]
 ```
@@ -46,5 +46,5 @@ python3 SKILL_DIR/scripts/new_file.py <kind> <Name> --dir <folder> [--desc "..."
 - Signatures fully typed (`-> None` included), defaults on the parameters of a mode (`failsafe: bool = False`).
 
 ## 3. After
-`xstyle --rtk <files>` (python-style rules), `python3 -c "import <module>"` (or `PYTHONPATH=src` for a package) to check that
+`\xstyle --rtk <files>` (python-style rules), `\python3 -c "import <module>"` (or `PYTHONPATH=src` for a package) to check that
 the skeleton imports; tests created with `--kind test` are filled with the `tests` skill.
