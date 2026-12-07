@@ -66,8 +66,8 @@ function water(S,w,d,n,col='#3a8fc0',a=0.75,o={}){
   const P=(i,j,sc=1)=>{ const [x,z]=edge(i/na*Math.PI*2), r=j/nr*sc; return [x*r,j>=nr?0:(vnoise(x*r*0.6,0,z*r*0.6)-0.5)*wave,z*r]; };
   if(o.rim!==null) for(let i=0;i<na;i++) S.tri(P(i,nr),P(i+1,nr,1.12),P(i,nr,1.12),{c:o.rim||'#c9b98a',j:0.04}), S.tri(P(i,nr),P(i+1,nr),P(i+1,nr,1.12),{c:o.rim||'#c9b98a',j:0.04});
   const prev=S.cur; S.use('water','alpha',{noShadow:1});
-  for(let i=0;i<na;i++) for(let j=0;j<nr;j++){ S.tri(P(i,j),P(i+1,j+1),P(i,j+1),{c:col,a,j:0.03}); if(j) S.tri(P(i,j),P(i+1,j),P(i+1,j+1),{c:col,a,j:0.03}); }
-  S.cur=prev;
+  for(let i=0;i<na;i++) for(let j=0;j<nr;j++){ S.tri(P(i,j),P(i+1,j+1),P(i,j+1),{c:col,a}); if(j) S.tri(P(i,j),P(i+1,j),P(i+1,j+1),{c:col,a}); }
+  S.cur=prev; S.smoothNormals(180,['water']);   // one smooth surface: no facets catching the sun
 }
 
 // ---------- objects ----------

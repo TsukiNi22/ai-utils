@@ -365,7 +365,11 @@ The composable looks (`P.look`: projection x rendering x post, and the named pre
 the post passes with their parameters: `reference/styles.md`. Pitfalls of the looks:
 - cel / ink / manga draw every facet edge: smooth shapes, a terrain with `j = 0`;
 - `pixel` and low-fi looks turn off the depth blur; the terrain must go past the frame, or the background shows in bands;
-- a custom GLSL pass: never a `//` comment in the middle of a line.
+- a custom GLSL pass: never a `//` comment in the middle of a line;
+- the heavy renderings and the `own` presets drop the scene's post passes and grade (its `expo` kept): tune them in
+  `LOOKS`, not in the scene;
+- triplanar materials (`tri`) on big surfaces cost a lot of render time (a third of a whole city): keep them for terrain
+  and rocks.
 
 ---
 

@@ -300,12 +300,24 @@ class Builder{
       q.world=world; this.part(pos,q); }
     return this; }
   // ----- voxel look: rebuilds the opaque batches as cubes of size vs (colors of the surfaces) -----
-  voxelize(vs=0.25){ const cells=new Map(); const key=(x,y,z)=>x+','+y+','+z;
+  // smooth shading: each vertex takes the mean normal of the faces that share its position within crease degrees (clay)
+  smoothNormals(crease=70,only=null){ const cs=Math.cos(crease*Math.PI/180);   // only: names of the batches to smooth (any mode), else every opaque one
+    for(const bn of this.order){ const B=this.batches[bn]; if(only?!only.includes(bn):(B.mode!=='opaque'||B.opts.earth||B.nv>400000)) continue; const V=B.v, at=new Map();
+      for(let k=0;k<B.nv;k++){ const o=k*VF, key=Math.round(V[o]*500)+','+Math.round(V[o+1]*500)+','+Math.round(V[o+2]*500); let L=at.get(key); if(!L) at.set(key,L=[]); L.push(k); }
+      const N=new Float32Array(B.nv*3);
+      for(const L of at.values()) for(const k of L){ const o=k*VF; let x=0,y=0,z=0;
+        for(const j of L){ const q=j*VF; if(V[o+3]*V[q+3]+V[o+4]*V[q+4]+V[o+5]*V[q+5]>=cs){ x+=V[q+3]; y+=V[q+4]; z+=V[q+5]; } }
+        const l=Math.hypot(x,y,z)||1; N[k*3]=x/l; N[k*3+1]=y/l; N[k*3+2]=z/l; }
+      for(let k=0;k<B.nv;k++){ V[k*VF+3]=N[k*3]; V[k*VF+4]=N[k*3+1]; V[k*VF+5]=N[k*3+2]; } }
+    return this; }
+  // voxels of the opaque batches; area {c,r}: only the cells within r (x / z) of c (the part the camera sees)
+  voxelize(vs=0.25,area){ const cells=new Map(); const key=(x,y,z)=>x+','+y+','+z;
     for(const bn of this.order){ const B=this.batches[bn]; if(B.mode!=='opaque'||B.opts.earth) continue;
       for(let t=0;t<B.ni;t+=3){ const I=[B.i[t],B.i[t+1],B.i[t+2]].map(k=>k*VF); const P=I.map(o=>[B.v[o],B.v[o+1],B.v[o+2]]);
         const c=[B.v[I[0]+6],B.v[I[0]+7],B.v[I[0]+8]], e=B.v[I[0]+9]; const L=Math.max(len(sub(P[1],P[0])),len(sub(P[2],P[0])),len(sub(P[2],P[1])));
         const n=Math.min(200,Math.ceil(L/vs*1.5)+1);
         for(let i=0;i<=n;i++) for(let j=0;j<=n-i;j++){ const u=i/n, v=j/n; const q=add(add(mul(P[0],1-u-v),mul(P[1],u)),mul(P[2],v));
+          if(area&&(Math.abs(q[0]-area.c[0])>area.r||Math.abs(q[2]-area.c[2])>area.r)) continue;
           const x=Math.floor(q[0]/vs), y=Math.floor(q[1]/vs), z=Math.floor(q[2]/vs); const k=key(x,y,z); if(!cells.has(k)) cells.set(k,{x,y,z,c,e}); } }
       B.nv=0; B.ni=0; }
     this.stack=[M4.I()]; this.use('main');
@@ -577,7 +589,7 @@ void main(){ vPos=aPos; vNrm=aNrm; vCol=pow(aCol,vec3(2.2)); vEA=aEA; vUV=aUV; v
 const FS_MAIN=`#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNrm; in vec3 vCol; in vec2 vEA; in vec2 vUV; in vec3 vRMP; in vec2 vX; in vec3 vUVa; out vec4 o;
-uniform vec3 uSun, uSunCol, uSky, uGnd, uCam, uFogCol, uAtmo, uEarthC; uniform float uFog, uEarth, uR, uShadowOn, uEmisK, uToon, uRim;
+uniform vec3 uSun, uSunCol, uSky, uGnd, uCam, uFogCol, uAtmo, uEarthC; uniform float uFog, uEarth, uR, uShadowOn, uEmisK, uToon, uRim, uAnime;
 uniform float uReal, uOpaque, uSoft, uBump, uGLK, uGLD; uniform vec3 uGL1, uGL2;
 uniform vec4 uLP[${NL}]; uniform vec3 uLC[${NL}]; uniform float uNL; uniform vec4 uLD[${NL}]; uniform vec4 uLX[${NL}];
 uniform mat4 uLVP, uLVP2; uniform highp sampler2DShadow uShadow, uShadow2, uLShadow; uniform mat4 uSVP[16]; uniform float uCas;
@@ -721,7 +733,7 @@ vec3 sunUW(vec3 p){
   return uSunCol;
 #endif
   if(p.y>=uWaterY) return uSunCol; float dd=uWaterY-p.y; vec3 c=uSunCol*exp(-uWaterAbs*dd/max(uSun.y,.25));
-  if(uCaus>0.){ vec2 q=(p.xz+uSun.xz/max(uSun.y,.2)*dd)*.11; c*=.45+caus(q,uTime*.7)*uCaus*2.6*exp(-dd*.06); } return c; }
+  if(uCaus>0.){ vec2 q=(p.xz+uSun.xz/max(uSun.y,.2)*dd)*.11; c*=.35+caus(q*3.,uTime*.7)*uCaus*2.6*exp(-dd*.05); } return c; }
 // shadows of the clouds on the ground
 float cloudSh(vec3 p){
 #ifndef F_CLOUD
@@ -758,7 +770,7 @@ void main(){
   vec3 v=normalize(uCam-vPos);
   vec3 base=vCol; float alpha=vEA.y, sp=vX.y; vec2 uv=vUV;
 #ifdef F_AFFINE
-  uv=vUVa.xy/vUVa.z;
+  uv=vUVa.xy/vUVa.z; { vec3 tc=floor(vPos*2.5+n0*.01); base*=.84+.3*fract(sin(dot(tc,vec3(12.9898,78.233,37.719)))*43758.5453); }
 #endif
 #ifdef F_TEX
   if(sp>15.5){ vec4 t=texSlot(sp,uv); base*=t.rgb; alpha*=t.a; if(t.a<.5&&uOpaque>.5) discard; }
@@ -776,15 +788,18 @@ void main(){
     float sh = (uShadowOn>0.5 && uEarth<0.5) ? shadow(vPos,n)*cloudSh(vPos) : 1.;
     float diff=max(ndl,0.)*sh;
     if(uToon>0.5){ float t=ndl*sh; diff=0.45*smoothstep(0.0,0.06,t)+0.55*smoothstep(0.42,0.48,t); }
+    if(uAnime>0.5){ float t=ndl*sh; diff=.92*smoothstep(.02,.05,t)+.18*smoothstep(.8,.83,t); }
     vec3 up = uEarth>0.5 ? normalize(vPos-uEarthC) : vec3(0,1,0);
     float hemi = dot(n,up)*0.5+0.5;
     vec3 amb = mix(uGnd,uSky,hemi);
+    if(uAnime>0.5) amb=mix(uGnd,uSky,.6)*vec3(.82,.86,1.12)*1.15;
 #ifdef F_ENV
     if(uEnvOn>.5&&uEarth<.5) amb=envAt(n,uEnvMax-1.);
 #endif
 
     float rim = pow(1.-nvS,4.);
     vec3 col = base*(amb + sunUW(vPos)*diff) + rim*uSky*uRim*base + lightsSum(n,v,base,vec3(0.),1.,0.,false);
+    if(uAnime>0.5) col+=(base*.6+.25)*uSunCol*smoothstep(.55,.62,1.-nvS)*smoothstep(-.2,.3,dot(n,uSun)+.3)*.55;
     if(uEarth>0.5){
       float fr = pow(1.-max(dot(up,v),0.),2.5);
       float lit = clamp(dot(up,uSun)*2.+0.3,0.,1.);
@@ -814,8 +829,9 @@ void main(){
     if(int(floor(vRMP.z+1e-3))==6) wrap=.35;
     h=p.h*tw*uBump*.06; }
 #ifdef F_CLAY
-  if(uClay>0.){ h+=uClay*sin(dot(vPos,vec3(31.,17.,23.))+fb(vPos.xy*2.+vPos.z)*9.)*.0015+uClay*(fb(vPos.xz*9.+vPos.y*4.)-.5)*.004;
-    rough=mix(rough,.62,uClay); metal*=1.-uClay; wrap=max(wrap,.3*uClay); }
+  if(uClay>0.){ vec3 fq=fract(vPos*.9)-.5; h+=uClay*sin(dot(vPos,vec3(31.,17.,23.))+fb(vPos.xy*2.+vPos.z)*9.)*.002+uClay*(fb(vPos.xz*4.+vPos.y*3.)-.5)*.012
+      +uClay*smoothstep(.4,.65,fb(vPos.xz*.8+vPos.y*.6))*sin(length(fq)*80.)*.006;
+    rough=mix(rough,.48,uClay); metal*=1.-uClay; wrap=max(wrap,.3*uClay); }
 #endif
   if(vRMP.z>0.||uClay>0.) n=bump(vPos,n,h);
   weather(base,rough,metal,n,n0,vX.x,refl);
@@ -823,7 +839,7 @@ void main(){
   float sh=uShadowOn>0.5?shadowSoft(vPos,n)*cloudSh(vPos):1.;
   vec3 sunC=sunUW(vPos);
   vec3 Lo=brdf(n,v,uSun,dc,f0,a,wrap,1.)*sunC*sh;
-  if(wrap>0.){ float nl=dot(n,uSun); Lo+=dc*sunC*vec3(1.,.32,.18)*.3*clamp(1.-abs(nl-.1)*1.6,0.,1.)*mix(.35,1.,sh); } // subsurface: red light bleeding past the terminator
+  if(wrap>0.){ float nl=dot(n,uSun); Lo+=dc*sunC*vec3(1.,.32,.18)*(.3+uClay*.25)*clamp(1.-abs(nl-.1)*1.6,0.,1.)*mix(.35,1.,sh); } // subsurface: red light bleeding past the terminator
   Lo+=lightsSum(n,v,dc,f0,a,wrap,true);
   vec3 rf=reflect(-v,n); vec3 amb, env;
 #ifdef F_ENV
@@ -1086,7 +1102,9 @@ vec3 proj(vec3 p){ vec4 c=uVP*vec4(p,1.); return vec3(c.xy/c.w*.5+.5, c.z/c.w*.5
 float sunSh(vec3 p){ vec4 l=uLVP*vec4(p,1.); vec3 q=l.xyz/l.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.; return texture(uShadow,vec3(q.xy,q.z-.0015)); }
 float tileSh(vec3 p, int t){ vec4 l=uSVP[t]*vec4(p,1.); if(l.w<=0.) return 1.; vec3 q=l.xyz/l.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
   vec2 tc=(vec2(float(t%4),float(t/4))+q.xy*(1.-8./512.)+4./512.)/4.; return texture(uLShadow,vec3(tc,q.z-.002)); }
-float caus(vec2 q){ vec2 p=mod(q,6.2832)-250.; vec2 i=p; float c=1.; // offset far from 0: no 0 / 0 (NaN) near the origin for(int n=0;n<3;n++){ float t=uTime*(1.-3.5/float(n+1)); i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005))); }
+// caustic pattern; the offset far from 0 avoids 0 / 0 (NaN) near the origin
+float caus(vec2 q){ vec2 p=mod(q,6.2832)-250.; vec2 i=p; float c=1.;
+  for(int n=0;n<3;n++){ float t=uTime*(1.-3.5/float(n+1)); i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)); c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005))); }
   c=1.17-pow(c/3.,1.4); return min(pow(abs(c),8.),6.); }
 void main(){ vec4 c=texture(uCol,vUV); vec3 col=c.rgb; float A=max(c.a,0.); float rk=floor(A*.5)/7.; float aoW=A-2.*floor(A*.5);
   float z=texture(uDepth,vUV).r; bool sky=z>=.99999; vec3 P=wpos(vUV,z); vec3 ro=uCam; vec3 rd=normalize(P-ro); float T=sky?uSkyT:length(P-ro);
@@ -1112,8 +1130,8 @@ void main(){ vec4 c=texture(uCol,vUV); vec3 col=c.rgb; float A=max(c.a,0.); floa
   if(uGIk>0.&&!sky) col+=texture(uGI,vUV).rgb*aoW*uGIk*.12;
   // under the water: absorption, sun shafts through the waves (shadowed, caustic), deep color
   if(uUnder>.5){ float Tw=min(T,90.); vec3 tr=exp(-uWaterAbs*Tw); float acc=0.; float dt=Tw/16.;
-    for(int i=0;i<16;i++){ vec3 p=ro+rd*dt*(float(i)+j); float dd=max(uWaterY-p.y,0.); acc+=sunSh(p)*exp(-.12*dd)*(.4+.9*caus(p.xz*.35+p.y*.05))*dt; }
-    vec3 lightIn=uSunCol*max(uSun.y,.05)+uSky; col=col*tr+uDeep*lightIn*(1.-tr)*.45+uDeep*uSunCol*acc*.016*(1.+3.*pow(max(dot(rd,uSun),0.),6.)); }
+    for(int i=0;i<16;i++){ vec3 p=ro+rd*dt*(float(i)+j); float dd=max(uWaterY-p.y,0.); vec2 q=p.xz+uSun.xz/max(uSun.y,.2)*dd; acc+=sunSh(p)*exp(-.08*dd)*(.1+.5*caus(q*2.1))*dt; } // q: where the sun ray through p enters the water, so the shafts follow the sun
+    vec3 lightIn=uSunCol*max(uSun.y,.05)+uSky; col=col*tr+uDeep*lightIn*(1.-tr)*.45+(uDeep*2.+vec3(.04,.1,.1))*uSunCol*acc*.035*(1.+4.*pow(max(dot(rd,uSun),0.),6.)); }
   // sun god rays: a march through the shadow map (Mie phase); under the water the shafts above take their place
   if(uVolSun>0.&&uUnder<.5){ float Tm=min(T,uVolSunD); float dt=Tm/16.; float acc=0.; for(int i=0;i<16;i++){ vec3 p=ro+rd*dt*(float(i)+j); acc+=sunSh(p)*dt; }
     float mu=dot(rd,uSun); float ph=.08+(1.-.58)*(1.-.58)/pow(1.+.58*.58-2.*.58*mu,1.5)*.25; col+=uSunCol*acc*uVolSun*ph*.01; }
@@ -1185,7 +1203,8 @@ void main(){
       float zs=texture(uDep0,su).r; if(zs>=.99999) continue; vec4 cs=uVP*vec4(p,1.); float zp=cs.z/cs.w*.5+.5;
       if(zp>zs){ float dd=length(wpos(su,zs)-p); if(dd<st*2.5){ float ed=smoothstep(0.,.1,min(min(su.x,1.-su.x),min(su.y,1.-su.y))); refl=mix(refl,texture(uCol0,su).rgb,ed); hitK=ed; } break; } } }
   float F=.02+.98*pow(1.-nv,5.);
-  if(under){ F=nv<.66?1.:mix(1.,.04,smoothstep(.66,.75,nv)); refl=uDeep*.25*(uSky+uSunCol*.2); } // total internal reflection outside the Snell window
+  if(under){ F=nv<.66?1.:mix(1.,.04,smoothstep(.66,.75,nv)); refl=uDeep*.25*(uSky+uSunCol*.2); // total internal reflection outside the Snell window
+    vec3 rt=refract(-v,n,1.333); refr=rt.y>0.?skyC(rt,1.)*1.3+uSunCol*uSunVis*(pow(max(dot(rt,uSun),0.),80.)*6.+pow(max(dot(rt,uSun),0.),6.)*.4):uDeep; } // the sky through the window
   vec3 col=mix(refr,refl,F);
   // subsurface light through the thin wave crests (green-blue glow facing away from the sun)
   if(!under){ float thin=smoothstep(.95,.35,J)*(.35+.65*pow(max(dot(-v,normalize(vec3(-uSun.x,.25,-uSun.z))),0.),2.));
@@ -1199,7 +1218,7 @@ void main(){
   vec2 wa=vec2(dot(vXZ,uWv[0].xy),dot(vXZ,vec2(-uWv[0].y,uWv[0].x)));
   float marb=fb(wa*vec2(.05,.4)+fb(vXZ*.15)*2.);
   float streak=uStorm*smoothstep(.56,.86,marb)*smoothstep(.3,.7,fb(vXZ*.6+7.))*(.35+.65*fb(vXZ*2.1+3.));
-  float foam=clamp((crest*smoothstep(.2,.6,fn+crest*.4)+shore*.8*smoothstep(.25,.7,fn)+streak*.4)*uFoamK,0.,1.);
+  float foam=clamp((crest*smoothstep(.2,.6,fn+crest*.4)+shore*.8*smoothstep(.25,.7,fn)+streak*(.4+.7*uStorm))*uFoamK,0.,1.);
   vec3 fl=uFoamCol*(uSunCol*uSunVis*max(uSun.y,0.)*(.4+.6*sh)+uSky*1.1);
   col=mix(col,fl,foam);
   if(!under){ float f=fogAt(vPos); col=mix(col,uFogCol+uSunCol*pow(max(dot(-v,uSun),0.),8.)*.25*uFogSun,f); }
@@ -1323,8 +1342,8 @@ const LOOKS={
   'pixel-iso':{proj:'iso',render:'pixel'}, 'real-iso':{proj:'iso',render:'real'}, 'toon-iso':{proj:'iso',render:'toon'}, 'voxel-iso':{proj:'iso',render:'voxel'},
   hd2d:{proj:'hd2d',render:'real',grade:{pixel:2,bloom:1.1,vig:0.45},post:[{fx:'tiltShift',y:0.5,w:0.12,blur:9,sat:1.2}]},
   'side-25d':{proj:'2.5d',render:'toon'}, 'top-toon':{proj:'top',render:'toon'}, lowfi32:{render:'lowfi'}, clay:{render:'clay'}, paper:{render:'paper'},
-  anime:{render:'anime'}, manga:{render:'toon',post:[{fx:'ink'},{fx:'grade',look:'noir'}]}, ink:{render:'flat',post:[{fx:'ink',color:1}]},
-  watercolor:{render:'flat',post:[{fx:'watercolor'},{fx:'paper',k:0.5}]}, ukiyoe:{render:'toon',post:[{fx:'ukiyoe'},{fx:'paper',k:0.45,col:[0.93,0.88,0.76]}]},
+  anime:{render:'anime'}, manga:{render:'toon',own:1,grade:{vig:0},post:[{fx:'manga'}]}, ink:{render:'flat',own:1,grade:{vig:0,outline:0},post:[{fx:'ink',color:1}]},
+  watercolor:{render:'flat',own:1,grade:{vig:0},post:[{fx:'watercolor'}]}, ukiyoe:{render:'toon',own:1,grade:{vig:0,sat:1.25},post:[{fx:'ukiyoe'}]},
   blueprint:{render:'flat',post:[{fx:'blueprint'}]}, synthwave:{render:'toon',post:[{fx:'synthwave'},{fx:'crt',curve:0.02,scan:0.25,mask:0.12,vig:0.4}]},
   bit16:{render:'flat',grade:{pixel:3,outline:1},post:[{fx:'dither',levels:6,size:3}]}, miniature:{render:'real',post:[{fx:'tiltShift',y:0.5,w:0.1,blur:12,sat:1.35}]},
   noir:{render:'real',post:[{fx:'grade',look:'noir'}],grade:{grain:0.06,vig:0.6}}, map:{proj:'top',render:'flat',grade:{outline:1.2}},
@@ -1340,13 +1359,20 @@ function applyLook(S,P){ let L=P.look; if(!L) return P; if(typeof L==='string'){
   else if(L.proj==='2.5d'){ const f=16; place(12,half/Math.tan(f*Math.PI/360)); cam.fov=f; }
   else if(L.proj==='hd2d'){ const f=24; place(32,half/Math.tan(f*Math.PI/360)); cam.fov=f; Q.dof=Q.dof||{focus:half/Math.tan(f*Math.PI/360),range:half*0.8,max:7}; }
   Q.cam=cam; const r=L.render;
-  const G={...(L.grade||{}),...(P.grade||{})};
+  // a look with its own style (own, or an own render) drops the scene's grade and post passes (its exposure kept); orthographic views get no fog
+  const own=L.own||['anime','clay','lowfi','voxel','paper'].includes(r);
+  const G={...(L.grade||{}),...(own?{}:(P.grade||{}))}; if(own){ Q.post=[]; if(P.grade&&P.grade.expo) G.expo=P.grade.expo; }
+  if(cam.ortho) Q.fog=0;
   if(r==='real'||r==='flat'||r==='toon'||r==='pixel') Q.style=r;
-  else if(r==='voxel'){ if(!S._vox){ S.voxelize(L.voxel||P.voxel||0.25); S._vox=1; } Q.style='real'; }
-  else if(r==='clay'){ Q.style='real'; Q.clay=1; Q.shadowSoft=Q.shadowSoft||5; G.sat=G.sat||0.9; Q.dof=Q.dof||{focus:dist,range:dist*0.35,max:5}; }
+  else if(r==='voxel'){ const vs=L.voxel||P.voxel||Math.max(0.2,half/32);
+    if(!S._vox){ S.voxelize(vs,{c:cam.target,r:half*(cam.ortho?2.2:4)}); S._vox=1; } Q.style='real'; Q.ao={hq:1,k:1}; Q.fog=0; Q.dof=null; G.sat=G.sat||1.28; G.con=G.con||1.12; }
+  else if(r==='clay'){ if(!S._smooth){ S.smoothNormals(80); S._smooth=1; } Q.style='real'; Q.clay=1; Q.shadowSoft=Q.shadowSoft||6; G.sat=G.sat||1.08; G.con=G.con||1.1; G.tint=G.tint||[1.05,1.0,0.92];
+    if(Q.bg&&Q.bg.mode==='sky'&&!Q.time) Q.bg={...Q.bg,zenith:[0.22,0.45,0.9],horizon:[0.62,0.78,0.98]}; G.vig=G.vig??0.4; G.bloom=G.bloom??0.2; Q.fog=0;
+    Q.sky=(Q.sky||[0.3,0.32,0.36]).map(v=>v*1.35); Q.dof=Q.dof||{focus:dist,range:dist*0.35,max:5}; }
   else if(r==='paper'){ Q.style='flat'; G.outline=G.outline||1.2; Q.post=[...(Q.post||[]),{fx:'paper',k:0.7,edges:0.8}]; }
-  else if(r==='lowfi'){ Q.style='flat'; Q.snap=Q.snap||[320,240]; Q.affine=1; G.pixel=G.pixel||3; G.poster=G.poster||24; Q.fog=Q.fog||0.02; Q.post=[...(Q.post||[]),{fx:'dither',levels:24,size:3}]; }
-  else if(r==='anime'){ Q.style='toon'; G.outline=G.outline||1.2; G.sat=G.sat||1.18; G.bloom=G.bloom||1.1; G.lift=G.lift||[0.01,0.015,0.04]; }
+  else if(r==='lowfi'){ Q.style='flat'; Q.snap=Q.snap||[240,180]; Q.affine=1; G.pixel=G.pixel||6; G.poster=0; Q.fog=Q.fog||0.02; Q.dof=null; Q.post=[...(Q.post||[]),{fx:'dither',levels:10,size:5}]; }
+  else if(r==='anime'){ Q.style='toon'; Q.anime=1; G.outline=G.outline||1.6; G.sat=G.sat||1.3; G.con=G.con||1.08; G.bloom=G.bloom??0.45; Q.fog=(Q.fog||0)*0.3; Q.dof=null;
+    if(Q.bg&&Q.bg.mode==='sky'&&!Q.time) Q.bg={...Q.bg,zenith:[0.04,0.22,0.85],horizon:[0.3,0.62,1.0]}; }
   Q.grade=G; if(L.post) Q.post=[...L.post,...(Q.post||[])]; return Q; }
 // ---------- post passes (P.post): presets and custom GLSL, chained on the final image (sRGB 0..1) ----------
 // a pass is the code of `vec3 fx(vec2 uv)`; uniforms given to every pass: uTex (image so far), uDepth (raw depth), uBloomT (HDR bloom),
@@ -1426,24 +1452,33 @@ vec3 fx(vec2 uv){ vec2 p=floor(uv*uRes/uP.y); vec3 c=tex((p+.5)*uP.y/uRes); ivec
   vec2 p=1./uRes; float ed=length(tex(uv+vec2(p.x*2.,0))-tex(uv-vec2(p.x*2.,0)))+length(tex(uv+vec2(0,p.y*2.))-tex(uv-vec2(0,p.y*2.)));
   c*=1.-smoothstep(.05,.5,ed)*uP.z*.35; c=mix(c,c*uQ.xyz*(.82+.3*g+.08*fib),uP.x); return c; }`},
   // ink drawing: lines from the depth and the colors, cross-hatching in the shadows; color 1 keeps washed colors; w px, th, hatch, ink / paper [r,g,b]
-  ink:{u:o=>({uP:[o.w??1.4,o.th??0.03,o.color?1:0,o.hatch??1],uQ:[...(o.ink||[0.06,0.05,0.07]),0],uR:[...(o.paper||[0.96,0.94,0.89]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); vec2 px=uP.x/uRes; float dc=depth(uv); float e=0., ce=0.;
-  for(int k=0;k<8;k++){ float an=float(k)*.785; vec2 d=vec2(cos(an),sin(an))*px; e=max(e,abs(depth(uv+d)-dc)/min(dc,1e4)); ce+=length(tex(uv+d)-c); }
-  float line=max(smoothstep(uP.y,uP.y*2.,e),smoothstep(.3,.7,ce*.2)); float l=luma(c);
-  vec2 q=uv*uRes+(vec2(noise(uv*30.),noise(uv*30.+9.))-.5)*4.;
-  float hs=uP.z>.5?0.:.22; float h1=smoothstep(.32,.12,abs(fract((q.x+q.y)/6.)-.5)*2.)*(1.-smoothstep(.35+hs,.55+hs,l));
-  float h2=smoothstep(.32,.12,abs(fract((q.x-q.y)/6.)-.5)*2.)*(1.-smoothstep(.12+hs,.3+hs,l));
-  float lq=l*1.1*6.+(noise(uv*uRes*.35)-.5)*.9; vec3 qc=c*((floor(lq)+smoothstep(.3,.7,fract(lq)))/6.)/max(l,.02); vec3 base=uP.z>.5?mix(uR.xyz,qc,.78):uR.xyz; return mix(base,uQ.xyz,clamp(max(line,(h1+h2)*uP.w*.75),0.,1.)); }`},
-  // watercolor: wobbly washes, soft color steps, pigment pooled at the edges, granulation; wobble, r (blur px), levels
-  watercolor:{u:o=>({uP:[o.wobble??1,o.r??2.5,o.levels??7,o.gran??0.2]}), src:`vec3 fx(vec2 uv){ vec2 w=(vec2(fbm(uv*5.),fbm(uv*5.+7.))-.5)*uP.x*10./uRes;
-  vec3 c=vec3(0.); for(int i=0;i<8;i++){ float an=float(i)*.785; c+=tex(uv+w+vec2(cos(an),sin(an))*uP.y/uRes); } c/=8.;
-  float lw=max(luma(c),.02), lq=lw*uP.z+(fbm(uv*uRes/9.)-.5)*1.2; c=mix(c,c*((floor(lq)+smoothstep(.25,.75,fract(lq)))/uP.z)/lw,.55); float ed=smoothstep(0.,.12,length(fwidth(c))); c*=1.-ed*.35;
-  c*=1.-uP.w*.5+uP.w*fbm(uv*uRes/5.); return mix(c,vec3(1.),.1); }`},
-  // woodblock print: flat tones from an indigo / ochre / vermilion palette, bold outlines, a graded sky (bokashi), wood grain
-  ukiyoe:{u:o=>({uP:[o.levels??5,o.w??1.6,o.grain??0.06,0],uQ:[...(o.sky||[0.16,0.26,0.45]),0],uR:[...(o.paper||[0.93,0.88,0.76]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); float l=luma(c); float lv=floor(l*uP.x+.5)/uP.x;
-  vec3 hue=c/max(l,.05); vec3 pal=mix(vec3(.12,.17,.3),uR.xyz,lv); vec3 col=mix(pal,clamp(pal*hue,0.,1.),.5);
-  float d=depth(uv); if(d>1e5) col=mix(uR.xyz,uQ.xyz,smoothstep(.45,.95,uv.y))+vec3(.25,.05,0.)*smoothstep(.18,0.,abs(uv.y-.42))*.6;
-  vec2 px=uP.y/uRes; float e=0.; for(int k=0;k<4;k++){ vec2 o2=k==0?vec2(px.x,0):k==1?vec2(-px.x,0):k==2?vec2(0,px.y):vec2(0,-px.y); e=max(e,(depth(uv+o2)-d)/min(d,1e4)); }
-  col=mix(col,vec3(.12,.1,.12),smoothstep(.03,.06,e)); return col*(1.-uP.z+uP.z*2.*noise(uv*vec2(8.,240.))); }`},
+  ink:{u:o=>({uP:[o.w??1.7,o.th??0.03,o.color?1:0,o.hatch??1],uQ:[...(o.ink||[0.06,0.05,0.07]),0],uR:[...(o.paper||[0.97,0.95,0.9]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); vec2 px=uP.x/uRes; float dc=depth(uv); float e=0., ce=0.;
+  for(int k=0;k<8;k++){ float an=float(k)*.785; vec2 d=vec2(cos(an),sin(an))*px; e=max(e,abs(depth(uv+d)-dc)/min(dc,1e4)); ce=max(ce,length(tex(uv+d)-c)); }
+  float line=max(smoothstep(uP.y,uP.y*2.,e),smoothstep(.22,.34,ce)); float l=luma(c); vec2 q=uv*uRes;
+  float h1=(1.-smoothstep(.45,1.,abs(fract((q.x+q.y)/7.)-.5)*4.95))*step(l,.42);
+  float h2=(1.-smoothstep(.45,1.,abs(fract((q.x-q.y)/7.)-.5)*4.95))*step(l,.2);
+  vec3 hue=clamp(c/max(l,.05),0.,2.); vec3 base=uP.z>.5?uR.xyz*mix(vec3(1.),hue*.5+.5,.38)*mix(.88,1.,step(.3,l)):uR.xyz; if(dc>1e5) base=uR.xyz;
+  return mix(base,uQ.xyz,clamp(max(line,max(h1,h2)*uP.w),0.,1.)); }`},
+  // manga: black lines, a clean 45 degree dot screentone in the shadows only, pure white lights and sky, solid black in the darkest; w, dot (px), th
+  manga:{u:o=>({uP:[o.w??1.3,o.dot??5,o.th??0.03,0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); float d=depth(uv); vec2 px=uP.x/uRes; float e=0., ce=0.;
+  for(int k=0;k<8;k++){ float an=float(k)*.785; vec2 o2=vec2(cos(an),sin(an))*px; e=max(e,abs(depth(uv+o2)-d)/min(d,1e4)); ce=max(ce,length(tex(uv+o2)-c)); }
+  float line=max(smoothstep(uP.z,uP.z*2.,e),smoothstep(.22,.34,ce)); float l=luma(c);
+  vec2 r=mat2(.7071,-.7071,.7071,.7071)*(uv*uRes)/uP.y; float tone=clamp((.58-l)/.46,0.,1.), rad=sqrt(tone)*.6;
+  float dots=(1.-smoothstep(rad-.07,rad+.07,length(fract(r)-.5)))*step(.03,tone);
+  float v=1.-dots; if(l<.12) v=0.; if(d>1e5) v=1.; v=min(v,1.-line); return vec3(v)*vec3(.98,.975,.96); }`},
+  // watercolor: soft bleeding washes, pigment pooled at the wash edges, white paper in the lights, light granulation; wobble, r (bleed px), levels, gran
+  watercolor:{u:o=>({uP:[o.wobble??1,o.r??3,o.levels??5,o.gran??0.12]}), src:`vec3 fx(vec2 uv){ vec2 w=(vec2(noise(uv*7.),noise(uv*7.+5.))-.5)*uP.x*12./uRes;
+  vec3 b=tex(uv+w), a=vec3(0.); for(int i=0;i<12;i++){ float an=float(i)*.5236; a+=tex(uv+w+vec2(cos(an),sin(an))*uP.y*(1.+float(i%3))/uRes); } a/=12.;
+  vec3 c=mix(b,a,.65); float l=max(luma(c),.02); float lq=l*uP.z+(noise(uv*9.)-.5)*.7; c=c*((floor(lq)+smoothstep(.3,.7,fract(lq)))/uP.z)/l;
+  c=mix(vec3(1.),c,.86); c*=1.-clamp(length(a-b)*4.,0.,1.)*.5;
+  float wp=smoothstep(.84,.96,l+(noise(uv*22.)-.5)*.1); if(depth(uv)>1e5) wp=max(wp,.3); c=mix(c,vec3(1.),wp);
+  c*=1.-uP.w*(1.-wp)*(noise(uv*uRes/7.)-.3); return c*vec3(.98,.96,.92); }`},
+  // woodblock print: flat strong tones, a Prussian blue band at the top of the sky (bokashi), bold outlines, light paper fibre
+  ukiyoe:{u:o=>({uP:[o.levels??4,o.w??1.8,o.grain??0.05,0],uQ:[...(o.sky||[0.1,0.2,0.42]),0],uR:[...(o.paper||[0.95,0.92,0.84]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); float l=luma(c), d=depth(uv);
+  float lv=floor(l*uP.x+.5)/uP.x; vec3 hue=clamp(c/max(l,.05),0.,2.2); vec3 col=clamp(mix(vec3(.1,.12,.2),uR.xyz,clamp(lv*1.1,0.,1.))*mix(vec3(1.),hue,.8),0.,1.);
+  if(d>1e5) col=mix(mix(uR.xyz,vec3(.96,.75,.55),smoothstep(.2,0.,abs(uv.y-.5))*.5),uQ.xyz,smoothstep(.68,.86,uv.y));
+  vec2 px=uP.y/uRes; float e=0., ce=0.; for(int k=0;k<8;k++){ float an=float(k)*.785; vec2 o2=vec2(cos(an),sin(an))*px; e=max(e,(depth(uv+o2)-d)/min(d,1e4)); ce=max(ce,length(tex(uv+o2)-c)); }
+  col=mix(col,vec3(.1,.08,.1),max(smoothstep(.03,.06,e),smoothstep(.25,.4,ce))); return col*(1.+uP.z*(noise(uv*vec2(5.,260.))-.5)); }`},
   // blueprint: white lines (silhouettes, creases, color edges) and a grid on blue paper; grid px, bg [r,g,b]
   blueprint:{u:o=>({uP:[o.grid??32,o.w??1.2,o.fill??0.25,0],uQ:[...(o.bg||[0.06,0.2,0.46]),0]}), src:`vec3 fx(vec2 uv){ vec3 c=tex(uv); vec2 px=uP.y/uRes; float dc=depth(uv); float e=0., ce=0.;
   for(int k=0;k<8;k++){ float an=float(k)*.785; vec2 d=vec2(cos(an),sin(an))*px; e=max(e,abs(depth(uv+d)-dc)/min(dc,1e4)); ce+=length(tex(uv+d)-c); }
@@ -1611,7 +1646,7 @@ function render(S, P, canvas){
     setU(gl,p,'uCam',cam.pos); setU(gl,p,'uFogCol',P.fogCol||[0,0,0]); setU(gl,p,'uFog',P.fog||0); setU(gl,p,'uLVP',LVP); setU(gl,p,'uFogH',P.fogH||0); setU(gl,p,'uFogSun',P.fogSun===undefined?1:P.fogSun);
     setU(gl,p,'uTime',T); setU(gl,p,'uSeed',P.seed||0); setU(gl,p,'uRes',[W,Hh]); setU(gl,p,'uEnvOn',IBL?1:0); setU(gl,p,'uEnvK',P.iblK||1); setU(gl,p,'uEnvMax',ENVL-2); setU(gl,p,'uEmisK',P.emisK||2.5);
     setU(gl,p,'uNL',Ls.length); setA(gl,p,'uLP',lp,4); setA(gl,p,'uLC',lc,3); setU(gl,p,'uNear',near); setU(gl,p,'uFar',far); setU(gl,p,'uOrtho',cam.ortho?1:0); };
-  common(progMain); setU(gl,progMain,'uAtmo',P.atmo); setU(gl,progMain,'uEarthC',EC); setU(gl,progMain,'uR',E.R); setU(gl,progMain,'uToon',ST.toon);
+  common(progMain); setU(gl,progMain,'uAtmo',P.atmo); setU(gl,progMain,'uEarthC',EC); setU(gl,progMain,'uR',E.R); setU(gl,progMain,'uToon',ST.toon); setU(gl,progMain,'uAnime',P.anime?1:0);
   setU(gl,progMain,'uRim',P.rim!==undefined?P.rim:ST.toon?0.0:REAL?0.12:0.25);
   setU(gl,progMain,'uReal',REAL?1:0); setU(gl,progMain,'uSoft',P.shadowSoft||2.2); setU(gl,progMain,'uBump',P.bump===undefined?1:P.bump);
   const GR=P.greeble||{}; setU(gl,progMain,'uGLK',GR.k===undefined?1.2:GR.k); setU(gl,progMain,'uGLD',GR.density===undefined?1:GR.density);

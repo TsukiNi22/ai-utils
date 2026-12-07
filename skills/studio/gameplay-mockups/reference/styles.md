@@ -9,7 +9,12 @@ A look = **projection x rendering x post**, given as a name of `LOOKS` or as an 
   (orthographic from above), `2.5d` (long lens, low angle), `hd2d` (tilt-shift diorama with big pixels).
   The camera of the scene is turned around its target: the same scene works in every projection.
 - `render`: `real`, `flat`, `toon`, `pixel`, `voxel` (the opaque batches rebuilt as cubes), `clay`, `paper`,
-  `lowfi` (low-fi 32-bit: wobbling vertices, affine textures, low resolution, dither), `anime` (cel bands, rim, soft sky).
+  `lowfi` (low-fi 32-bit: wobbling vertices, affine textures, low resolution, dither), `anime` (two cel bands, a lit
+  rim, ink outlines, saturated colours, a painted blue sky).
+- The heavy renderings (`anime`, `clay`, `lowfi`, `voxel`, `paper`) and the presets marked `own` (`manga`, `ink`,
+  `watercolor`, `ukiyoe`) own their look: the scene's post passes and grade are dropped (its `expo` kept) so the look
+  stays recognisable on any scene; orthographic projections drop the fog; `voxel` rebuilds only the area around the
+  camera target; `clay` smooths the normals (rounded shapes, fingerprints, warm subsurface, studio sky).
 - `post`: the passes below, applied in order after the built-in grade.
 
 Named presets (`LOOKS`, extend it in `game.js` with `LOOKS.mine = {...}`):
@@ -20,7 +25,7 @@ Named presets (`LOOKS`, extend it in `game.js` with `LOOKS.mine = {...}`):
 | `hd2d` | real + big pixels + tilt-shift |
 | `side-25d`, `top-toon`, `map` | side 2.5D toon, top-down toon, top-down flat map with outlines |
 | `lowfi32`, `clay`, `paper` | the heavy renderings |
-| `anime`, `manga`, `ink` | cel; toon + ink + noir; flat + coloured ink |
+| `anime`, `manga`, `ink` | cel; toon + dot screentone in the shadows; flat + coloured ink on paper |
 | `watercolor`, `ukiyoe` | flat + watercolor + paper; toon + woodblock + paper |
 | `blueprint`, `synthwave`, `bit16` | technical drawing; neon grid + CRT; 16-bit pixels + outline + dither |
 | `miniature`, `noir` | real + tilt-shift; real + noir grade + grain |
@@ -63,9 +68,10 @@ Batch every look over every scene: `python3 shoot.py . --look anime,ink,clay --n
 | `sharpen` | `k` |
 | `dither` | `levels`, `size` (Bayer) |
 | `paper` | `k`, `scale`, `edges`, `col` |
-| `ink` | `w` (1.4), `th`, `color` (keep the colours), `hatch` (1), `ink`, `paper` |
-| `watercolor` | `wobble` (1), `r` (2.5), `levels` (7), `gran` (0.2) |
-| `ukiyoe` | `levels` (5), `w`, `grain`, `sky`, `paper` |
+| `ink` | `w` (1.7), `th`, `color` (keep the colours), `hatch` (1), `ink`, `paper` |
+| `manga` | `w` (1.3), `dot` (5 px screentone), `th` |
+| `watercolor` | `wobble` (1), `r` (3), `levels` (5), `gran` (0.12): wet edges, pigment pooling, colour bleed, white paper |
+| `ukiyoe` | `levels` (4), `w` (1.8), `grain`, `sky` (the Prussian blue band), `paper` |
 | `blueprint` | `grid` (32), `w`, `fill`, `bg` |
 | `synthwave` | `k` (0.7), `edge` (0.8) |
 
