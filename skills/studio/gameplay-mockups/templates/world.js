@@ -207,12 +207,12 @@ function smoke(S,pos,o={}){ const h=o.h||8, r=o.r||1; S.push(pos);
   S.emit({shape:'sphere',r,n:o.n||40,dir:[0,1,0],speed:[h*0.15,h*0.3],gravity:h*0.06,drag:0.25,wind:o.wind||[h*0.05,0,0],life:[3,7],kind:'smoke',size:[r*0.8,r*2.2,r*3.6],alpha:[0,o.a||0.7,0.5,0],color:o.c||['#2a2725','#4a4643','#6e6b68'],seed:o.seed});
   S.pop(); return S; }
 // explosion at pos (local, on the ground): o: {r 3 (fireball radius), t 0.25 (phase 0 flash .. 1 smoke), debris 40, sparks 60, ring: true, scorch: true, smoke: true, light, seed}
-function explosion(S,pos,o={}){ const R=o.r||3, t=o.t===undefined?0.25:o.t, sd=o.seed||rnd(1,999), k=Math.max(0,1-t*1.4);
+function explosion(S,pos,o={}){ const R=o.r||3, t=o.t===undefined?0.25:o.t, sd=o.seed||rnd(1,999), k=Math.max(0,1-t*1.4), hot=o.hot??1;
   S.push(pos);
   // fireball: hot core expanding then cooling, its billows turning to smoke
   S.emit({shape:'sphere',r:R*(0.3+t*0.7),n:o.n||45,speed:[R*0.2,R*0.6],dir:null,time:0.15+t,life:[1.2,2],drag:2.5,gravity:R*0.4,kind:'fire',
-    size:[R*0.5,R*0.7,R*0.6],alpha:[0.9,0.8,0.2],temp:[0.95*k+0.3,0.7*k+0.2,0.25],seed:sd});
-  S.at([0,R*0.6,0],[0,0,0],1,()=>S.part([0,0,0],{kind:'glow',s:R*(1.9-t*0.8),c:'#ffb060',a:0.35*k+0.05}));
+    size:[R*0.5,R*0.7,R*0.6],alpha:[0.9,0.8,0.2],temp:[(0.95*k+0.3)*hot,(0.7*k+0.2)*hot,0.25*hot],seed:sd});
+  S.at([0,R*0.6,0],[0,0,0],1,()=>S.part([0,0,0],{kind:'glow',s:R*(1.9-t*0.8),c:'#ffb060',a:(0.35*k+0.05)*hot}));
   // shockwave ring on the ground and in the air, sparks, debris
   if(o.ring!==false&&t<0.7){ S.part([0,0.15,0],{kind:'ring',s:R*(1.2+t*5),c:'#ffd8a8',a:(0.8-t)*1.1,n:[0,1,0]}); }
   if(o.sparks!==0) S.emit({shape:'sphere',r:R*0.3,n:o.sparks||60,dir:null,speed:[R*3,R*9],time:0.05+t*0.6,life:[0.5,1.4],gravity:-9.8,drag:0.6,kind:'spark',size:0.03,color:['#fff2c0','#ff7a20'],alpha:[1,0.8,0],stretch:0.06,seed:sd+1});
@@ -221,6 +221,11 @@ function explosion(S,pos,o={}){ const R=o.r||3, t=o.t===undefined?0.25:o.t, sd=o
   if(o.smoke!==false){ S.at([0,R*0.3,0],[0,0,0],1,()=>S.emit({shape:'cone',angle:28,r:R*0.6,n:o.smokeN||40,dir:[0,1,0],speed:[R*0.35,R*1.2],time:0.4+t*2.5,life:[4,8],gravity:R*0.35,drag:0.8,
       kind:'smoke',size:[R*0.55,R*1.1,R*1.8],alpha:[0.75,0.6,0],color:['#3a302a','#45403c','#6a6662'],seed:sd+3}));
     S.emit({shape:'ring',r:R*0.7,dir:[0,1,0],n:18,speed:[R*0.8,R*1.6],time:0.2+t*2,life:[3,5],drag:2,kind:'smoke',size:[R*0.4,R*1.1],alpha:[0.55,0.4,0],color:'#6a5e52',seed:sd+4}); }
+  // debris arcs: chunks thrown out on ballistic paths, each trailing smoke that thickens behind it
+  for(let a=0,r=mulberry32(sd+5);a<(o.arcs||0);a++){ const az=r()*6.283, el=0.7+r()*0.5, v=R*(2+r()*1.6), T=0.5+r()*0.5;
+    const p=u=>{ const tt=u*T; return [Math.cos(az)*Math.cos(el)*v*tt, R*0.4+Math.sin(el)*v*tt-4.9*tt*tt, Math.sin(az)*Math.cos(el)*v*tt]; };
+    for(let i=1;i<=16;i++){ const u=i/16; S.part(p(u),{kind:'smoke',s:R*(0.05+0.2*(1-u)),c:'#7a7068',a:0.6*u,lit:1,life:0.6}); }
+    S.part(p(1),{kind:'debris',s:R*0.05,c:'#2a2622',lit:1}); S.part(p(1),{kind:'fire',s:R*0.18,temp:0.9,life:0.2}); }
   if(o.light!==false) S.light([0,R*0.8,0],'#ffa050',(o.power||12)*(0.15+k),R*12,{size:R*0.5,vol:0.012*k,shafts:o.shafts||0,lens:o.lens||0});
   S.heat([0,R,0],R*2.2,0.6*k+0.15);
   if(o.scorch!==false) S.at([0,0.02,0],[-90,0,0],1,()=>S.decal(R*3.2,R*3.2,scorchCanvas(sd),{a:0.92}));

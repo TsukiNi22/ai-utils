@@ -171,7 +171,7 @@ SCENES.city=()=>{ seed(25); const S=new Builder(); const cam={pos:[36,16,118],ta
   return {S,P:{style:'real',cam,preset:'bluehour',fog:0.0035,fogCol:[0.1,0.12,0.2],grade:{bloom:0.9,con:1.08}},name:'city block'};
 };
 // a fused style: a look made of a projection x a rendering x post passes, saved as a named preset of LOOKS (usable with --look storybook)
-LOOKS.storybook={proj:'hd2d',render:'toon',grade:{bloom:0.8,vig:0.35,sat:1.1},post:[{fx:'watercolor',levels:8},{fx:'paper',k:0.4}]};
+LOOKS.storybook={proj:'hd2d',render:'toon',grade:{bloom:0.8,vig:0.35,sat:1.1},post:[{fx:'wash',levels:8},{fx:'paper',k:0.4}]};
 SCENES.preset=()=>{ seed(26); const S=new Builder(); const cam={pos:[0,9,24],target:[0,1,0],fov:40}; S.eye=cam.pos;
   terrain(S,60,60,40,(x,z)=>Math.max(0,Math.hypot(x,z+2)*0.06-0.9),()=>'#7fa35a',0);   // a smooth bowl: no jitter (the ink edges would draw every facet)
   S.at([-6,0.05,4],[0,0,0],1,()=>water(S,8,5,20,'#5aa6c9',0.8));
@@ -202,13 +202,15 @@ SCENES.battle=()=>{ seed(28); const S=new Builder(); const cam={pos:[5.5,1.8,10]
   noiseSeed(28); terrain(S,220,220,90,(x,z)=>Math.max(0,Math.hypot(x,z+10)-28)*0.12*(0.6+fbm2(x*0.03,z*0.03)),(x,y)=>y>3?'#5d5348':'#4a4440');   // a flat battlefield, ridges far away
   for(let i=0;i<9;i++) S.at([rnd(-14,14),0,rnd(-20,-4)],[0,rnd(0,360),0],1,()=>i%3===0?crateStack(S,5,1):S.rock(rnd(0.8,1.8),40,{c:'#6b655d',r:0.9,p:'rock',s:1},[1.4,0.6,1]));
   for(const [x,z,w,h] of [[-7,-11,6,3.2],[-3.5,-12,2,1.6],[8,-15,5,4]]) S.at([x,h/2,z],[0,rnd(-15,15),0],1,()=>S.box(w,h,0.6,{c:'#8a8174',r:0.85,p:'rock',s:0.5,w:0.6}));   // ruined walls
-  explosion(S,[-2,0,-9],{r:3,t:0.18,power:5});   // a softer light: the fireball reads instead of blowing out the centre
+  explosion(S,[-2,0,-9],{r:3,t:0.3,power:4,hot:0.7,arcs:8});   // a cooler core: the flame shapes read instead of a white blob; debris arcs give depth
   fire(S,[-7.5,0,-5],{h:1.4,shadow:1}); smoke(S,[-7.5,1.4,-5],{}); fire(S,[9,0,-9],{h:1,light:0.6});
-  for(const [x,z,r] of [[2.4,4.6,195],[0.4,5.8,185]]) S.at([x,0,z],[0,r,0],1,()=>{ figure(S,{...pose('aim',{side:'R'}),build:'m',suit:'#4d5a3c',accent:'#3b3f33'}); muzzleFlash(S,[0.25,1.45,1],[0,0,1],{eye:cam.pos,s:0.2,power:2}); });   // their backs to the camera, firing
+  smoke(S,[-14,0,-24],{h:16,r:2.5,a:0.55}); smoke(S,[5,0,-20],{h:10,r:1.6,a:0.5}); smoke(S,[-5,0,1],{h:3,r:1.2,a:0.25,wind:[0.6,0,0]});   // smoke layers far, mid and near
+  for(const [x,z,r] of [[2.6,4.6,215],[0.2,5.8,160]]) S.at([x,0,z],[0,r,0],1,()=>{ figure(S,{...pose('aim',{side:'R'}),build:'m',suit:'#4d5a3c',accent:'#3b3f33'}); muzzleFlash(S,[0.25,1.45,1],[0,0,1],{eye:cam.pos,s:0.2,power:2}); });   // their backs to the camera, firing
   laser(S,[-12,1.6,-16],[-1.2,0.3,-1.5],{col:'#ff4040',eye:cam.pos}); laser(S,[12,1.8,-18],[6,1.4,-12.5],{col:'#40b0ff',eye:cam.pos});
   shield(S,[6,0,-12],{r:2.6,hits:[[0,0.5,1]]});
-  S.light([7,4,13],'#a9bde0',18,25,{size:2});   // a cool fill from behind the camera: the fighters read as figures, not black cut-outs
-  return {S,P:{style:'real',cam,time:'19:50',fog:0.006,dof:{focus:6,range:14,max:2},grade:{expo:0.9,bloom:0.55,con:1.08}},name:'battle vfx'};
+  S.light([6,3,13],'#a9bde0',34,25,{size:2});   // a cool fill from behind the camera: the fighters read as figures, not black cut-outs
+  S.light([0.5,2.2,1.5],'#ff9c55',10,8,{size:0.6});   // the explosion's warm rim on their fronts and sides
+  return {S,P:{style:'real',cam,time:'19:50',fog:0.006,dof:{focus:6,range:14,max:2},grade:{expo:1.02,bloom:0.3,con:1.08}},name:'battle vfx'};
 };
 // fire-lit night: a campfire lighting the faces and casting moving shadows, embers, a tent, a forest edge, a starry sky
 SCENES.campfire=()=>{ seed(29); const S=new Builder(); const cam={pos:[1,1.3,4.6],target:[-0.2,0.7,-0.4],fov:52}; S.eye=cam.pos;

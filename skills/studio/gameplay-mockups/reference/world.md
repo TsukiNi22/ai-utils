@@ -48,7 +48,8 @@ All the effects are custom code of the engine (no outside VFX tool).
   `size` / `color` / `alpha` / `temp` are a value or a curve over life `[v0, v1, ...]`.
 - Ready effects (positions local, the effects light the scene):
   - `fire(S, pos, {h, r, smoke, embers, light, flicker, heat, shadow})`, `smoke(S, pos, {h, r, c, wind})`;
-  - `explosion(S, pos, {r, t 0..1, debris, sparks, ring, scorch, smoke})`: fireball, shockwave, debris, sparks, smoke
+  - `explosion(S, pos, {r, t 0..1, hot 1, arcs 0, debris, sparks, ring, scorch, smoke})`: fireball, shockwave, debris, sparks, smoke;
+    `hot` < 1 cools the core (the flame shapes read instead of a white blob), `arcs` = burning chunks on ballistic paths with smoke trails
     column, flash light, heat haze, scorch decal (`t`: from the flash to the smoke);
   - `muzzleFlash(S, pos, dir, {s, eye})`, `lightning(S, a, b, {eye, branches})`, `laser(S, a, b, {eye, col, w})`;
   - `shield(S, pos, {r, col, hits, half})` (fresnel hex dome with impact ripples);
