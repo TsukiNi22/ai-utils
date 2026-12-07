@@ -23,14 +23,14 @@ SCENES.foret=()=>{ seed(5); const S=new Builder();
   for(let i=0;i<5;i++){ const x=-4+i*1.3, z=-4; S.at([x,h(x,z)+0.6,z],[0,i*40,0],1,()=>coin(S)); }
   for(const [x,y,z,r] of [[-28,15,-75,6],[22,18,-85,8],[2,21,-100,7]]) S.at([x,y,z],[0,0,0],1,()=>cloudPuff(S,r));
   const cam={pos:[2.5,4.2,7.5],target:[-0.5,1.4,-6],fov:58};
-  const P={cam,bg:{mode:'sky',zenith:[0.25,0.5,0.9],horizon:[0.78,0.88,0.96]},sun:[-0.5,0.75,0.3],sunCol:[1.25,1.15,1.0],sky:[0.35,0.42,0.55],gnd:[0.25,0.28,0.2],fogCol:[0.78,0.86,0.94],fog:0.006,
-    shadow:{c:[0,0,-6],r:22},style:'toon',dof:{focus:9,range:40,max:3},grade:{sat:1.12},post:[{fx:'grade',look:'warm'}]};
+  const P={cam,bg:{mode:'sky',zenith:[0.16,0.38,0.85],horizon:[0.62,0.78,0.95]},sun:[-0.5,0.75,0.3],sunCol:[1.45,1.3,1.08],sky:[0.3,0.36,0.5],gnd:[0.22,0.25,0.16],fogCol:[0.66,0.78,0.92],fog:0.0035,
+    shadow:{c:[0,0,-6],r:22},style:'toon',dof:{focus:9,range:40,max:3},grade:{sat:1.22,con:1.16,expo:0.93,vig:0.25},post:[{fx:'grade',look:'warm'}]};
   return {S,P,theme:'cartoon',hud:r=>`<div style="position:absolute;left:28px;top:24px">${hudHearts(4,5)}</div>`+hudMinimap(1700,24,190,[[0.3,0.4,'#e5484d'],[0.7,0.2,'#f2c14e'],[0.6,0.7,'#2fa84f']])+
     hudHotbar([['sword','Sword'],['shield','Shield'],['potion','Potion',3],['map','Map']],0)+hudTag(r.project([-2,h(-2,-8)+2.4,-8]),'Goblin · lv. 3')+hudObjective(28,90,'The Mist Forest',[['Talk to the woodcutter',true],['Pick up 5 coins',false]])};
 };
 SCENES.iso=()=>{ seed(9); const S=new Builder();
   terrain(S,120,120,40,(x,z)=>0,(x,y,z)=>((Math.floor(x/2)+Math.floor(z/2))%2?'#7cba5a':'#74b154'));
-  S.at([8,0.02,6],[0,0,0],1,()=>water(S,14,10,8,'#3a8fc0',0.8,{rim:'#d8c48f',round:3}));
+  S.at([8,0.02,6],[0,0,0],1,()=>water(S,14,10,8,'#3a8fc0',0.95,{rim:'#d8c48f',round:3}));
   for(const [x,z,r] of [[-6,-4,0],[0,-8,90],[-10,4,0]]) S.at([x,0,z],[0,r,0],1,()=>house(S,5,4,2.6,{roof:'#c0573f'}));
   for(let i=0;i<10;i++) S.at([rnd(-20,20),0,rnd(-20,-10)],[0,0,0],1,()=>roundTree(S,rnd(3,4.5)));
   for(let i=0;i<6;i++) S.at([2+i*1.1,0,0],[0,rnd(-10,10),0],1,()=>crate(S,0.9));
@@ -126,30 +126,38 @@ SCENES.top=()=>{ seed(14); const S=new Builder();
 };
 
 // ========== showcase: one scene per family of features (each one also renders with any --look) ==========
-// storm sea: storm waves with spray and foam, a boat riding the swell, rain, a far lightning bolt, the 'storm' light preset
-SCENES.storm=()=>{ seed(21); const S=new Builder(); const cam={pos:[0,6,22],target:[0,2,-10],fov:55}; S.eye=cam.pos;
-  S.ocean({y:0,storm:0.85,wind:[0.3,1],spray:600,c:[0,-5]});
-  S.floatOn(1.5,-5,()=>boat(S,{L:9}),{yaw:30,k:0.8,L:9});
-  lightning(S,[-90,170,-320],[-70,0,-280],{eye:cam.pos,w:0.9});
-  rain(S,{n:1000,r:30,wind:[0.8,0.4],speed:14,splash:0,c:'#a9b3bb'});
-  return {S,P:{style:'real',cam,preset:'storm'},name:'storm sea'};
+// storm sea: a dark storm, big waves with whitecaps, foam streaks and wind spray, a fishing boat riding the swell with its lamps lit,
+//   heavy rain and a close lightning bolt that lights the sea
+SCENES.storm=()=>{ seed(21); const S=new Builder(); const cam={pos:[0,5,20],target:[0,3,-10],fov:55}; S.eye=cam.pos;
+  S.ocean({y:0,storm:1,wind:[0.3,1],spray:1600,foam:1.6,c:[0,-5]});
+  S.floatOn(-1,2,()=>{ boat(S,{L:13}); S.light([0,3.2,1.5],'#ffb35c',5,14,{size:0.2}); S.light([0,2.4,-4.5],'#ffd08a',3,10); },{yaw:35,k:0.85,L:13});
+  lightning(S,[-60,190,-200],[-45,0,-150],{eye:cam.pos,w:1.4,branches:6,power:9000,range:500});
+  S.light([-20,70,-60],'#bcd2ff',2600,320,{size:30});   // the flash on the sea and the boat
+  rain(S,{n:2600,r:24,rmin:5,wind:[1.4,0.5],speed:16,splash:0,col:'#c3ccd4',s:0.014,a:0.25});
+  return {S,P:{style:'real',cam,preset:'storm',time:'18:10',clouds:{cov:1,den:3,h:700},fog:0.012,fogCol:[0.16,0.19,0.23],grade:{expo:0.78,con:1.22,sat:0.85}},name:'storm sea'};
 };
-// underwater: the camera below a calm surface - caustics on the sand, sun shafts through the waves, light absorbed with the depth, kelp, rocks, fish
-SCENES.under=()=>{ seed(22); const S=new Builder(); const cam={pos:[0,-8,12],target:[0,-5.5,-10],fov:62}; S.eye=cam.pos;
+// underwater: the camera below a calm surface, tilted up to the bright Snell window - caustics on the smooth sand, sun shafts through the waves,
+//   light absorbed with the depth, marine snow, kelp, rocks, fish
+SCENES.under=()=>{ seed(22); const S=new Builder(); const cam={pos:[0,-9,10],target:[0,-2,-10],fov:66}; S.eye=cam.pos;
   S.ocean({y:0,storm:0.1,wind:[0.4,1],abs:[0.2,0.045,0.03]});
-  noiseSeed(22); S.at([0,-12,-10],[0,0,0],1,()=>terrain(S,160,160,120,(x,z)=>fbm2(x*0.05,z*0.05)*2.5,(x,y,z)=>y>1.6?'#a49a84':'#cbb995'));
+  noiseSeed(22); S.at([0,-12,-10],[0,0,0],1,()=>terrain(S,160,160,140,(x,z)=>fbm2(x*0.05,z*0.05)*2.5+Math.sin(x*0.9+z*0.3)*0.08,(x,y,z)=>y>1.6?'#b3a88f':'#d6c49d',0));
   for(let i=0;i<14;i++) S.at([rnd(-18,18),-11.6,rnd(-40,4)],[rnd(-10,10),rnd(0,360),0],1,()=>S.rock(rnd(1.2,3),40,{c:'#8a8478',r:0.9,p:'rock',s:1},[1,rnd(0.5,0.9),1]));
   const kelp={c:'#4f7a3a',r:0.7,sss:0.6};
   for(let i=0;i<26;i++){ const x=rnd(-16,16), z=rnd(-36,2), h=rnd(5,10), ph=rnd(0,6);
     let a=[x,-11.8,z]; for(let k=1;k<=8;k++){ const b=[x+Math.sin(ph+k*0.6)*0.5,-11.8+h*k/8,z+Math.cos(ph+k*0.4)*0.3]; S.capsule(a,b,0.16,0.12,kelp,6); a=b; } }
   for(let i=0;i<40;i++) S.at([rnd(-5,5)+3,rnd(-7.5,-4.5),rnd(-9,-3)],[0,rnd(60,100),0],1,()=>fish(S,{L:rnd(0.45,0.7),col:'#b8c9d2'}));
-  return {S,P:{style:'real',cam,time:'12:40',volSun:1},name:'underwater'};
+  snowfall(S,{n:900,r:16,y:-12,col:'#dfeae4'});   // marine snow
+  S.smoothNormals(60);   // smooth sand (and rounder rocks)
+  return {S,P:{style:'real',cam,time:'12:40',volSun:1,caustics:2},name:'underwater'};
 };
 // eroded valley at sunset: eroded terrain, a river carved through it, an instanced forest that follows the slopes and the altitude
 SCENES.valley=()=>{ seed(23); const S=new Builder(); const size=1100, zc=x=>Math.sin(x/size*4.4+23)*0.09*size;   // the river line of landscape()
   const cam={pos:[500,55,zc(500)+20],target:[-150,18,zc(-150)],fov:50}; S.eye=cam.pos;
-  landscape(S,{size,seed:23,peaks:240,forest:1,rocks:0.6,eye:cam.pos});
-  return {S,P:{style:'real',cam,time:'19:15',fog:0.0012,fogH:0.02},name:'valley at sunset'};
+  landscape(S,{size,seed:23,peaks:240,forest:2.6,rocks:0.6,eye:cam.pos,trees:{broadleaf:'#3a5a26',leaf:'#2f5530'}});
+  // a low sun behind the far ridge (sunAz turns it into the view): warm haze, long shadows and rim light; no depth of field (sharp foreground)
+  return {S,P:{style:'real',cam,time:'19:30',sunAz:180,fog:0.0011,fogH:0.015,fogSun:2.5,fogCol:[0.72,0.36,0.16],dof:{max:0,sky:0},
+    bg:{mode:'sky',zenith:[0.08,0.1,0.3],horizon:[1.3,0.42,0.1],below:[0.3,0.2,0.15],sunSize:3},
+    grade:{tint:[1.08,0.97,0.9],sat:1.18,con:1.15,expo:1.0,vig:0.28}},name:'valley at sunset'};
 };
 // wide procedural landscape: mountains with snow, forests, a river and cloud banks, a whole region from a few lines
 SCENES.vista=()=>{ seed(24); const S=new Builder(); const cam={pos:[150,430,1150],target:[0,120,0],fov:50}; S.eye=cam.pos;
@@ -160,7 +168,7 @@ SCENES.vista=()=>{ seed(24); const S=new Builder(); const cam={pos:[150,430,1150
 // city block at the blue hour: buildings with lit windows, streets, lamps, cars and people, the land around
 SCENES.city=()=>{ seed(25); const S=new Builder(); const cam={pos:[36,16,118],target:[22,9,-40],fov:55}; S.eye=cam.pos;
   cityBlock(S,{nx:3,nz:3,night:0.8,cars:25,people:40,eye:cam.pos});
-  return {S,P:{style:'real',cam,preset:'bluehour'},name:'city block'};
+  return {S,P:{style:'real',cam,preset:'bluehour',fog:0.0035,fogCol:[0.1,0.12,0.2],grade:{bloom:0.9,con:1.08}},name:'city block'};
 };
 // a fused style: a look made of a projection x a rendering x post passes, saved as a named preset of LOOKS (usable with --look storybook)
 LOOKS.storybook={proj:'hd2d',render:'toon',grade:{bloom:0.8,vig:0.35,sat:1.1},post:[{fx:'watercolor',levels:8},{fx:'paper',k:0.4}]};
@@ -194,23 +202,27 @@ SCENES.battle=()=>{ seed(28); const S=new Builder(); const cam={pos:[5.5,1.8,10]
   noiseSeed(28); terrain(S,220,220,90,(x,z)=>Math.max(0,Math.hypot(x,z+10)-28)*0.12*(0.6+fbm2(x*0.03,z*0.03)),(x,y)=>y>3?'#5d5348':'#4a4440');   // a flat battlefield, ridges far away
   for(let i=0;i<9;i++) S.at([rnd(-14,14),0,rnd(-20,-4)],[0,rnd(0,360),0],1,()=>i%3===0?crateStack(S,5,1):S.rock(rnd(0.8,1.8),40,{c:'#6b655d',r:0.9,p:'rock',s:1},[1.4,0.6,1]));
   for(const [x,z,w,h] of [[-7,-11,6,3.2],[-3.5,-12,2,1.6],[8,-15,5,4]]) S.at([x,h/2,z],[0,rnd(-15,15),0],1,()=>S.box(w,h,0.6,{c:'#8a8174',r:0.85,p:'rock',s:0.5,w:0.6}));   // ruined walls
-  explosion(S,[-2,0,-9],{r:3,t:0.18});
+  explosion(S,[-2,0,-9],{r:3,t:0.18,power:5});   // a softer light: the fireball reads instead of blowing out the centre
   fire(S,[-7.5,0,-5],{h:1.4,shadow:1}); smoke(S,[-7.5,1.4,-5],{}); fire(S,[9,0,-9],{h:1,light:0.6});
-  for(const [x,z,r] of [[2.4,4.6,195],[0.4,5.8,185]]) S.at([x,0,z],[0,r,0],1,()=>{ figure(S,{...pose('aim',{side:'R'}),build:'m',suit:'#4d5a3c',accent:'#3b3f33'}); muzzleFlash(S,[0.25,1.45,1],[0,0,1],{eye:cam.pos,s:0.28}); });   // their backs to the camera, firing
-  laser(S,[-12,1.6,-16],[0.4,1.2,2],{col:'#ff4040',eye:cam.pos}); laser(S,[12,1.8,-18],[6,1.4,-12.5],{col:'#40b0ff',eye:cam.pos});
+  for(const [x,z,r] of [[2.4,4.6,195],[0.4,5.8,185]]) S.at([x,0,z],[0,r,0],1,()=>{ figure(S,{...pose('aim',{side:'R'}),build:'m',suit:'#4d5a3c',accent:'#3b3f33'}); muzzleFlash(S,[0.25,1.45,1],[0,0,1],{eye:cam.pos,s:0.2,power:2}); });   // their backs to the camera, firing
+  laser(S,[-12,1.6,-16],[-1.2,0.3,-1.5],{col:'#ff4040',eye:cam.pos}); laser(S,[12,1.8,-18],[6,1.4,-12.5],{col:'#40b0ff',eye:cam.pos});
   shield(S,[6,0,-12],{r:2.6,hits:[[0,0.5,1]]});
-  return {S,P:{style:'real',cam,time:'19:50',fog:0.006},name:'battle vfx'};
+  S.light([7,4,13],'#a9bde0',18,25,{size:2});   // a cool fill from behind the camera: the fighters read as figures, not black cut-outs
+  return {S,P:{style:'real',cam,time:'19:50',fog:0.006,dof:{focus:6,range:14,max:2},grade:{expo:0.9,bloom:0.55,con:1.08}},name:'battle vfx'};
 };
 // fire-lit night: a campfire lighting the faces and casting moving shadows, embers, a tent, a forest edge, a starry sky
 SCENES.campfire=()=>{ seed(29); const S=new Builder(); const cam={pos:[1,1.3,4.6],target:[-0.2,0.7,-0.4],fov:52}; S.eye=cam.pos;
   S.at([0,0,0],[0,0,0],1,()=>terrain(S,80,80,60,(x,z)=>Math.max(0,Math.hypot(x,z)-6)*0.05*fbm2(x*0.1,z*0.1),()=>'#3e4a30'));
   for(let i=0;i<9;i++){ const a=i/9*6.283; S.at([Math.cos(a)*0.55,0.08,Math.sin(a)*0.55],[0,-a*57.3,0],1,()=>S.rock(0.16,24,{c:'#77716a',r:0.9},[1,0.7,1])); }
-  for(let i=0;i<4;i++) S.at([0,0.1+i*0.05,0],[0,i*45,90],1,()=>S.cyl(0.06,0.06,1,8,{c:'#4a3424',r:0.9}));   // crossed logs
-  fire(S,[0,0.1,0],{h:1.1,r:0.35,shadow:1,flicker:0.5,power:9,range:14});
+  // a teepee of logs with charred tips on a bed of glowing embers, the flames kept small so they read as tongues, not a bloom blob
+  for(let i=0;i<6;i++){ const a=i/6*6.283+0.3; S.tube([Math.cos(a)*0.46,0.02,Math.sin(a)*0.46],[Math.cos(a)*0.05,0.6,Math.sin(a)*0.05],0.045,7,{c:'#5a3f2a',r:0.9,p:'rock',s:0.2}); }
+  for(let i=0;i<16;i++){ const a=rnd(0,6.283), d=rnd(0,0.34); S.at([Math.cos(a)*d,0.03,Math.sin(a)*d],[rnd(0,360),rnd(0,360),0],1,()=>S.rock(rnd(0.035,0.07),10,{c:'#ff5a14',e:rnd(0.4,0.9),r:0.9},[1,0.6,1])); }
+  fire(S,[0,0.06,0],{h:1,r:0.2,n:52,embers:40,shadow:1,flicker:0.5,power:3.4,range:11});
+  S.light([-3,6,-9],'#8ea8ff',16,30,{size:2});   // moonlight from behind: a cool rim on the figures and the trees
   for(const [x,z,r,b] of [[-1.6,0.4,95,'m'],[1.5,-0.6,-110,'f'],[0.2,-1.9,0,'m']]) S.at([x,0,z],[0,r,0],1,()=>{ const p=pose('sit'); S.at([0,p.y||0,0],[0,0,0],1,()=>figure(S,{...p,build:b})); S.capsule([-0.7,0.22,-0.12],[0.7,0.22,-0.12],0.2,0.2,{c:'#5a4030',r:0.9,p:'stripes',s:0.15},12); });   // each on a log
   S.at([-3.5,0,-3],[0,30,0],1,()=>S.lathe([[1.6,0],[0,1.7]],{c:'#a65b2e',r:0.8,p:'fabric',s:0.2},{seg:4}));
   for(let i=0;i<40;i++){ const a=rnd(0,6.283), d=rnd(9,22); S.at([Math.cos(a)*d,0,Math.sin(a)*d],[0,rnd(0,360),0],1,()=>pineTree(S,rnd(6,10),'#24402c')); }
-  return {S,P:{style:'real',cam,time:'23:40',fog:0.03},name:'campfire night'};
+  return {S,P:{style:'real',cam,time:'23:40',fog:0.012,fogCol:[0.01,0.016,0.036],grade:{expo:1.15,con:1.1,bloom:0.35,lift:[0.008,0.01,0.02]}},name:'campfire night'};
 };
 // magic effect: a mage casting a rune circle with rising motes, a spiral trail and its light, in a ring of standing stones at the blue hour
 SCENES.magic=()=>{ seed(30); const S=new Builder(); const cam={pos:[0,2.4,9],target:[0,1.3,0],fov:48}; S.eye=cam.pos;
