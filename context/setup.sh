@@ -41,6 +41,7 @@ FILES=(
     "claude/CLAUDE.md:$HOME/.claude/CLAUDE.md"
     "claude/RTK.md:$HOME/.claude/RTK.md"
     "claude/hooks/session-aliases.sh:$HOME/.claude/hooks/session-aliases.sh"
+    "claude/hooks/rtk-rewrite.py:$HOME/.claude/hooks/rtk-rewrite.py"
     "bin/sudo-askpass:$HOME/.local/bin/sudo-askpass"
 )
 
@@ -117,6 +118,10 @@ record = json.load(open(record_path)) if os.path.exists(record_path) else {}
 def key(h): return json.dumps(h, sort_keys=True)
 changed, missing, what = False, 0, []
 hooks = data.setdefault("hooks", {})
+for event, groups in frag.get("replaces", {}).items():  # older forms of our hooks (the bare rtk hook): out on merge
+    current = hooks.get(event, [])
+    if action == "merge" and any(key(g) == key(c) for g in groups for c in current):
+        current[:] = [c for c in current if all(key(g) != key(c) for g in groups)]; changed = True
 for event, groups in frag.get("hooks", {}).items():
     what = what or ["hooks"]
     current = hooks.setdefault(event, [])
@@ -213,7 +218,7 @@ case "$COMMAND" in
             echo "  installing rtk ($RTK_INSTALL)"
             curl -fsSL "$RTK_INSTALL" | sh
         fi
-        command -v rtk > /dev/null 2>&1 || echo "  warning: rtk is not installed, the rtk hook will fail (install it or use --no-hooks)"
+        command -v rtk > /dev/null 2>&1 || echo "  warning: rtk is not installed, the rtk hook changes nothing (install it for compact outputs)"
         ;;
 
     remove)

@@ -10,7 +10,8 @@ Global / default context of Claude Code (not skills): what every session loads o
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | Global instructions: git rules, root access without TTY (graphical sudo) |
 | `claude/RTK.md` | `~/.claude/RTK.md` | How to read the command output condensed by [rtk](https://github.com/rtk-ai/rtk) (imported by `CLAUDE.md`) |
 | `claude/hooks/session-aliases.sh` | `~/.claude/hooks/session-aliases.sh` | `SessionStart` hook: gives the zsh aliases to Claude (and the ones that lock the session) |
-| `claude/settings.hooks.json` | merged in `~/.claude/settings.json` | Hooks: `SessionStart` aliases + `PreToolUse` `rtk hook claude` |
+| `claude/hooks/rtk-rewrite.py` | `~/.claude/hooks/rtk-rewrite.py` | `PreToolUse` Bash hook: `rtk hook claude`, plus the `\cmd` forms (alias bypassed) that rtk skips, made `command cmd` first |
+| `claude/settings.hooks.json` | merged in `~/.claude/settings.json` | Hooks: `SessionStart` aliases + `PreToolUse` `rtk-rewrite.py` (replaces a bare `rtk hook claude` on install) |
 | `claude/settings.deny.json` | merged in `~/.claude/settings.json` | `permissions.deny`: 5 unused built-in tools denied |
 | (code-mode skill) | hooks in `~/.claude/settings.json` | `codemode.py hooks --set remind,compress,cap,images` when the skill is installed |
 | `bin/sudo-askpass` | `~/.local/bin/sudo-askpass` | Graphical password prompt (zenity) for `sudo -A` when there is no terminal |
@@ -62,4 +63,4 @@ cd ai-utils
 
 > [!WARNING]
 > `rtk` is installed with its official installer (`rtk-ai/rtk`, into `~/.local/bin`). Without it the
-> `PreToolUse` hook fails: use `--no-hooks` if you don't want rtk.
+> `PreToolUse` hook changes nothing.
