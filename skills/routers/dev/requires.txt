@@ -40,3 +40,5 @@ gameplay-mockups
 session-link
 session-log
 code-mode
+work-method
+video-method
