@@ -106,6 +106,11 @@ def known(config: Config, name: str, edited: bool = False) -> dict[str, tuple[st
         at += int(size)
     return out
 
+def ending(text: str, source: str) -> str:
+    """A unit with the trailing new lines of its source unit: a model answer or the rules may drop them (the last unit
+    of a file can hold the final new line)."""
+    return text.rstrip("\n") + "\n" * (len(source) - len(source.rstrip("\n")))
+
 def assemble(config: Config, name: str, converted: dict[int, str] | None = None) -> tuple[str, dict[str, Any], int]:
     """The generated text of a source, its lock entry, and how many units the rules wrote now."""
     memory, changed, texts, marks = known(config, name), 0, [], []
@@ -120,6 +125,8 @@ def assemble(config: Config, name: str, converted: dict[int, str] | None = None)
         else:
             form, text = "t", forms.local_unit(unit)
             changed += 1
+        if form != "k":
+            text = ending(text, unit.text)
         texts.append(text)
         marks.append(f"{form}{unit.hash}/{text.count(chr(10)) + 1}")
     out = units.join(texts)

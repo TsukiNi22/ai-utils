@@ -16,7 +16,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-FENCE_OPEN = re.compile(r"^(\s*)(`{3,}|~{3,})")
+FENCE_OPEN = re.compile(r"^(\s*)(`{3,}(?!.*`)|~{3,})")  # a backtick in the rest: inline code, not a fence
 ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s+\S")
 HEADING = re.compile(r"^#{1,6}\s")
 CODE = re.compile(r"^[ \t]*(`{3,}|~{3,}).*?^[ \t]*\1[ \t]*$|`[^`\n]+(?:\n[^`\n]+)?`", re.S | re.M)
@@ -72,14 +72,14 @@ def split(text: str, keep: Iterable[str] = ()) -> list[Unit]:
     def kept(line: str) -> bool:
         return bool(HEADING.match(line) or re.match(r"(?:-{3,}|\*{3,})\s*$", line) or any(p.search(line) for p in patterns))
     def alone(line: str) -> bool:
-        return not line.strip() or kept(line) or line.startswith(("```", "~~~", "<!--"))
+        return not line.strip() or kept(line) or line.startswith("<!--") or bool(FENCE_OPEN.match(line) and line[0] in "`~")
     while i < len(lines):
         start, line = i, lines[i]
         if not line.strip():
             while i < len(lines) and not lines[i].strip():
                 i += 1
             units.append(Unit("blank", "\n".join(lines[start:i])))
-        elif line.startswith(("```", "~~~")):
+        elif line.startswith(("```", "~~~")) and FENCE_OPEN.match(line):
             i = _fence_end(lines, i)
             units.append(Unit("keep", "\n".join(lines[start:i])))
         elif line.startswith("<!--"):
