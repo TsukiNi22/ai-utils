@@ -5,6 +5,10 @@ Global / default context of Claude Code (not skills): what every session loads o
 > [!TIP]
 > The skills, routers and tools of the repository are in the other folders, see the [root README](../README.md).
 
+> [!NOTE]
+> `claude/CLAUDE.md` and `claude/RTK.md` are compressed: edit their sources in `../sources/context/claude/`, then
+> `python3 scripts/compress/compress.py build`.
+
 | File | Installed as | Content |
 | ---- | ------------ | ------- |
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | Global instructions: git rules, root access without TTY (graphical sudo) |

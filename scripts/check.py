@@ -13,7 +13,8 @@ Checks (exit 1 on any error):
 - the marketplace: a plugin for each category and each router, and claude-ai/check_marketplace.py passes;
 - the generated tables of the READMEs are up to date (scripts/readme.py --check);
 - the relative links of the READMEs and of INSTALL.md lead to a file;
-- setup.sh parses (bash -n) and lists every skill.
+- setup.sh parses (bash -n) and lists every skill;
+- every compressed file matches its source in sources/ (scripts/compress/compress.py check).
 
 Warnings (printed, exit 0 when there is no error):
 - a description over 950 characters, a marketplace plugin description over 480 (room left under the limits);
@@ -174,6 +175,13 @@ def check_setup(report: Report, found: dict[str, Path]) -> None:
     for name in sorted(set(found) - listed):
         report.error("setup.sh list", f"does not list {name}")
 
+def check_compress(report: Report) -> None:
+    run = subprocess.run([sys.executable, str(REPO / "scripts" / "compress" / "compress.py"),
+                          "--config", str(REPO / "sources" / "compress.json"), "check"], capture_output=True, text=True)
+    if run.returncode:
+        for line in run.stdout.splitlines()[:-1] or [run.stderr.strip()]:
+            report.error("sources/", line)
+
 def main() -> int:
     report = Report()
     found = check_skills(report)
@@ -181,6 +189,7 @@ def main() -> int:
     check_marketplace(report, found)
     check_readmes(report)
     check_setup(report, found)
+    check_compress(report)
     for line in report.errors:
         print(line)
     for line in report.warnings:

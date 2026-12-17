@@ -1,92 +1,65 @@
 ---
 name: better-ideation
-description: Deep ideation - grow a seed (one word, a sentence) into a complete, coherent idea document, ex a simple game idea into a full game design document. Popup rounds (interactive-questions): diverge (distinct directions, a pitch each), converge (keep, combine, drop), deepen section by section from a domain template (game GDD, product PRD, feature spec, business, story / world, event, generic), then a coherence pass where each incoherence is asked, never fixed silently; honest opinions by impact and effort, grounded in the real project. Ends with the document in Markdown, a PDF offered (report), then now / backlog / later. Use for /better-ideation, "develop this idea fully", "turn it into a GDD / PRD", "developpe cette idee a fond", "fais-en un GDD / un vrai document", "une idee de jeu complete". A list of ideas, an opinion or variants in a few rounds: ideation.
+description: Deep ideation - grow seed (one word, sentence) into complete coherent idea doc, ex simple game idea -> full game design document. Popup rounds (interactive-questions): diverge (distinct directions, pitch each), converge (keep, combine, drop), deepen section by section from domain template (game GDD, product PRD, feature spec, business, story / world, event, generic), then coherence pass where each incoherence asked, never fixed silently; honest opinions by impact and effort, grounded in real project. Ends with doc in Markdown, PDF offered (report), then now / backlog / later. Use for /better-ideation, "develop this idea fully", "turn it into a GDD / PRD", "developpe cette idee a fond", "fais-en un GDD / un vrai document", "une idee de jeu complete". Not for list of ideas, opinion or variants in few rounds -> ideation.
 metadata:
   summary: 'A seed (a word, a sentence) grown into a complete idea document (game GDD, PRD, feature spec, business, story / world, event, generic): popup rounds (xcluster `ask` categories or AskUserQuestion) to diverge into distinct directions, converge, deepen section by section, then a coherence pass where every incoherence is asked; honest opinions by impact / effort; the document in Markdown, a PDF offered (`report`), next steps.'
 ---
 
 # Better ideation: from a seed to a full idea document
 
-The deep variant of `ideation`. One word or a short sentence becomes a **complete, coherent document** (a game becomes a
-full GDD), decided with the user round after round. Nothing is built while this runs.
+Deep variant of `ideation`. 1 word | short sentence -> **complete, coherent doc** (game -> full GDD), decided w/ user round after round. Nothing built while this runs.
 
-**Seed given with the skill:** the text after `/better-ideation` if any, otherwise the latest request of the user.
+**Seed given w/ skill:** text after `/better-ideation` if any, else user's latest request.
 
 | Choose | When |
 |---|---|
-| `better-ideation` | a seed to grow into a whole concept and its document (GDD, PRD, spec, business plan, world bible, event plan) |
-| `ideation` | ideas on a subject, recommendations, an opinion or variants of ideas, in a few rounds and a recap |
+| `better-ideation` | seed to grow into whole concept + its doc (GDD, PRD, spec, business plan, world bible, event plan) |
+| `ideation` | ideas on subject, recommendations, opinion or idea variants, few rounds + recap |
 
-The user only wants a list of ideas or an opinion after all: say so in one line and work like `ideation`.
+User only wants list of ideas | opinion after all -> say so in 1 line, work like `ideation`.
 
 ## 1. Ground and frame
-- Read what the idea is about before inventing (read-only): the project, its code and docs when the idea belongs to
-  one, the earlier sessions and memory (what the user likes, refused, already has). Never propose what exists or what
-  was refused.
-- Pick the domain template from the seed:
+- Read what idea is about before inventing (read-only): project, its code + docs when idea belongs to one, earlier sessions + memory (what user likes, refused, already has). Never propose what exists | was refused.
+- Pick domain template from seed:
 
 | Seed looks like | Template |
 |---|---|
-| a game, a mechanic, a genre, "un jeu où..." | [`templates/gdd.md`](templates/gdd.md) |
-| an app, a tool, a product, a SaaS, a platform | [`templates/prd.md`](templates/prd.md) |
-| a feature of an existing project | [`templates/feature-spec.md`](templates/feature-spec.md) |
-| a company, a service to sell, a side business | [`templates/business.md`](templates/business.md) |
-| a story, a world, a setting, a campaign, a comic | [`templates/story-world.md`](templates/story-world.md) |
-| an event, a meetup, a jam, a party, a launch | [`templates/event.md`](templates/event.md) |
+| game, mechanic, genre, "un jeu où..." | [`templates/gdd.md`](templates/gdd.md) |
+| app, tool, product, SaaS, platform | [`templates/prd.md`](templates/prd.md) |
+| feature of existing project | [`templates/feature-spec.md`](templates/feature-spec.md) |
+| company, service to sell, side business | [`templates/business.md`](templates/business.md) |
+| story, world, setting, campaign, comic | [`templates/story-world.md`](templates/story-world.md) |
+| event, meetup, jam, party, launch | [`templates/event.md`](templates/event.md) |
 | anything else | [`templates/generic.md`](templates/generic.md) |
 
-  Two fit (a game with a business plan, a product launch event): the main one, plus the sections borrowed from the
-  other. Unsure: it is the first question of round 1.
-- The **frame** questions come in round 1: ambition and scale (a jam, a side project, a commercial release), audience,
-  platform or place, budget / team / deadline, tone. They bound everything after.
+  2 fit (game w/ business plan, product launch event): main one + sections borrowed from other. Unsure -> first question of round 1.
+- **Frame** questions in round 1: ambition + scale (jam, side project, commercial release), audience, platform | place, budget / team / deadline, tone. They bound everything after.
 
 ## 2. The rounds
-**Popup rules** (load `interactive-questions` and follow it):
-- xcluster (the `ask` tool, `mcp__xcluster__ask`; AskUserQuestion is not there): one call per round with `categories`
-  (a theme or a section each, its sizes: `interactive-questions`).
-- Plain Claude Code: AskUserQuestion (its sizes: `interactive-questions`), several calls per round.
-- No popup tool (claude.ai chat): one numbered round in the message, lettered options, the recommended first; wait.
-- Labels in the user's language, the recommended option first (`(Recommended)`), `multiSelect` when options add up, a
-  `preview` on every option of a question that compares concrete things (a pitch card, a core loop drawn in text, a
-  screen mock, a schedule, a pricing table, a name).
+**Popup rules** (load `interactive-questions` + follow it):
+- xcluster (`ask` tool, `mcp__xcluster__ask`; AskUserQuestion absent): 1 call/round w/ `categories` (1 theme | section each, sizes: `interactive-questions`).
+- Plain Claude Code: AskUserQuestion (sizes: `interactive-questions`), several calls/round.
+- No popup tool (claude.ai chat): 1 numbered round in message, lettered options, recommended first; wait.
+- Labels in user's language, recommended option first (`(Recommended)`), `multiSelect` when options add up, `preview` on every option of question comparing concrete things (pitch card, core loop drawn in text, screen mock, schedule, pricing table, name).
 
-**Round 1 - diverge.** 6 to 12 **really distinct** directions (another genre, angle, audience, core mechanic, business
-model, scale), each: a name, a pitch of 1-2 sentences, its hook, effort S / M / L, its main risk. A short table in the
-text, then the popup by theme (`multiSelect`: which to keep or mix), with the frame questions.
+**Round 1 - diverge.** 6-12 **really distinct** directions (other genre, angle, audience, core mechanic, business model, scale), each: name, 1-2 sentence pitch, hook, effort S / M / L, main risk. Short table in text, then popup by theme (`multiSelect`: which to keep | mix), w/ frame questions.
 
-**Round 2 - converge.** From what was kept: 2 to 4 syntheses (a kept direction sharpened, or two combined), each with a
-`preview` of its one-page pitch; the user picks one. What was dropped is not proposed again; what was "maybe" goes to
-the parked ideas of the document.
+**Round 2 - converge.** From kept: 2-4 syntheses (kept direction sharpened | 2 combined), each w/ `preview` of its one-page pitch; user picks 1. Dropped -> never proposed again; "maybe" -> doc's parked ideas.
 
-**Round 3 - deepen, section by section**, in the order of the template. For each section: the decisions it needs,
-2-4 concrete options each (the recommended first, grounded in what was decided before), the follow-ups born from the
-last answers. Several sections per round when they are independent (one category each in xcluster); a section that
-depends on another waits for it. After each round, write the sections it settled into the draft.
+**Round 3 - deepen, section by section**, in template order. Per section: decisions needed, 2-4 concrete options each (recommended first, grounded in prior decisions), follow-ups born from last answers. Several sections/round when independent (1 category each in xcluster); section depending on another waits for it. After each round, write settled sections into draft.
 
-**Round 4 - coherence pass.** Check every section against the others with the coherence checks of the template
-(pillars vs mechanics, scope vs budget and team, tone vs art / audio / narrative, economy vs progression, monetisation
-vs audience...). Each incoherence is **a question**, never a silent fix: the two sides named, options = change one, change
-the other, accept the tension (noted in the risks). Answers can open new incoherences: pass again until one is clean.
+**Round 4 - coherence pass.** Check every section vs others w/ template's coherence checks (pillars vs mechanics, scope vs budget + team, tone vs art / audio / narrative, economy vs progression, monetisation vs audience...). Each incoherence = **a question**, never silent fix: both sides named, options = change one, change other, accept tension (noted in risks). Answers can open new incoherences: pass again until one clean.
 
 ## 3. Honest opinions
-- Every proposal is concrete and sized; the user's own ideas are judged like the others: strengths, weaknesses,
-  risks, a verdict (keep / change / drop) and a better alternative when there is one. A weak idea is said weak, with
-  the reason; never praised to please. Uncertainty is said ("to check: ...").
-- Recommendations are ranked by impact then effort; existing works are named only as references (what they prove or
-  warn about), never as a model to copy.
-- A ledger is kept for the whole run (a scratch file outside the project on a long one): decisions with their round,
-  parked ideas, refused ideas (never proposed again), open questions.
+- Every proposal concrete + sized; user's own ideas judged like others: strengths, weaknesses, risks, verdict (keep / change / drop) + better alternative when one exists. Weak idea said weak, w/ reason; never praised to please. Uncertainty said ("to check: ...").
+- Recommendations ranked by impact then effort; existing works named only as references (what they prove | warn about), never as model to copy.
+- Ledger kept whole run (scratch file outside project on long one): decisions w/ round, parked ideas, refused ideas (never proposed again), open questions.
 
 ## 4. The document and what comes next
-- Write the whole document from its template in Markdown (its italic lines say what a section settles: they give way
-  to the decisions, and its coherence checks are not copied): every section filled from the decisions, or marked
-  `TBD - <why, when>` when the user explicitly left it for later; the decisions log, the parked ideas, the risks.
-  English by default (the user's rule for generated files), another language when asked.
-- Show it, then one last round: validate / correct points / one more pass on a section; where to save it (no file,
-  `docs/<name>.md`, a path); a PDF through `report` (offered, not forced).
-- Next steps through the popup: **do it now**, **backlog** (the task list, or a file the user names), **later**.
-  Useful links, offered when they fit:
-  - `better-clarify` to turn the part to build first into a full build spec before any code;
-  - `gameplay-mockups` to see a game idea (or a product, a place) as fake screenshots or renders and an art direction brief;
-  - `presentation` to pitch the idea to others.
-- Git rules stay those of the user's CLAUDE.md and `git-conventions`.
+- Write whole doc from template in Markdown (its italic lines say what section settles: they give way to decisions; its coherence checks not copied): every section filled from decisions, or marked `TBD - <why, when>` when user explicitly left it for later; decisions log, parked ideas, risks. English default (user's rule for generated files), other language when asked.
+- Show it, then 1 last round: validate / correct points / 1 more pass on a section; where to save (no file, `docs/<name>.md`, a path); PDF via `report` (offered, not forced).
+- Next steps via popup: **do it now**, **backlog** (task list | file user names), **later**. Useful links, offered when they fit:
+  - `better-clarify` -> turn part to build first into full build spec before any code;
+  - `gameplay-mockups` -> see game idea (| product, place) as fake screenshots | renders + art direction brief;
+  - `presentation` -> pitch idea to others.
+- Git rules stay those of user's CLAUDE.md + `git-conventions`.

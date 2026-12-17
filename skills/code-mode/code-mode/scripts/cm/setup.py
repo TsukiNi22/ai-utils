@@ -17,11 +17,11 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from . import sandbox
+from . import sandbox, texts
 from .broker import brokers
 from .daemon import engines
 from .hub import Hub, claude_json, desktop_config, is_self
-from .paths import PRESETS, PRIORITIES, RULES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
+from .paths import PRESETS, PRIORITIES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
 
 HOOK_FLAGS = ("remind", "compress", "cap", "images")  # cap: the Bash outputs too; images: the images read (Read, before and after)
 
@@ -246,7 +246,7 @@ def priority(value: str, session: str, everywhere: bool) -> str:
         set_session_priority(session, value)
     preset = ", ".join(f"{key} {number}" for key, number in PRESETS[value].items()) or "the default thresholds"
     where = "every session (config.json)" if everywhere else f"this session ({session})"
-    return f"priority {value} for {where}: {RULES[value]} Hooks: {preset}."
+    return f"priority {value} for {where}: {texts.text('rule-' + value)} Hooks: {preset}."
 
 def setup(scope: str, cwd: str, move: list[str], hooks: list[str] | None, sandbox_on: bool | None, with_desktop: bool,
           desktop_move: list[str], shared: bool, dry_run: bool, chosen: str | None = None, session: str = "") -> str:

@@ -215,12 +215,12 @@ def main(argv: list[str]) -> int:
             sys.stdout.write(install(args, cwd, key) + "\n")
             return 0
         if args.command == "priority":
-            from cm import setup
+            from cm import setup, texts
             if args.value:
                 sys.stdout.write(setup.priority(args.value, key, args.everywhere) + "\n")
             else:
                 value, origin = paths.priority_of(key)
-                sys.stdout.write(f"priority: {value} ({origin}) - {paths.RULES[value]}\n")
+                sys.stdout.write(f"priority: {value} ({origin}) - {texts.text('rule-' + value)}\n")
             return 0
         if args.command == "update":
             from cm import update

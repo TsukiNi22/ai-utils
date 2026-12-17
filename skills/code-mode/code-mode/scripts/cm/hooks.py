@@ -269,16 +269,14 @@ def handle(event: dict, flags: list[str], session: str, server: str, tool: str, 
     notes: list[str] = []
     told = state.setdefault("told", {})
     if "remind" in todo and reach:
+        from . import texts  # read from its file, only when a reminder may come
         after = int(config["remind_after"])
         if entry["n"] in (after, after * 4) and told.get(server, 0) < entry["n"]:
             told[server] = entry["n"]
-            notes.append(f"[codemode] {entry['n']} direct calls to {server} in a row ({tokens_label(entry['chars'])} of results in the context). "
-                         f"For a loop, a chain of calls or results to filter, run one script instead: codemode `execute` "
-                         f"(tool mcp__codemode__execute, or the code-mode skill command line); only what it prints comes back.")
+            notes.append(texts.text("note-streak", n=entry["n"], server=server, size=tokens_label(entry["chars"])))
         elif not cut and tokens > int(config["big_result_tokens"]) and not told.get(f"big:{name}"):
             told[f"big:{name}"] = 1
-            notes.append(f"[codemode] {server}.{tool} returned {tokens_label(len(text))}. Next time get only what matters: codemode `call` "
-                         f"with pick, or `execute` and print the fields you need.")
+            notes.append(texts.text("note-big", name=f"{server}.{tool}", size=tokens_label(len(text))))
     if notes:
         output["additionalContext"] = " ".join(notes)
     return output

@@ -1,50 +1,29 @@
 ---
 name: coding-style
-description: Tsukini's coding style for every language other than C++ (derived from cpp-style and from his real Python, shell, Lua, YAML and CMake code) - naming, 4-space indentation, layout in sections, error handling, explicit types, English. Python, shell/bash, Lua, JavaScript/TypeScript, Rust, Go, Java/C#, C, assembly (NASM x86-64), YAML/JSON and a fallback for any language. Use whenever writing, editing, refactoring or reviewing non-C++ code for the user (C++: cpp-style; Python: python-style; CMake: cmake-style; comments: comments): "in my style", "clean this script", "respecte mon style", "mets au propre le script".
+description: Tsukini's coding style for every lang other than C++ (derived from cpp-style & from his real Python, shell, Lua, YAML & CMake code) - naming, 4-space indent, layout in sections, error handling, explicit types, English. Python, shell/bash, Lua, JavaScript/TypeScript, Rust, Go, Java/C#, C, assembly (NASM x86-64), YAML/JSON & fallback for any lang. Use whenever writing, editing, refactoring or reviewing non-C++ code for the user (C++ -> cpp-style; Python -> python-style; CMake -> cmake-style; comments -> comments) e.g. "in my style", "clean this script", "respecte mon style", "mets au propre le script".
 metadata:
   summary: 'My coding style for every language other than C++ (Python, shell, Lua, JS/TS, C, NASM assembly, Rust/Go, YAML/JSON), derived from `cpp-style` and my real scripts.'
 ---
 
 # Tsukini coding style (any language except C++)
 
-The C++ rules (`cpp-style`) are the reference: the same spirit applies everywhere. When editing an existing file, its
-local style wins. Comments: the `comments` skill. Everything (code, identifiers, comments, messages) in **English**.
+C++ rules (`cpp-style`) = reference; same spirit everywhere. Editing existing file -> its local style wins. Comments -> `comments` skill. Everything (code, identifiers, comments, messages) in **English**.
 
 ## Common rules
-- **4 spaces**, never tabs (except where the language requires them: Makefile recipes, Go `gofmt`). No trailing
-  whitespace, one empty line between blocks, never two.
-- **Explicit over implicit**: write the types when the language allows it (TS types, Python type hints for
-  parameters/returns, Rust/Go explicit types on public items); no `any` / untyped `var` / inferred public APIs unless
-  the user asks (same rule as no `auto` in C++, iterators and destructuring excepted).
-- **Naming**: types `PascalCase`, functions/methods `camelCase` (Python, shell, Rust, C: `snake_case` as the
-  language wants), constants `UPPER_SNAKE`, private members `_name` where the language has no `private`,
-  special mode flags `snake_case` with a default value.
-- **Layout in sections** with the banner of the language (see below): imports / constants / tools / program.
-- **Errors**: never silent. Message on stderr naming the file/context, explicit exit code (`0` ok, `1` error,
-  `255` special/fatal), early returns, failsafe options rather than crashes.
-- Short functions, early returns, no magic number (named constant with a trailing comment), no dead code (kept
-  commented only when it is a real alternative).
-- **Alignment**: columns only within a group of consecutive lines of the same category (the setters, the getters,
-  the cases of one switch), **tight** (the longest line of the group + one space, counted, never guessed: not a
-  space more on the longest line, no line padded past the column), **every line of the group on that column**.
-  Lengths far apart (a jump of more than ~12 columns): align by **levels** - the short lines together on their tight
-  column, the long ones on theirs, short level first, no blank line between (categories mixed if needed); a level
-  needs two lines or more, a lone line joins the closest level and takes its column (see `cpp-style`, checked in
-  C++ by xstyle `CPP-ONELINER-ALIGN`). **Trailing comments are glued** to the code, one space before the marker
-  (`timeout = 7 # seconds`, `int fd = -1; // closed`), never on a shared column; the exceptions are the include /
-  import comments (one column per block) and formats whose own convention aligns (CMake option lists, the trailing
-  `;` comments of consecutive assembly lines).
-- Imports / includes explicit (no wildcard import), always in this order (same rule as the C++ includes of
-  `cpp-style`):
-  1. what the **personal libraries** need before being imported (a C `#define`, an environment variable, a path
-     added to `sys.path`...);
-  2. the **personal libraries** (the user's own libraries / packages);
-  3. the **project** modules, each with what it needs (define, setting) on the line just before it;
-  4. the **external and standard** libraries, each with what it needs on the line just before it.
+- **4 spaces**, never tabs (except where lang requires: Makefile recipes, Go `gofmt`). No trailing whitespace, 1 empty line between blocks, never 2.
+- **Explicit > implicit**: write types when lang allows (TS types, Python type hints for params/returns, Rust/Go explicit types on public items); no `any` / untyped `var` / inferred public APIs unless user asks (same as no `auto` in C++; iterators & destructuring excepted).
+- **Naming**: types `PascalCase`, functions/methods `camelCase` (Python, shell, Rust, C: `snake_case` as lang wants), constants `UPPER_SNAKE`, private members `_name` where lang has no `private`, special mode flags `snake_case` w/ default value.
+- **Layout in sections** w/ lang's banner (see below): imports / constants / tools / program.
+- **Errors**: never silent. Msg on stderr naming file/context, explicit exit code (`0` ok, `1` error, `255` special/fatal), early returns, failsafe options rather than crashes.
+- Short functions, early returns, no magic number (named constant w/ trailing comment), no dead code (kept commented only if real alternative).
+- **Alignment**: columns only within group of consecutive lines of same category (setters, getters, cases of one switch), **tight** (longest line of group + 1 space, counted never guessed: not 1 space more on longest line, no line padded past column), **every line of group on that column**. Lengths far apart (jump >~12 cols): align by **levels** - short lines together on their tight column, long ones on theirs, short level first, no blank line between (categories mixed if needed); level needs >=2 lines, lone line joins closest level & takes its column (see `cpp-style`, checked in C++ by xstyle `CPP-ONELINER-ALIGN`). **Trailing comments glued** to code, 1 space before marker (`timeout = 7 # seconds`, `int fd = -1; // closed`), never on shared column; exceptions: include/import comments (1 column per block) & formats whose own convention aligns (CMake option lists, trailing `;` comments of consecutive assembly lines).
+- Imports/includes explicit (no wildcard import), always in this order (same as C++ includes of `cpp-style`):
+  1. what **personal libs** need before being imported (C `#define`, env var, path added to `sys.path`...);
+  2. **personal libs** (user's own libs/packages);
+  3. **project** modules, each w/ what it needs (define, setting) on line just before;
+  4. **external & standard** libs, each w/ what it needs on line just before.
 
-  Inside each group: the longest module name first, down to the shortest; between names of the same length, the
-  most complex / specialized module first. When the project enforces another order with a tool (`gofmt` /
-  `goimports`, `rustfmt`, `isort` / `ruff`, eslint `import/order`), the tool's order wins.
+  Inside each group: longest module name first -> shortest; same length -> most complex/specialized first. Project enforces another order w/ tool (`gofmt` / `goimports`, `rustfmt`, `isort` / `ruff`, eslint `import/order`) -> tool's order wins.
 
 ## Python (from libutils `cmake/scripts/*.py`)
 ```python
@@ -75,13 +54,10 @@ def uint64_hash(s: str) -> int:
 
 ##### Program #####
 ```
-- `from module import name` explicit, each import with a trailing `# Used for ...`; optional dependencies in a
-  `try` with an explicit error.
-- Constants in `@dataclass(frozen=True)` classes (`Return.OK`, `Error.FATAL`), shared in a `const.py`.
-- `snake_case` functions/variables, f-strings, `with open(..., encoding="utf-8")`, `stderr.write` + `exit(code)`
-  for errors (no bare `print` for errors), guard `__main__` (script) or the opposite (module only imported).
-- Type hints on new functions (`-> int`), no docstrings in scripts (a trailing comment is enough); a class keeps a
-  short indented docstring like `const.py`.
+- `from module import name` explicit, each import w/ trailing `# Used for ...`; optional deps in `try` w/ explicit error.
+- Constants in `@dataclass(frozen=True)` classes (`Return.OK`, `Error.FATAL`), shared in `const.py`.
+- `snake_case` functions/vars, f-strings, `with open(..., encoding="utf-8")`, `stderr.write` + `exit(code)` for errors (no bare `print` for errors), guard `__main__` (script) or opposite (module only imported).
+- Type hints on new functions (`-> int`), no docstrings in scripts (trailing comment enough); class keeps short indented docstring like `const.py`.
 
 ## Shell / bash (from libutils / context-forge `setup.sh`, `check_files.sh`)
 ```bash
@@ -107,53 +83,34 @@ for arg in "$@"; do
     esac
 done
 ```
-- `set -euo pipefail`, `#!/bin/bash` (bash features used), configuration variables `UPPER_SNAKE` at the top,
-  functions `snake_case` (`install_rpm_repo`, `is_rpm_based`), sections with the 3-line `# =====` banner.
-- Always quote expansions (`"$var"`, `"$@"`), `[[ ]]` for tests, `command -v` to check tools (`require curl`),
-  errors on stderr (`>&2`) with `Error: ...`, `usage()` printing the help and exiting.
-- Long options `--name`, a `-h|--help`, `$SUDO` variable to allow `--no-sudo`; idempotent scripts (re-running
-  changes nothing), markers `# >>> name >>>` / `# <<< name <<<` for blocks written in user files.
+- `set -euo pipefail`, `#!/bin/bash` (bash features used), config vars `UPPER_SNAKE` at top, functions `snake_case` (`install_rpm_repo`, `is_rpm_based`), sections w/ 3-line `# =====` banner.
+- Always quote expansions (`"$var"`, `"$@"`), `[[ ]]` for tests, `command -v` to check tools (`require curl`), errors on stderr (`>&2`) w/ `Error: ...`, `usage()` prints help & exits.
+- Long options `--name`, a `-h|--help`, `$SUDO` var to allow `--no-sudo`; idempotent scripts (re-run changes nothing), markers `# >>> name >>>` / `# <<< name <<<` for blocks written in user files.
 
 ## Lua (from `~/.config/nvim`)
-- 4 spaces, `local` everything, `snake_case` / `camelCase` like the surrounding file, `require 'module'` for
-  configs, a module returns a table or a function (`return function() ... end`).
-- Settings one per line with an **aligned** trailing comment (`-- What it does (default: x)`).
+- 4 spaces, `local` everything, `snake_case` / `camelCase` like surrounding file, `require 'module'` for configs, module returns table or function (`return function() ... end`).
+- Settings 1 per line w/ **aligned** trailing comment (`-- What it does (default: x)`).
 
 ## JavaScript / TypeScript
-- TypeScript preferred, `strict`, explicit types on parameters/returns/exports, no `any`; `const` by default,
-  `camelCase` functions, `PascalCase` classes/types, `UPPER_SNAKE` constants, 4 spaces, semicolons, double quotes.
-- Errors: throw `Error` subclasses with a context message, never swallow them; `async`/`await` over raw promises.
-- Self-contained HTML pages: inline script in an IIFE with `"use strict"` (like the html-doc templates).
+- TypeScript preferred, `strict`, explicit types on params/returns/exports, no `any`; `const` by default, `camelCase` functions, `PascalCase` classes/types, `UPPER_SNAKE` constants, 4 spaces, semicolons, double quotes.
+- Errors: throw `Error` subclasses w/ context msg, never swallow; `async`/`await` over raw promises.
+- Self-contained HTML pages: inline script in IIFE w/ `"use strict"` (like html-doc templates).
 
 ## Rust / Go / Java / C#
-- Language conventions for naming (`rustfmt`, `gofmt`, ...) but the user's spirit: explicit types on public items,
-  early returns, errors propagated with context (`Result` + `?` with a message, Go `fmt.Errorf("...: %w", err)`),
-  no panic/exit in libraries, constants named.
+- Lang conventions for naming (`rustfmt`, `gofmt`, ...) but user's spirit: explicit types on public items, early returns, errors propagated w/ context (`Result` + `?` w/ msg, Go `fmt.Errorf("...: %w", err)`), no panic/exit in libs, constants named.
 
 ## C
-- Same layout as the C++ (`cpp-style` / `cpp-class` sections, include guard `NAME_H` with its content indented,
-  braces, spacing, include order and comments, `(void)` for an empty parameter list), the **same file header** as the
-  C++ (XARTANIA banner, none or a text, per `comments`); a `.h` is C when the project has no C++ sources.
-- **Pointer on the type**, like the C++: `char* buf`, `node_t* new_node(void);`.
-- Names: functions, parameters, variables `snake_case`; `struct name_s` / `union name_u` / `enum name_e` with their
-  `typedef ... name_t;`; enum values, macros and global constants `UPPER_SNAKE`.
-- Functions return `OK` / `KO` (or an error code / `NULL`) and test their pointer parameters before using them
-  (`if (!data || !input) return KO;` first); a result is never ignored silently: use it, or `(void)f(x);` on purpose.
-- A function body stays under **40 lines of code** (empty and comment lines not counted) and **4 nested control
-  blocks** (`if` / `for` / `while` / `switch` / `do` / `else`, a bare `{ }` is not a level): early returns, or an inner
-  function.
-- C / C++ preprocessor: a conditional (`#if` / `#ifdef` / `#else` / `#endif`) at the indentation of the code around it,
-  its content one level more, one conditional per section of a header (`cpp-style` "Indentation & braces").
+- Same layout as C++ (`cpp-style` / `cpp-class` sections, include guard `NAME_H` w/ content indented, braces, spacing, include order & comments, `(void)` for empty param list), **same file header** as C++ (XARTANIA banner, none or text, per `comments`); `.h` = C when project has no C++ sources.
+- **Pointer on type**, like C++: `char* buf`, `node_t* new_node(void);`.
+- Names: functions, params, vars `snake_case`; `struct name_s` / `union name_u` / `enum name_e` w/ their `typedef ... name_t;`; enum values, macros & global constants `UPPER_SNAKE`.
+- Functions return `OK` / `KO` (or error code / `NULL`) & test pointer params before use (`if (!data || !input) return KO;` first); result never ignored silently: use it, or `(void)f(x);` on purpose.
+- Function body < **40 lines of code** (empty & comment lines not counted) & **4 nested control blocks** (`if` / `for` / `while` / `switch` / `do` / `else`; bare `{ }` not a level): early returns, or inner function.
+- C/C++ preprocessor: conditional (`#if` / `#ifdef` / `#else` / `#endif`) at indent of surrounding code, its content 1 level more, 1 conditional per header section (`cpp-style` "Indentation & braces").
 
 ## Assembly (NASM x86-64)
-- NASM (Intel) syntax, `.asm` (`.s` / `.S` read as NASM; GAS files keep their own syntax). Everything lower case
-  (mnemonics, registers, sizes, directives) except the constants.
-- File: the C / C++ header in `;` comments, then `extern` at the top, the sections in the order `.data`, `.rodata`,
-  `.bss`, `.text`, the `global` right after `section .text` (one per line, each defined in the file, no unused
-  `extern`).
-- Indentation: `section` and the function labels at column 0, their content at 4; a local label (`.loop`) at the
-  level of its block and its content one level more, up to its last backward jump (a loop), else up to the next label;
-  a comment line at the level of the code under it.
+- NASM (Intel) syntax, `.asm` (`.s` / `.S` read as NASM; GAS files keep own syntax). Everything lowercase (mnemonics, registers, sizes, directives) except constants.
+- File: C/C++ header in `;` comments, then `extern` at top, sections order `.data`, `.rodata`, `.bss`, `.text`, `global` right after `section .text` (1 per line, each defined in file, no unused `extern`).
+- Indent: `section` & function labels at col 0, their content at 4; local label (`.loop`) at level of its block, content 1 level more, up to its last backward jump (loop), else up to next label; comment line at level of code under it.
 
 ```nasm
 section .text
@@ -170,31 +127,16 @@ my_strlen: ; in: rdi | out: rax
         ret
 ```
 
-- Names: labels `snake_case`, **static functions** (called, not `global`) prefixed by `_` (`_my_helper`), the global
-  ones never (`_start` excepted), the jump labels local (`.name`), data labels `snake_case` (never a register name),
-  `equ` / `%define` / `%assign` / `%macro` in `UPPER_SNAKE`.
-- Every function label carries the comment of its registers (`; in: rdi, rsi | out: rax`); a `mov rax, N` before a
-  `syscall` names it (`mov rax, 1 ; write`); the trailing comments of consecutive lines on one column.
-- Functions: never fall through into the next one (end with `ret` / `jmp` / the exit syscall); a global function keeps
-  `rbx`, `rbp`, `r12`-`r15` (System V: `push` / `pop` them); a stack frame (`push rbp` / `mov rbp, rsp`) only when the
-  stack is used (push / pop, `call`, `[rbp]` / `[rsp]`, `sub rsp`) and restored (`pop rbp` / `leave`) before every
-  `ret`; `xor reg, reg` rather than `mov reg, 0`.
+- Names: labels `snake_case`, **static functions** (called, not `global`) prefixed `_` (`_my_helper`), global ones never (`_start` excepted), jump labels local (`.name`), data labels `snake_case` (never a register name), `equ` / `%define` / `%assign` / `%macro` in `UPPER_SNAKE`.
+- Every function label carries register comment (`; in: rdi, rsi | out: rax`); `mov rax, N` before `syscall` names it (`mov rax, 1 ; write`); trailing comments of consecutive lines on 1 column.
+- Functions: never fall through into next (end w/ `ret` / `jmp` / exit syscall); global function keeps `rbx`, `rbp`, `r12`-`r15` (System V: `push` / `pop` them); stack frame (`push rbp` / `mov rbp, rsp`) only when stack used (push/pop, `call`, `[rbp]` / `[rsp]`, `sub rsp`) & restored (`pop rbp` / `leave`) before every `ret`; `xor reg, reg` rather than `mov reg, 0`.
 
 ## YAML / JSON / config
-- YAML: 2 spaces (format constraint), keys `snake_case` or the tool's convention, GitHub workflows named
-  `Name - Kind (CI|CD)`, every step has a `name:`, `set -e` / `set -euo pipefail` in multi-line `run:`.
-- JSON: 4 spaces, no trailing comma, keys `snake_case` (or the format's convention).
+- YAML: 2 spaces (format constraint), keys `snake_case` or tool's convention, GitHub workflows named `Name - Kind (CI|CD)`, every step has `name:`, `set -e` / `set -euo pipefail` in multi-line `run:`.
+- JSON: 4 spaces, no trailing comma, keys `snake_case` (or format's convention).
 
 ## Any other language
-Follow the closest existing file of the project; otherwise the common rules above with the language's official
-formatter conventions, and say that no specific rule covers it.
+Follow closest existing project file; else common rules above w/ lang's official formatter conventions, & say no specific rule covers it.
 
 ## Checking
-`xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle), `\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl: `\wget -qO-` instead of `\curl -fsSL`)) checks the generic rules of every language (tabs, trailing
-spaces, empty lines, indentation by 4, TODO tags) the C ones (`C-*`: names, `x_s` / `x_t`, pointers tested before use, ignored results, 40 lines, 4 levels), the
-assembly ones (`ASM-*`: layout, names, declarations, ABI, stack frame, fall through, syscall names) and the Python /
-shell ones (wildcard imports, bare `except:`,
-type hints, `print` to stderr, `open` without encoding, shebang, `set -euo pipefail`, `[[ ]]`) and the Rust ones
-(`unwrap` / `panic!` / `todo!` outside the tests, glob imports, naming, `unsafe` without `// SAFETY:`, errors on
-stdout, `dbg!`): when it is installed,
-run `\xstyle --rtk <paths> -r` on the files written or reviewed, `\xstyle --rtk --fix` for the fixable ones.
+`xstyle` ([TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle), install: `\curl -fsSL https://tsukini22.github.io/my-universe/install.sh | \bash -s` then `\sudo dnf|apt|pacman install xstyle` (packages of [my-universe](https://tsukini22.github.io/my-universe/), sources: [TsukiNi22/xstyle](https://github.com/TsukiNi22/xstyle); no curl -> `\wget -qO-` instead of `\curl -fsSL`)) checks generic rules of every lang (tabs, trailing spaces, empty lines, indent by 4, TODO tags), C ones (`C-*`: names, `x_s` / `x_t`, pointers tested before use, ignored results, 40 lines, 4 levels), assembly ones (`ASM-*`: layout, names, declarations, ABI, stack frame, fall through, syscall names), Python/shell ones (wildcard imports, bare `except:`, type hints, `print` to stderr, `open` w/o encoding, shebang, `set -euo pipefail`, `[[ ]]`) & Rust ones (`unwrap` / `panic!` / `todo!` outside tests, glob imports, naming, `unsafe` w/o `// SAFETY:`, errors on stdout, `dbg!`): if installed, run `\xstyle --rtk <paths> -r` on files written/reviewed, `\xstyle --rtk --fix` for fixable ones.

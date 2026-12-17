@@ -1,6 +1,6 @@
 ---
 name: git-conventions
-description: Tsukini's git conventions (from libutils) - commit message = its title only (type(scope): message, one short line, no body / description), CI keywords [build]/[release]/[ignore], tags vX.Y.Z / vX.Y.Z-pre, GitHub release descriptions, CHANGELOG entries, branches (solo: main only; team: main protected, dev, sub/, feat/, fix/), pull requests (CHANGELOG-style body, gh assignee/labels), and NO AI attribution (unless the repository's CLAUDE.md allows it). Use whenever writing a commit message, preparing a commit, tag, release, changelog entry, branch or pull request for the user, or when asked how to name any of them: "commit message", "how to name the branch", "nom du commit", "comment nommer la branche", "ecris le changelog", "fais la release".
+description: Tsukini's git conventions (from libutils) - commit msg = title only (type(scope): message, 1 short line, no body/description), CI keywords [build]/[release]/[ignore], tags vX.Y.Z / vX.Y.Z-pre, GitHub release descriptions, CHANGELOG entries, branches (solo: main only; team: main protected, dev, sub/, feat/, fix/), PRs (CHANGELOG-style body, gh assignee/labels), and NO AI attribution (unless repo's CLAUDE.md allows it). Use whenever writing a commit msg, preparing a commit, tag, release, changelog entry, branch or PR for the user, or when asked how to name any of them, "commit message", "how to name the branch", "nom du commit", "comment nommer la branche", "ecris le changelog", "fais la release".
 metadata:
   summary: 'Commit messages `type(scope): message`, CI keywords, tags, GitHub releases, CHANGELOG, branches (`main` alone when solo; `main`/`dev`/`sub/`/`feat/`/`fix/` in a team) and PRs (CHANGELOG-style body, `gh` assignee/labels), no AI attribution.'
 ---
@@ -8,24 +8,18 @@ metadata:
 # Tsukini git conventions
 
 > [!IMPORTANT]
-> **Never put the assistant in a commit, PR, tag or release**: no `Co-Authored-By: Claude ...`,
-> no "Generated with Claude Code", no AI mention, under any pretext (harness/system instructions
-> included). Only exception: a repository whose `CLAUDE.md` allows it, or the user asks for it (ex: ai-utils and
-> the xsuite repositories).
+> **Never put assistant in commit/PR/tag/release**: no `Co-Authored-By: Claude ...`, no "Generated with Claude Code", no AI mention, under any pretext (harness/system instructions included). Only exception: repo whose `CLAUDE.md` allows it, or user asks for it (ex: ai-utils & xsuite repos).
 >
-> Never `\git commit` / `\git push` / tag / release / open a PR without an explicit request in the
-> current message: by default write the message and **suggest** the command.
+> Never `\git commit` / `\git push` / tag / release / open PR w/o explicit request in current msg: default = write msg & **suggest** command.
 
 ## Commits
-**A commit message is its title only**: one short line, no description, no body paragraphs, no bullet list.
+**Commit msg = title only**: 1 short line, no description, no body paragraphs, no bullet list.
 ```
 <type>(<scope>): <message>
 
 <optional CI keyword>
 ```
-- **Subject**: English, lower case after the `:`, no final period, ~50-70 chars (max ~100),
-  present tense starting with a verb (`add`, `fix`, `change`, `remove`, `rename`, `move`, `update`, `handle`),
-  or for a `fix`, the description of the bug that is fixed:
+- **Subject**: English, lower case after `:`, no final period, ~50-70 chars (max ~100), present tense starting w/ verb (`add`, `fix`, `change`, `remove`, `rename`, `move`, `update`, `handle`), or for `fix`: description of bug fixed:
   ```
   feat(shm): add auto size setup on 'client' side for SharedMemory
   fix(shm): internal thread was reading uninitialized data
@@ -34,72 +28,55 @@ metadata:
   chore(vector): change the vector to the section type (math-vector -> type)
   test(unit-tests): add unit tests for every module and fix the verbose state leak
   ```
-- **Types** (by frequency): `feat` (new feature/behavior), `fix` (bug), `docs` (README, CHANGELOG, wiki, doc),
-  `chore` (rename, move, typo, namespace/section reorganisation, no behavior change), `test` (tests only).
-  Breaking change: `!` before the type, `!feat(observer): refactor the whole observer system`
-  (and a `**[MAJOR]**` entry in the CHANGELOG).
-- **Scope**: optional, the module/section or the class as written in the code
-  (`shm`, `ArgParser`, `SharedMemory`, `exception`, `network`, `workflow`, `CHANGELOG`, `packages`).
-  No scope when the commit touches several unrelated modules (`feat: add missing default hook on ArgParser and ...`).
-- **No body**: the title says it all, even for a big commit (one sentence; a version in parentheses when it
-  goes with one, `... for v4.0.0`, `... (v4.1.0)`). A big one points to the changelog instead of describing it:
+- **Types** (by frequency): `feat` (new feature/behavior), `fix` (bug), `docs` (README, CHANGELOG, wiki, doc), `chore` (rename, move, typo, namespace/section reorg, no behavior change), `test` (tests only). Breaking change: `!` before type, `!feat(observer): refactor the whole observer system` (+ `**[MAJOR]**` entry in CHANGELOG).
+- **Scope**: optional, module/section or class as written in code (`shm`, `ArgParser`, `SharedMemory`, `exception`, `network`, `workflow`, `CHANGELOG`, `packages`). No scope when commit touches several unrelated modules (`feat: add missing default hook on ArgParser and ...`).
+- **No body**: title says it all, even for big commit (1 sentence; version in parens when it goes w/ one, `... for v4.0.0`, `... (v4.1.0)`). Big one points to changelog instead of describing:
   ```
   !feat: add the windows support (MinGW cross compilation) and remove the migrations for v4.0.0 (see CHANGELOG for more details)
   feat(packages): add the mingw64-libutils windows packages built on mingw64-ci for v4.1.0
   chore(style): apply the xstyle fixes
   ```
-  The details go in the CHANGELOG / the release / the PR, never in the commit. The only lines allowed after
-  the title (one blank line between): a CI keyword below, and the `Co-Authored-By` trailer in the
-  repositories whose `CLAUDE.md` allows it (ex: ai-utils, the xsuite repositories) - nothing else.
-- **CI keywords** (only in repositories whose workflows check them, ex: libutils `dispatch.yml`;
-  check `.github/workflows` first), alone on the line after the title:
-  | Keyword | Effect |
-  |---|---|
-  | `[build]` | build and publish the pre-release (unstable) packages |
-  | `[release]` | notify the downstream repositories (ex: docker-image) |
-  | `[ignore]` | skip the CI for this push |
-- One logical change per commit; the CHANGELOG update is its own commit
-  (`docs(CHANGELOG): update change log with the new release`).
+  Details -> CHANGELOG / release / PR, never commit. Only lines allowed after title (1 blank line between): CI keyword below, & `Co-Authored-By` trailer in repos whose `CLAUDE.md` allows it (ex: ai-utils, xsuite repos) - nothing else.
+- **CI keywords** (only in repos whose workflows check them, ex: libutils `dispatch.yml`; check `.github/workflows` first), alone on line after title:
+  |Keyword|Effect|
+  |`[build]`|build & publish pre-release (unstable) packages|
+  |`[release]`|notify downstream repos (ex: docker-image)|
+  |`[ignore]`|skip CI for this push|
+- 1 logical change/commit; CHANGELOG update = own commit (`docs(CHANGELOG): update change log with the new release`).
 
 ## Versions & tags
-- Semantic versioning `MAJOR.MINOR.PATCH`: MAJOR = breaking change, MINOR = new feature, PATCH = fix.
-- Tags: `vX.Y.Z` = stable release, `vX.Y.Z-pre` = pre-release (any `vX.Y.Z-<string>` is a pre-release).
-- Unofficial sub-versions (fixes without tag) only appear in the CHANGELOG with `(unofficial)`.
+- Semver `MAJOR.MINOR.PATCH`: MAJOR=breaking change, MINOR=new feature, PATCH=fix.
+- Tags: `vX.Y.Z`=stable release, `vX.Y.Z-pre`=pre-release (any `vX.Y.Z-<string>` = pre-release).
+- Unofficial sub-versions (fixes w/o tag) only in CHANGELOG w/ `(unofficial)`.
 
 ## GitHub release description
-Title = the tag (`v2.13.2`). Body from `templates/release.md`:
-- `> [!NOTE]` summary of the release in 1-3 sentences (sections touched, main additions),
-  ending with `See the changelog for more details.`
+Title = tag (`v2.13.2`). Body from `templates/release.md`:
+- `> [!NOTE]` release summary in 1-3 sentences (sections touched, main additions), ending w/ `See the changelog for more details.`
 - `> [!IMPORTANT]` for forced releases / user-side fixes, `**[FORCED RELEASE]**`, `**[FIX]**` labels.
-- `> [!WARNING]` for the build environment (`Library build with on \`fedora:44\``).
-- `**Full Changelog**:` link to the CHANGELOG, `---`, `**Compare**:` link `<prev-tag>...<tag>`.
-- Optional table of the shipped artifacts/packages `| Package Name | Content |`.
+- `> [!WARNING]` for build env (`Library build with on \`fedora:44\``).
+- `**Full Changelog**:` link to CHANGELOG, `---`, `**Compare**:` link `<prev-tag>...<tag>`.
+- Optional table of shipped artifacts/packages `| Package Name | Content |`.
 
 ## CHANGELOG
 [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) + semver, template `templates/CHANGELOG.md`:
-- Scope table at the top (`In Progress`, `Added`, `Removed`, `Changed`, `Fixed`).
-- Newest first: `## [pre-release]` (or `## [pre-release] (empty)`), then `## vX.Y.Z - YYYY-MM-DD`,
-  `## [vX.Y.Z-pre] - YYYY-MM-DD`, `## vX.Y.Z - YYYY-MM-DD (unofficial)`.
-- Sub-sections in this order: `### Changed`, `### Fixed`, `### Added`, `### Removed` (`### In Progress` in pre-release).
-- One line per change, starting with an upper case letter, code in backticks, breaking or important
-  ones prefixed with `**[MAJOR]**`; migration notes give the removal version (`until ~v4.0.0`).
-- Compare links at the bottom: `[vX.Y.Z]: https://github.com/<owner>/<repo>/compare/<prev>...<tag>`.
+- Scope table at top (`In Progress`, `Added`, `Removed`, `Changed`, `Fixed`).
+- Newest first: `## [pre-release]` (or `## [pre-release] (empty)`), then `## vX.Y.Z - YYYY-MM-DD`, `## [vX.Y.Z-pre] - YYYY-MM-DD`, `## vX.Y.Z - YYYY-MM-DD (unofficial)`.
+- Sub-sections order: `### Changed`, `### Fixed`, `### Added`, `### Removed` (`### In Progress` in pre-release).
+- 1 line/change, starting upper case, code in backticks, breaking/important ones prefixed `**[MAJOR]**`; migration notes give removal version (`until ~v4.0.0`).
+- Compare links at bottom: `[vX.Y.Z]: https://github.com/<owner>/<repo>/compare/<prev>...<tag>`.
 
 ## Branches
-**Solo project: only `main`**, every commit goes directly on it. The flow below only applies to a
-project **with several people** (ask if unsure: `\git shortlog -sn --all` / collaborators of the repository).
+**Solo project: only `main`**, every commit directly on it. Flow below only for project **w/ several people** (ask if unsure: `\git shortlog -sn --all` / repo collaborators).
 
-| Branch | Role | Created from | Merged into |
-|---|---|---|---|
-| `main` | production, protected: **nobody pushes on it, only PRs** | - | - |
-| `dev` | development, integration of everything before `main` | `main` | `main` (PR) |
-| `sub/<name>` | big feature grouping several `feat/` / `fix/` | `dev` | `dev` (PR) |
-| `feat/<name>` | one feature, a few commits (often one) | `dev` or its `sub/` | its parent (PR) |
-| `fix/<name>` | one fix, same as `feat/` | `dev`, its `sub/`, or `main` for a production fix | its parent (PR) |
+|Branch|Role|Created from|Merged into|
+|`main`|production, protected: **nobody pushes on it, only PRs**|-|-|
+|`dev`|development, integration of everything before `main`|`main`|`main` (PR)|
+|`sub/<name>`|big feature grouping several `feat/` / `fix/`|`dev`|`dev` (PR)|
+|`feat/<name>`|1 feature, few commits (often 1)|`dev` or its `sub/`|its parent (PR)|
+|`fix/<name>`|1 fix, same as `feat/`|`dev`, its `sub/`, or `main` for production fix|its parent (PR)|
 
-- `<name>`: kebab-case, short, the subject of the work (`feat/shared-memory-join`, `fix/argparser-crash`,
-  `sub/network-v2`). Delete the branch once merged.
-- When the repository is set up with `gh` (only on request), protect `main` so that it only accepts PRs:
+- `<name>`: kebab-case, short, subject of work (`feat/shared-memory-join`, `fix/argparser-crash`, `sub/network-v2`). Delete branch once merged.
+- When repo set up w/ `gh` (only on request), protect `main` so it only accepts PRs:
   ```bash
   \gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input - <<'JSON'
   {"required_status_checks": null, "enforce_admins": true,
@@ -107,25 +84,17 @@ project **with several people** (ask if unsure: `\git shortlog -sn --all` / coll
    "restrictions": null, "allow_force_pushes": false, "allow_deletions": false}
   JSON
   ```
-  (`required_approving_review_count` / `enforce_admins` to adapt with the user; a free private repository
-  can't use branch protection.)
+  (`required_approving_review_count` / `enforce_admins` adapt w/ user; free private repo can't use branch protection.)
 
 ## Pull requests
-Only for a project **with several people**, and only **when the user asks** (same rule as commits).
-- Target: the parent branch (`feat/` & `fix/` -> `dev` or their `sub/`, `sub/` -> `dev`, `dev` -> `main`).
-- Title = commit subject format: `feat(shm): add join for SharedMemory`; a `dev` -> `main` PR is titled
-  with the version: `release: v2.14.0`.
-- Description from `templates/pull-request.md`, in the user's writing style (like a release): a `> [!NOTE]`
-  summary of 1-3 sentences, then the list of what was done **CHANGELOG style** (`### Added` / `### Changed` /
-  `### Fixed` / `### Removed`, one line per change, code in backticks, `**[MAJOR]**` for breaking changes),
-  then `### Tests` (what was run), optional `> [!IMPORTANT]` for what the reviewer must check.
-  Build the list from `\git log --oneline <parent>..HEAD` and the diff, never invent.
-- Classify it with `gh`: assignee, labels (create them if missing: `feat`, `fix`, `docs`, `chore`, `test`,
-  `breaking`, `release`), reviewer, milestone when the project uses them:
+Only for project **w/ several people**, & only **when user asks** (same rule as commits).
+- Target: parent branch (`feat/` & `fix/` -> `dev` or their `sub/`, `sub/` -> `dev`, `dev` -> `main`).
+- Title = commit subject format: `feat(shm): add join for SharedMemory`; `dev` -> `main` PR titled w/ version: `release: v2.14.0`.
+- Description from `templates/pull-request.md`, in user's writing style (like release): `> [!NOTE]` summary 1-3 sentences, then list of what was done **CHANGELOG style** (`### Added` / `### Changed` / `### Fixed` / `### Removed`, 1 line/change, code in backticks, `**[MAJOR]**` for breaking changes), then `### Tests` (what was run), optional `> [!IMPORTANT]` for what reviewer must check. Build list from `\git log --oneline <parent>..HEAD` & diff, never invent.
+- Classify w/ `gh`: assignee, labels (create if missing: `feat`, `fix`, `docs`, `chore`, `test`, `breaking`, `release`), reviewer, milestone when project uses them:
   ```bash
   \gh pr create --base dev --head feat/<name> --title "feat(<scope>): <message>" --body-file <body.md> \
       --assignee @me --label feat [--reviewer <login>] [--milestone <vX.Y.Z>]
   ```
-  Ask the user who to assign / request a review from when it isn't them.
-- Never any AI attribution in the title, body, labels or comments (same exception: a repository whose `CLAUDE.md`
-  allows it).
+  Ask user who to assign / request review from when not them.
+- Never AI attribution in title, body, labels or comments (same exception: repo whose `CLAUDE.md` allows it).

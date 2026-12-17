@@ -14,9 +14,9 @@ import sys
 import threading
 import time
 
-from . import audit, profiles, recipes, sandbox, sizes
+from . import audit, profiles, recipes, sandbox, sizes, texts
 from .hub import Hub, ToolFailure, code_tool
-from .paths import RULES, compact, load_config, priority_of, safe_name, script_command, shape, sub, tokens_label
+from .paths import compact, load_config, priority_of, safe_name, script_command, shape, sub, tokens_label
 
 SECRET_ENV = re.compile(r"key|token|secret|passw|credential|auth|cookie|session", re.I)  # never given to the code
 OUTPUT_LIMIT = 4000000  # characters of output kept for one job
@@ -316,7 +316,7 @@ class Engine:
         """Tools (and recipes) matching words or a regex; without a query, the servers and what they hold."""
         tools, errors = self.hub.index(refresh)
         priority, _ = priority_of(self.session)
-        opening = [] if priority == self._told_priority else [f"priority: {RULES[priority]}"]
+        opening = [] if priority == self._told_priority else ["priority: " + texts.text("rule-" + priority)]
         self._told_priority = priority
         named = {name.lower(): name for name in tools}
         if query.strip().lower() in named and not server:  # a server name alone: every tool name of that server

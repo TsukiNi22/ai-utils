@@ -14,8 +14,7 @@ Followed step by step once the user said yes to "Publier la documentation sur la
     the `.../<repo>/docs/` URL and add it to the README).
   Remember the answer for the project: next publications reuse the same layout without asking again (the layout
   already on the branch tells it: `docs/` + redirect, root pages, or `docs/` alone).
-- Root redirect (`index.html`, only when the root has no other `index.html`; an existing one that isn't a redirect
-  is never overwritten: ask):
+- Root redirect (`index.html`, only when root has no other `index.html`; existing non-redirect one never overwritten -> ask):
   ```html
   <!DOCTYPE html>
   <html lang="en"><head><meta charset="utf-8"><title>{{PROJECT}} documentation</title>
@@ -24,14 +23,6 @@ Followed step by step once the user said yes to "Publier la documentation sur la
   <script>location.replace("docs/" + location.search + location.hash);</script>
   </head><body><a href="docs/">{{PROJECT}} documentation</a></body></html>
   ```
-- Add an empty `.nojekyll` at the root of the branch when missing (files served as they are).
-- Work in a temporary worktree of `gh-pages` (`\git worktree add <tmp> gh-pages`, or `--orphan gh-pages` when it
-  doesn't exist), copy the pages of `docs/` to the chosen place, **never delete the other files of the branch**
-  (packages mirror, `.repo`, workflows of libutils/context-forge live there), commit with `git-conventions`
-  (`docs(pages): update the documentation (<short sha of main>)`), push only with the "commit + push" answer, then
-  remove the worktree.
-- GitHub Pages not enabled yet (`\gh api repos/<o>/<r>/pages` -> 404): propose
-  `\gh api -X POST repos/<o>/<r>/pages -f "source[branch]=gh-pages" -f "source[path]=/"` (always the root of the
-  branch, the layout above decides where the doc sits). Give the URL that opens the doc
-  (`https://<owner>.github.io/<repo>/`, or `.../<repo>/docs/` without redirect) and check it once deployed
-  (`\gh api repos/<o>/<r>/pages/builds/latest`, then a `HEAD` request on the URL).
+- Add empty `.nojekyll` at branch root when missing (files served as-is).
+- Work in temp worktree of `gh-pages` (`\git worktree add <tmp> gh-pages`, or `--orphan gh-pages` when it doesn't exist), copy pages of `docs/` to chosen place, **never delete other branch files** (packages mirror, `.repo`, workflows of libutils/context-forge live there), commit w/ `git-conventions` (`docs(pages): update the documentation (<short sha of main>)`), push only w/ "commit + push" answer, then remove worktree.
+- GitHub Pages not enabled yet (`\gh api repos/<o>/<r>/pages` -> 404): propose `\gh api -X POST repos/<o>/<r>/pages -f "source[branch]=gh-pages" -f "source[path]=/"` (always branch root; layout above decides where doc sits). Give URL that opens doc (`https://<owner>.github.io/<repo>/`, or `.../<repo>/docs/` w/o redirect) & check it once deployed (`\gh api repos/<o>/<r>/pages/builds/latest`, then `HEAD` request on URL).
