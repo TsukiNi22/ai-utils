@@ -20,6 +20,11 @@ Reports of audits on this repository go in `audit/` at the root; repository scri
   then `python3 scripts/readme.py` (writes the tables of `skills/README.md` and `skills/<category>/README.md` from the
   frontmatter, never edited by hand between their markers) and `python3 scripts/check.py` (the CI runs it too; its
   warnings fixed as well: descriptions under 950 characters, popup sizes only in `interactive-questions`...).
+- Compressed files (SKILL.md, references, routers, `context/claude/*.md`, code-mode `cm/texts.md`): the file loaded by the
+  model is generated, never edited by hand; edit its readable source in `sources/` (same tree), then
+  `python3 scripts/compress/compress.py build` (a changed paragraph gets the local rules); after a big edit `convert`
+  (model pass, costs), then `test` on the changed group. `check.py` fails when a source and its file are out of sync.
+  A new skill: `compress.py adopt` then `convert`.
 - A script added or changed: `python3 scripts/smoke.py` (every script answers `--help` without a third-party module),
   `shellcheck -S warning` on the shell ones.
 - Scripts tested for real before committing (generated files, outputs), placeholders `{{NAME}}` in the templates.

@@ -1,11 +1,8 @@
 # Preprocessor conditionals (cpp-style)
 
-Read before writing or moving an `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`.
+Read before writing/moving `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`.
 
-- **Preprocessor conditionals** (`#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`): the directive is at
-  the **indentation of the code around it**, and everything it contains (code and directives) is indented **one level
-  (4 spaces) more**. Never a directive at column 0 in the middle of indented code, never content left at the level of
-  its directive:
+- **Preprocessor conditionals** (`#if` / `#ifdef` / `#ifndef` / `#elif` / `#else` / `#endif`): directive at **indentation of surrounding code**; all contents (code & directives) indented **+1 level (4 spaces)**. Never directive at col 0 mid indented code; never content left at its directive's level:
   ```cpp
   _cold int utils::platform::close(int fd)
   {
@@ -35,13 +32,7 @@ Read before writing or moving an `#if` / `#ifdef` / `#ifndef` / `#elif` / `#else
       }
   #endif
   ```
-  - In a header, the include guard is **not** a level for the C++ code: `#ifndef X_H` at column 0, `#define X_H`,
-    the INCLUDE / DEFINE directives and their conditionals indented by 4 (`    #ifdef A` + `        #include ...`),
-    while the namespace, structs, classes and their conditionals stay at column 0 (`#ifdef A` + `    struct ...`).
-  - A conditional never spans several sections or mixes indentation levels: close it and **open one per section**
-    (one `#ifdef UTILS_WINDOWS` in DEFINE for the macros, another one in STRUCT for the structs, another one in
-    TYPEDEF for the aliases) rather than one block whose content jumps between column 0 and 4.
-  - A whole function that only exists on one platform: prefer one `#ifdef` **inside** the body of each function
-    (Unix / Windows implementations side by side) over one big file level block; a file that only builds on one
-    platform is selected in the CMake (`SRC_WINDOWS`) instead of being wrapped in an `#ifdef`.
-  - Multi-line macros (`\`): the continuation lines follow their `#define`, indented one level more.
+  - Header: include guard != level for C++ code: `#ifndef X_H` at col 0, `#define X_H`, INCLUDE / DEFINE directives & their conditionals indented 4 (`    #ifdef A` + `        #include ...`); namespace, structs, classes & their conditionals stay col 0 (`#ifdef A` + `    struct ...`).
+  - Conditional never spans multiple sections / mixes indent levels: close it & **open one per section** (one `#ifdef UTILS_WINDOWS` in DEFINE for macros, another in STRUCT for structs, another in TYPEDEF for aliases) rather than one block w/ content jumping between col 0 & 4.
+  - Whole function existing on one platform only: prefer one `#ifdef` **inside** each function body (Unix / Windows impls side by side) over one big file-level block; file building on one platform only -> selected in CMake (`SRC_WINDOWS`), not wrapped in `#ifdef`.
+  - Multi-line macros (`\`): continuation lines follow their `#define`, indented +1 level.

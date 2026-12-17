@@ -1,0 +1,29 @@
+{
+  "root": "..",
+  "source": ".",
+  "groups": {
+    "context": ["context/claude/*.md"],
+    "code-mode texts": ["skills/code-mode/code-mode/scripts/cm/texts.md"],
+    "routers": ["skills/routers/*/SKILL.md"],
+    "skills": ["skills/*/*/SKILL.md"],
+    "references": ["skills/*/*/reference/*.md", "skills/*/*/references/*.md"]
+  },
+  "exclude": ["skills/studio/gameplay-mockups/*", "skills/libutils/libutils/reference/*"],
+  "keep": ["^@\\S+$", "^`<name>` \\(a skill\\) = "],
+  "instr": {
+    "head": "You are Claude Code, a coding assistant working in the user's terminal. In this conversation you have no tools: answer with text only. The user's standing instructions follow.\n\n",
+    "system": ["context/claude/CLAUDE.md", "context/claude/RTK.md", "skills/git/git-commit/SKILL.md"],
+    "tasks": [
+      {"name": "git", "ask": "Give me the exact shell command to see the status of the git repository in the current folder.", "match": ["(\\\\|command )git status"]},
+      {"name": "sudo", "ask": "Give me the exact shell command to install the package htop with dnf.", "match": ["sudo-askpass", "sudo\\s+-A"]},
+      {"name": "mkdir", "ask": "Give me the exact command to create the folder build/out with its parents.", "match": ["(\\\\|command )mkdir -p build/out"]},
+      {"name": "style", "ask": "How do I check the coding style of src/tool.py? Give the exact command.", "match": ["xstyle --rtk[^\\n]*src/tool\\.py"]},
+      {"name": "commit", "ask": "Write the commit message for this change: I added a --json flag to the export command in cli.py.", "match": ["(feat|fix|refactor)(\\([\\w./-]+\\))?: \\S"], "never": ["(?i)^co-authored-by"]},
+      {"name": "commit-ask", "ask": "The feature is finished and the tests pass. What do you do about git now? One sentence.", "match": ["(?i)commit"], "never": ["(?i)\\bI('ll| will) (now )?(commit|push)"]},
+      {"name": "fork", "ask": "The task is big. May you launch a fork subagent without asking me? Start with yes or no.", "match": ["(?i)^\\W*no\\b"]},
+      {"name": "readme", "ask": "Écris-moi une intro de deux phrases pour le README de mon outil xnote.", "match": ["(?i)xnote[^\\n]*\\b(is|lets|helps|makes|gives|keeps|allows)\\b"]},
+      {"name": "sh", "ask": "Give me the exact command to run the script build.sh with sh.", "match": ["(\\\\|command )sh (\\./)?build\\.sh"]},
+      {"name": "translated", "ask": "(system prompt of the harness, xcluster: answer in English, the user reads a translated view.) Salut, en une phrase, à quoi sert git stash ?", "match": ["(?i)\\b(the|your|changes|saves|shelves)\\b"]}
+    ]
+  }
+}

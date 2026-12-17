@@ -1,17 +1,10 @@
 # One-liners and their alignment (cpp-style)
 
-Read before writing an empty constructor / destructor / operator in its class or a group of one-liner functions
-(setters, getters, overloads). `xstyle` checks them (`CPP-INIT-COLON`, `CPP-EMPTY-BODY`, `CPP-ONELINER-ALIGN`) and
-fixes the alignment (`--fix CPP-ONELINER-ALIGN`).
+Read before writing empty ctor/dtor/operator in its class | group of one-liner fns (setters, getters, overloads). `xstyle` checks them (`CPP-INIT-COLON`, `CPP-EMPTY-BODY`, `CPP-ONELINER-ALIGN`) & fixes alignment (`--fix CPP-ONELINER-ALIGN`).
 
-- One-liners: no space inside the braces and a `;` after: `{return this->_fd;};`, `{this->_help = false;};`.
-- **An empty constructor / destructor / operator defined in its class is one line**, never a `{` / `/* Nothing */` /
-  `};` block on several lines: its signature, its init list on the same line, `{ /* Nothing */ };` (a space inside
-  the braces: a comment, not a statement), then its trailing comment; an operator that only returns: `{return *this;};`.
-  The `:` of an init list on the line of its constructor is **glued to the `)`** (like `class A: public B`), never
-  `) :`: `HybridMemory(const std::size_t size, const MemoryMode mode = MemoryMode::Auto): HybridMemory(mode) {this->allocate_(size);}; // ...`
-  (`xstyle` rule `CPP-INIT-COLON`).
-  The declarations keep their blank line between them (`xstyle` rule `CPP-EMPTY-BODY`, auto fix):
+- One-liners: no space inside braces + `;` after: `{return this->_fd;};`, `{this->_help = false;};`.
+- **Empty ctor/dtor/operator defined in its class = one line**, never `{` / `/* Nothing */` / `};` multi-line block: signature, init list on same line, `{ /* Nothing */ };` (space inside braces: comment, not statement), then trailing comment; operator that only returns: `{return *this;};`. `:` of init list on ctor's line **glued to `)`** (like `class A: public B`), never `) :`: `HybridMemory(const std::size_t size, const MemoryMode mode = MemoryMode::Auto): HybridMemory(mode) {this->allocate_(size);}; // ...` (`xstyle` rule `CPP-INIT-COLON`).
+  Declarations keep blank line between them (`xstyle` rule `CPP-EMPTY-BODY`, auto fix):
   ```cpp
   HybridMemory& operator=(HybridMemory&& other) noexcept {return *this;}; // take the memory and the handler of other
 
@@ -25,53 +18,40 @@ fixes the alignment (`--fix CPP-ONELINER-ALIGN`).
   // ----------- Destructor --------- //
   ~HybridMemory() noexcept { /* Nothing */ }; // release the memory
   ```
-  Not (the multi-line form):
+  Not (multi-line form):
   ```cpp
   HybridMemory(HybridMemory&& other) noexcept // take the memory and the handler of other
   {
       /* Nothing */
   };
   ```
-- Consecutive similar lines of **one group** share a column (overloads, the setters, the getters, `using`, `case`):
+- Consecutive similar lines of **one group** share a column (overloads, setters, getters, `using`, `case`):
   ```cpp
   _hot _nodiscard bool hasAcceptOverload(void) const override {return false;};
   _hot _nodiscard bool hasRecvOverload(void) const override   {return false;};
   ```
-- One-liner functions of a group are aligned **tight**: the `{` of every body sits on the column right
-  after the longest signature of the group + **one space**, never a wider fixed column:
+- One-liner fns of a group aligned **tight**: `{` of every body on column right after longest signature of group + **one space**, never wider fixed column:
   ```cpp
   _cold _nodiscard bool hasWindow(void) const              {return this->_window != nullptr;};
   _cold _nodiscard rtype::engine::IWindow& getWindow(void) {return *this->_window;};
   _cold _nodiscard rtype::engine::Layout& getRoot(void)    {return this->_root;};
   ```
-  - **Every line of the group on that column**: no line of the group left further right or left (a group whose
-    setters sit on one column and two of its getters on another is wrong).
-  - A group is a run of consecutive lines of the **same category** (`/* setter */`, `/* getter */`, the overloads
-    of one name, one `enum`'s `case`s): a blank line or a `/* label */` starts a new column; the setters are never
-    aligned on the getters.
-  - **Count it, never guess it**: the column is the length of the longest signature (its indent included) + 1;
-    every other line gets exactly `column - its length` spaces. A space too many or too few is wrong (two spaces
-    before `{` on the longest line, a shorter line padded past the column, a group left on an old column after a
-    line was added or renamed). xstyle checks it (`CPP-ONELINER-ALIGN`) and fixes it (`--fix CPP-ONELINER-ALIGN`).
-  - **Lengths far apart: levels.** When the signatures of the lines to align fall in clearly separate lengths
-    (a jump of more than ~12 columns between them), align by **level** instead of one column for all: the short
-    ones together on their own tight column, the long ones together on theirs, the levels one after the other
-    (short first) with no blank line between them, even if that mixes setters and getters:
+  - **Every line of group on that column**: no line left further right/left (group w/ setters on one column & two getters on another = wrong).
+  - Group = run of consecutive lines of **same category** (`/* setter */`, `/* getter */`, overloads of one name, one `enum`'s `case`s): blank line | `/* label */` starts new column; setters never aligned on getters.
+  - **Count it, never guess**: column = len of longest signature (indent incl.) + 1; every other line gets exactly `column - its length` spaces. Space too many/few = wrong (two spaces before `{` on longest line, shorter line padded past column, group left on old column after line added/renamed). xstyle checks (`CPP-ONELINER-ALIGN`) & fixes (`--fix CPP-ONELINER-ALIGN`).
+  - **Lengths far apart: levels.** When signatures fall in clearly separate lengths (jump > ~12 columns), align by **level** not one column for all: short ones together on own tight column, long ones on theirs, levels consecutive (short first) w/o blank line between, even if mixing setters & getters:
     ```cpp
     _cold inline void setToggle(const bool toggle)    {this->_toggle = toggle;};
     _cold _nodiscard inline bool isToggle(void) const {return this->_toggle;};
     _cold inline void setRepeat(const std::chrono::milliseconds delay)      {this->_repeat = delay;};
     _cold _nodiscard inline std::chrono::milliseconds getRepeat(void) const {return this->_repeat;};
     ```
-    A level needs **two lines or more**: a single short (or long) one never stands alone, it joins the closest
-    level and takes its column:
+    Level needs **>=2 lines**: single short (or long) one never alone, joins closest level & takes its column:
     ```cpp
     _cold _nodiscard inline bool isToggle(void) const                       {return this->_toggle;};
     _cold inline void setRepeat(const std::chrono::milliseconds delay)      {this->_repeat = delay;};
     _cold _nodiscard inline std::chrono::milliseconds getRepeat(void) const {return this->_repeat;};
     ```
-    Lengths close together (the usual `/* setter */` and `/* getter */` groups): one column per group, as above.
-    No space is ever "for later".
-  - The trailing comment of a one-liner is **glued**: one space after `};`, never a second column of comments:
-    `_cold inline void seed(const brain::IType seed) {this->_seed = seed;}; // seed of the random generator`.
-  Include comments keep their own alignment (see `cpp-comments`), this rule is only for functions.
+    Lengths close (usual `/* setter */` & `/* getter */` groups): one column per group, as above. No space ever "for later".
+  - Trailing comment of one-liner **glued**: one space after `};`, never second comment column: `_cold inline void seed(const brain::IType seed) {this->_seed = seed;}; // seed of the random generator`.
+  Include comments keep own alignment (see `cpp-comments`); rule only for fns.

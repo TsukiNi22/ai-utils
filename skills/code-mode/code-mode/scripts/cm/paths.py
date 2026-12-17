@@ -22,12 +22,6 @@ PRESETS: dict = {  # the hook thresholds of each priority (a value set in config
     "tokens": {},
     "cost": {"remind_after": 2, "compress_over_tokens": 9000},  # switch to code sooner, cut later (a preview may cost a re-read)
 }
-RULES: dict = {  # what each priority asks of the model, one line (search, instructions, status)
-    "tokens": "tokens first (subscription): keep the context small - one script for 3+ calls, print only what the answer needs; "
-              "a probe of one result before the real run is fine.",
-    "cost": "$ first (API): fewer API calls, each one re-reads the whole context - probe and work in ONE script (defensive .get()), "
-            "independent searches and calls in the same turn, one call with pick for a single big result, a short final answer.",
-}
 DEFAULTS: dict = {
     "priority": "tokens",  # tokens (subscription: the context) or cost (API: the $, fewer API calls); asked at setup
     "inline_wait_s": 40,  # an execute still running after this goes on as a background job (clients not listed in client_wait_s)

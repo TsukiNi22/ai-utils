@@ -1,6 +1,6 @@
 ---
 name: git
-description: Router for git / GitHub tasks of the user - commit messages, branches, pull requests, tags, releases, CHANGELOG, repository setup, CI/CD workflows - loads git-conventions, git-commit, ci-cd, pre-commit (and the doc skills when a README/CHANGELOG is involved). Invoke manually with /git.
+description: Router for user's git / GitHub tasks - commit messages, branches, pull requests, tags, releases, CHANGELOG, repo setup, CI/CD workflows - loads git-conventions, git-commit, ci-cd, pre-commit (+ doc skills when README/CHANGELOG involved). Invoke manually with /git.
 disable-model-invocation: true
 metadata:
   summary: 'Loads `git-conventions`, `git-commit`, `ci-cd`, `pre-commit`.'
@@ -8,11 +8,9 @@ metadata:
 
 # Git router
 
-**Request given with `/git`:** $ARGUMENTS
+**Request given w/ `/git`:** $ARGUMENTS
 
-Load the skills with the Skill tool (never the other routers: they are manual-only), then do the task. The request is the text given with `/git` (or the latest
-request; if none, run `\git status` / `\git log --oneline -10` and propose: commit message for the pending changes,
-release, PR...).
+Load skills w/ Skill tool (never other routers: manual-only), then do task. Request = text given w/ `/git` (else latest request; if none, run `\git status` / `\git log --oneline -10` & propose: commit msg for pending changes, release, PR...).
 
 ## Context
 - `\git status`, `\git branch -a`, `\git log --oneline -15`, `\git remote -v`, tags (`\git tag --sort=-creatordate | head`).
@@ -20,20 +18,17 @@ release, PR...).
 - CI keywords used? `\grep -l "\[build\]\|\[release\]\|\[ignore\]" .github/workflows/* 2>/dev/null`.
 
 ## Skills
-| Situation | Skills |
-|---|---|
-| **commit the current changes / diff locally** ("fais le commit", "commit tout"): grouped logical commits, title-only messages, no co-author, never pushed | `git-commit` (+ `git-conventions`) |
-| commit message only, amend, branch name, tag, version bump | `git-conventions` |
-| release (tag + GitHub release + CHANGELOG) | `git-conventions` (+ `readme-style` if the README changes) |
-| pull request (team project only) | `git-conventions` |
-| CHANGELOG only | `git-conventions` |
-| new repository, branch protection, gh setup | `git-conventions` (+ `cpp-project` for a new C++ project) |
-| CI / CD workflows, GitHub actions, the Docker images of the CI | `ci-cd` |
-| pre-commit hook, style checked / commits blocked locally before the commit | `pre-commit` |
+|Situation|Skills|
+|**commit current changes / diff locally** ("fais le commit", "commit tout"): grouped logical commits, title-only msgs, no co-author, never pushed|`git-commit` (+ `git-conventions`)|
+|commit msg only, amend, branch name, tag, version bump|`git-conventions`|
+|release (tag + GitHub release + CHANGELOG)|`git-conventions` (+ `readme-style` if README changes)|
+|PR (team project only)|`git-conventions`|
+|CHANGELOG only|`git-conventions`|
+|new repo, branch protection, gh setup|`git-conventions` (+ `cpp-project` for new C++ project)|
+|CI / CD workflows, GitHub actions, CI Docker images|`ci-cd`|
+|pre-commit hook, style checked / commits blocked locally before commit|`pre-commit`|
 
 ## Always
-- Never commit / push / tag / release / open a PR without an explicit request in the current message: write the
-  message and suggest the command otherwise. Asking to commit the current changes (`git-commit`) is that request for
-  the local commits only; the push stays a suggestion.
-- No AI attribution (Co-Authored-By, "Generated with") except in the repositories whose `CLAUDE.md` allows it (ex: ai-utils, the xsuite repositories).
-- Start the answer with one line listing the loaded skills.
+- Never commit / push / tag / release / open PR w/o explicit request in current msg: else write msg & suggest cmd. Asking to commit current changes (`git-commit`) = that request for local commits only; push stays suggestion.
+- No AI attribution (Co-Authored-By, "Generated with") except in repos whose `CLAUDE.md` allows it (ex: ai-utils, xsuite repos).
+- Start answer w/ 1 line listing loaded skills.

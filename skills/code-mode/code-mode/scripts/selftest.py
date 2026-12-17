@@ -35,7 +35,7 @@ os.environ.pop("CLAUDE_CONFIG_DIR", None)
 for folder in (HOME, PROJECT, ROOT / "data"):
     folder.mkdir(parents=True)
 
-from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, server, setup, sizes  # noqa: E402 (the environment above must be set first)
+from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, server, setup, sizes, texts  # noqa: E402 (the environment above must be set first)
 from cm.engine import Engine, shared_context  # noqa: E402
 from cm.paths import CHARS_PER_TOKEN, home, load_config, read_json, write_json  # noqa: E402
 
@@ -266,16 +266,16 @@ def test_mcp_entry() -> None:
     picture = client.call_tool("call", {"server": "fake", "tool": "image"}, 60)
     client.close()
     check("mcp entry: instructions and four tools", len(client.instructions) > 500 and names == ["search", "call", "execute", "job"], names)
-    check("mcp entry: the instructions say the priority", "Priority: tokens first" in client.instructions, client.instructions[:300])
+    check("mcp entry: the instructions say the priority", "Priority: " + texts.text("rule-tokens") in client.instructions, client.instructions[:300])
     private = Engine(str(PROJECT), "instructions-1", load_config())
     private.close()
     check("mcp entry: without a session id one engine serves the whole app, and the instructions say how to share it",
-          server.APP_WIDE in client.instructions and server.APP_WIDE not in server.instructions(private), client.instructions[-300:])
+          texts.text("app-wide") in client.instructions and texts.text("app-wide") not in server.instructions(private), client.instructions[-300:])
     private.client = "claude-code"
     loaded = server.instructions(private)
     private.client = "codemode"
-    check("mcp entry: only Claude Code is told to load the tools in one ToolSearch", server.TOOLSEARCH in loaded
-          and server.TOOLSEARCH not in server.instructions(private) and "{toolsearch}" not in client.instructions, loaded[-400:])
+    check("mcp entry: only Claude Code is told to load the tools in one ToolSearch", texts.text("toolsearch") in loaded
+          and texts.text("toolsearch") not in server.instructions(private) and "{toolsearch}" not in client.instructions, loaded[-400:])
     check("mcp entry: search and execute", "fake.echo" in found["content"][0]["text"] and ran["content"][0]["text"].strip() == "via mcp", ran)
     check("mcp entry: call hands an image over", any(part.get("type") == "image" for part in picture["content"]), picture["content"][0])
 
@@ -675,7 +675,7 @@ def test_priority() -> None:
         first, second = engine.search("echo"), engine.search("echo")
     finally:
         engine.close()
-    check("priority: the first search says it, once", first.startswith("priority: $ first") and not second.startswith("priority"), first[:120])
+    check("priority: the first search says it, once", first.startswith("priority: " + texts.text("rule-cost")) and not second.startswith("priority"), first[:120])
     event = {"hook_event_name": "PostToolUse", "session_id": "p1", "tool_name": "mcp__media__get_info", "tool_response": [{"type": "text", "text": "x"}]}
     declare("media", True)
     try:

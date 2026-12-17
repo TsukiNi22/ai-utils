@@ -1,49 +1,45 @@
 # Coverage map and problem hunt
 
-The dimensions every spec settles, with what to look at first and the probes that find what is open. A dimension is
-`n/a` only with a reason ("nothing is stored: no data section").
+Dimensions every spec settles + where to look first + probes finding what's open. Dimension=`n/a` only w/ reason ("nothing is stored: no data section").
 
 ## Dimensions
 
-| # | Dimension | Settle | Look first in | Probes |
-|---|---|---|---|---|
-| 1 | Goal and why | the problem solved, for whom, why now, what changes when it is done | prompt, issues, TODOs, memory | what happens today without it? what is the real need behind the words? |
-| 2 | Scope in / out | what is included, what is explicitly not, how far "similar cases" go | prompt, tree, modules named | only this or everything like it? what must not be touched? |
-| 3 | Target and users | who runs / reads / uses it, their level, the machines or projects aimed at | README, packaging, CI | one user or many? technical or not? local or shared? |
-| 4 | Behavior | the main flow step by step, modes, options, defaults | similar features of the code | what happens first, then? what is automatic, what is asked? |
-| 5 | Inputs / outputs | what comes in (args, files, events, prompts), what goes out (files, messages, exit codes, side effects) | existing CLIs, formats | which format, encoding, size, where written, overwritten or not? |
-| 6 | Edge cases and errors | empty, huge, missing, duplicated, concurrent, interrupted, invalid; what the user sees on error | error handling of the code | what if it fails half way? retried, rolled back, reported? |
-| 7 | Constraints | performance, platforms, versions, dependencies allowed, budget, time, offline | build files, CI matrix | how fast, how big, which OS, may it add a dependency? |
-| 8 | Data | what is stored, where, its schema, lifetime, migration of existing data | config, storage code | kept between runs? migrated? backed up? |
-| 9 | Security / privacy | secrets, permissions, untrusted input, personal data, what leaves the machine | auth code, rules files | who may run it? what is logged? what is sent outside? |
-| 10 | UX / wording | messages, prompts, help text, look, tone, accessibility | existing messages, style skills | exact wording? interactive or not? colors, verbosity? |
-| 11 | Language | of the UI, the docs, the code and comments, the generated files | CLAUDE.md, existing docs | which languages, which by default? |
-| 12 | Format of the deliverable | code, script, document, PDF, page, package; its structure | prompt | one file or several? where does it go? |
-| 13 | Naming | names of files, commands, options, identifiers, the thing itself | conventions of the repo | short or explicit? matches what exists? |
-| 14 | Integration | the files / modules touched, the APIs used, what calls it, what it replaces | the code around | new module or inside an existing one? breaking change? |
-| 15 | Tests / acceptance | how it is proven to work: test cases, manual checks, criteria a third person can verify | test suite, CI | which cases must pass? measured how? |
-| 16 | Docs | README, help, changelog, site, comments to update | docs of the repo | which docs change? examples needed? |
-| 17 | Rollout | install, migration, feature flag, release, announcement, order of the steps | setup / release scripts | all at once or in steps? who must act? |
-| 18 | Risky / irreversible actions | deletes, overwrites, force-push, publish, send, system changes: what is allowed | the prompt, CLAUDE.md | allowed without asking? backup first? |
-| 19 | Priorities | must / should / could, what is cut first when time is short | prompt, deadline | what matters most? what can wait? |
-| 20 | Definition of done | the exact state that ends the work | everything above | when do we stop? what is the user checking at the end? |
+|#|Dimension|Settle|Look first in|Probes|
+|1|Goal & why|problem solved, for whom, why now, what changes when done|prompt, issues, TODOs, memory|what happens today w/o it? real need behind the words?|
+|2|Scope in/out|what's included, what explicitly not, how far "similar cases" go|prompt, tree, modules named|only this or everything like it? what must not be touched?|
+|3|Target & users|who runs/reads/uses it, their level, machines/projects aimed at|README, packaging, CI|one user or many? technical or not? local or shared?|
+|4|Behavior|main flow step by step, modes, options, defaults|similar features of code|what happens first, then? what automatic, what asked?|
+|5|Inputs/outputs|in (args, files, events, prompts), out (files, messages, exit codes, side effects)|existing CLIs, formats|format, encoding, size, where written, overwritten or not?|
+|6|Edge cases & errors|empty, huge, missing, duplicated, concurrent, interrupted, invalid; what user sees on error|error handling of code|fails half way? retried, rolled back, reported?|
+|7|Constraints|perf, platforms, versions, deps allowed, budget, time, offline|build files, CI matrix|how fast, how big, which OS, may add dep?|
+|8|Data|what stored, where, schema, lifetime, migration of existing data|config, storage code|kept between runs? migrated? backed up?|
+|9|Security/privacy|secrets, permissions, untrusted input, personal data, what leaves machine|auth code, rules files|who may run it? what logged? what sent outside?|
+|10|UX/wording|messages, prompts, help text, look, tone, accessibility|existing messages, style skills|exact wording? interactive or not? colors, verbosity?|
+|11|Language|of UI, docs, code & comments, generated files|CLAUDE.md, existing docs|which languages, which default?|
+|12|Format of deliverable|code, script, document, PDF, page, package; its structure|prompt|one file or several? where does it go?|
+|13|Naming|names of files, commands, options, identifiers, the thing itself|repo conventions|short or explicit? matches existing?|
+|14|Integration|files/modules touched, APIs used, what calls it, what it replaces|surrounding code|new module or inside existing? breaking change?|
+|15|Tests/acceptance|how proven to work: test cases, manual checks, criteria a 3rd person can verify|test suite, CI|which cases must pass? measured how?|
+|16|Docs|README, help, changelog, site, comments to update|repo docs|which docs change? examples needed?|
+|17|Rollout|install, migration, feature flag, release, announcement, step order|setup/release scripts|all at once or in steps? who must act?|
+|18|Risky/irreversible actions|deletes, overwrites, force-push, publish, send, system changes: what allowed|prompt, CLAUDE.md|allowed w/o asking? backup first?|
+|19|Priorities|must/should/could, what cut first when time short|prompt, deadline|what matters most? what can wait?|
+|20|Definition of done|exact state ending the work|everything above|when stop? what user checks at end?|
 
-Add the dimensions specific to the subject when they matter (pricing for a product, levels for a game, the schedule of an
-event, the hardware of an embedded tool): one more line in the ledger each.
+Add subject-specific dimensions when they matter (pricing for product, levels for game, event schedule, hardware of embedded tool): +1 ledger line each.
 
 ## Problem hunt
 
-| Problem | Looks like | Ask |
-|---|---|---|
-| Ambiguous word | "this", "it", "the repo", "clean", "update", "sync", "like before" | which one / which meaning, the readings as options |
-| Several readings | a sentence that two developers would build differently | the readings side by side, a `preview` of each result |
-| Vague quantity | "fast", "simple", "a few", "big", "often", "secure" | a number or a level, options with real values |
-| Open list | "etc.", "ou autre", "...", "and so on", "things like" | the full list proposed (`multiSelect`), what else is in |
-| Undefined term | a name of the user's world, an acronym, a project you do not know | what it is, after looking in the context first |
-| Hidden assumption | what you would otherwise decide silently (OS, version, language, default, who runs it) | the assumption stated, confirm or change |
-| Missing piece | a step, an input, an error path, a permission the prompt does not mention | how it should work, the sensible default first |
-| Contradiction in the prompt | two parts that cannot both hold | which wins, or a reconciliation |
-| Prompt vs code | the prompt assumes what the code does not do (or the reverse) | change the code, follow the code, or both, with the cost |
-| Answer vs answer | a later answer breaks an earlier one | the two named, which wins, or a reconciliation |
-| Scope creep | an answer that grows the work far past the prompt | keep it, cut it, or a later step |
-| Irreversible step | a delete, an overwrite, a publication, a send | allowed? with a backup? asked each time? |
+|Problem|Looks like|Ask|
+|Ambiguous word|"this", "it", "the repo", "clean", "update", "sync", "like before"|which one/which meaning, readings as options|
+|Several readings|sentence 2 devs would build differently|readings side by side, `preview` of each result|
+|Vague quantity|"fast", "simple", "a few", "big", "often", "secure"|number or level, options w/ real values|
+|Open list|"etc.", "ou autre", "...", "and so on", "things like"|full list proposed (`multiSelect`), what else is in|
+|Undefined term|name from user's world, acronym, unknown project|what it is, after checking context first|
+|Hidden assumption|what you'd otherwise decide silently (OS, version, language, default, who runs it)|assumption stated, confirm or change|
+|Missing piece|step, input, error path, permission prompt doesn't mention|how it should work, sensible default first|
+|Contradiction in prompt|2 parts that can't both hold|which wins, or reconciliation|
+|Prompt vs code|prompt assumes what code doesn't do (or reverse)|change code, follow code, or both, w/ cost|
+|Answer vs answer|later answer breaks earlier one|both named, which wins, or reconciliation|
+|Scope creep|answer growing work far past prompt|keep, cut, or later step|
+|Irreversible step|delete, overwrite, publication, send|allowed? w/ backup? asked each time?|
