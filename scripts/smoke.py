@@ -20,6 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 TIMEOUT = 30
 SKIP = { # not a command line: run elsewhere or by another program
+    "scripts/compress/selftest.py": "a self test, run on its own by the CI",
     "skills/code-mode/code-mode/scripts/fake_server.py": "the fake MCP server of the self test (stdio)",
     "skills/code-mode/code-mode/scripts/selftest.py": "a self test, run on its own by the CI",
     "skills/system/erase/scripts/selftest.py": "a self test, run on its own by the CI",
