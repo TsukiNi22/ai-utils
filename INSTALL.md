@@ -92,9 +92,9 @@ handy on another machine or in a Claude Code on the web session:
 | `audit-skills` | audit-bugs, audit-deps, audit-quality, audit-security, benchmark |
 | `legal-skills` | legal-check, legal-setup, license |
 | `ux-skills` | color-modes-project, color-modes-website, multilingual-project, multilingual-website |
-| `studio-skills` | gameplay-mockups, setup-studio |
+| `studio-skills` | gameplay-mockups, setup-studio, video-method |
 | `system-skills` | computer-clean, erase, memory-guard, sliced-work |
-| `ai-skills` | ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, write-like-me |
+| `ai-skills` | ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, work-method, write-like-me |
 | `code-mode-skills` | code-mode |
 | `dev`, `audit`, `cpp`, `doc`, `git`, `legal`, `python`, `setup-project`, `style` | the routers (`/dev`, `/audit`...) |
 <!-- /generated:plugins -->

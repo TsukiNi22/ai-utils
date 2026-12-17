@@ -58,9 +58,11 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | no interruption until the end ("ne pose aucune question", "fais tout d'une traite", "pose tes questions à la fin") | `ask-at-end` (asks at the end with `interactive-questions` / `ideation`) | - |
 | stop cleanly now and resume later ("stop tout proprement", "mets en pause", "on reprendra plus tard", /pause) | `pause` (checkpoint in `~/.claude/pauses`) | - |
 | resume a paused task ("continue", "reprends" after a pause, a checkpoint waiting for the project) | `continue-work` | - |
+| set or change how the work of this chat is organised (a plan first, TDD, one task at a time, every task then global checks, "méthode de travail", "change de méthode", /work-method) | `work-method` (uses `interactive-questions`) | - |
 | write in the user's own voice ("écris comme moi", "avec mes mots", a message / note / prompt in his style) | `write-like-me` | - |
 | set up the context of a project / folder before working on it (read the repo, its git history, the earlier sessions that touched it: "onboard", "lis tout le repo", "prends connaissance du projet"; the project only, the skills / MCP of the session too: `setup-context`) | `onboard` (uses `rtk`) | - |
 | make a presentation / slides / a deck / a PDF or PPT from a plan or an idea, little text with icons, logos and pictures from the web ("fais une présentation", "un ppt") | `presentation` (uses `interactive-questions`) | - |
+| plan, shoot or direct a video with a method (classic, short, interview, tutorial, documentary, trailer, animation, AI video; "méthode de tournage", "prépare le tournage", "shot list") | `video-method` (uses `interactive-questions`) | - |
 | give every git / repository permission from the prompt ("tu as tous les droits", "commit/push sans demander", /full-permission) | `full-permission` | - |
 | set up a whole new project (architecture + tests + license + git + CI/CD + README) | the steps of `setup-project` (its table, skills loaded in that order) | `setup-project` |
 | several / all audits of the project at once | follow the `audit` router (checklist of audits + format) | `audit` |
