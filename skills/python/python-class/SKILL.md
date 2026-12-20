@@ -1,11 +1,11 @@
 ---
 name: python-class
-description: Scaffold Python files & class architectures in TsukiNi's style - Python equivalent of cpp-class - class (one per file, attributes w/ defaults in __init__), abstract class (abc, abstract methods), tool (one function per file, MAGIC tool/), module of free functions, exception (subclass of project error w/ its code), const category (frozen dataclass + instance), pytest test file, w/ Xartania header, ##### sections #####, checked imports & guards, typed signatures & empty bodies only (never logic, behavior goes in docstring / comment), & public API of a package updated (__all__). Use whenever user asks to create, add or scaffold a Python class, module, tool function, exception, constants or test file: "create a Python class", "cree une classe python", "fait un module python", "ajoute une exception".
+description: Scaffold Python files & class architectures in Tsukini's style - Python equivalent of cpp-class - class (one per file, attributes w/ defaults in __init__), abstract class (abc, abstract methods), tool (one function per file, MAGIC tool/), module of free functions, exception (subclass of project error w/ its code), const category (frozen dataclass + instance), pytest test file, w/ Xartania header, ##### sections #####, checked imports & guards, typed signatures & empty bodies only (never logic, behavior goes in docstring / comment), & public API of a package updated (__all__). Use whenever user asks to create, add or scaffold a Python class, module, tool function, exception, constants or test file: "create a Python class", "cree une classe python", "fait un module python", "ajoute une exception".
 metadata:
   summary: 'Python equivalent of `cpp-class`: scaffolds class / abstract / tool / module / exception / const / test files (`scripts/new_file.py`) with the header, sections, checked imports, typed signatures and **empty bodies only**, the parent import and the `__all__` of a package.'
 ---
 
-# Python files in TsukiNi's style
+# Python files in Tsukini's style
 
 `SKILL_DIR` = dir of this file. Load first `python-style` (code) & `python-comments` (comments); project layout from `python-project`. Generator (`--help` for all options):
 ```bash

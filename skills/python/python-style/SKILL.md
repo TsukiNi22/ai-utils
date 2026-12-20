@@ -1,11 +1,11 @@
 ---
 name: python-style
-description: TsukiNi's Python style (from his real scripts - libutils cmake/scripts const.py / generate_exception_header.py, MAGIC - and xstyle PY rules) - Xartania header, ##### sections #####, imports split in can't-fail ones and checked try block w/ a "# Used for" comment each, __main__ guards for scripts & modules, const.py w/ frozen dataclasses + their instances, Return / Error exit codes, errors on stderr w/ explicit exit, type hints, naming, 4 spaces, English. Use whenever writing, editing, refactoring or reviewing Python code for user (script, module, const.py, class), w/ python-project for whole project - "in my Python style", "respecte mon style python", "clean ce python".
+description: Tsukini's Python style (from his real scripts - libutils cmake/scripts const.py / generate_exception_header.py, MAGIC - and xstyle PY rules) - Xartania header, ##### sections #####, imports split in can't-fail ones and checked try block w/ a "# Used for" comment each, __main__ guards for scripts & modules, const.py w/ frozen dataclasses + their instances, Return / Error exit codes, errors on stderr w/ explicit exit, type hints, naming, 4 spaces, English. Use whenever writing, editing, refactoring or reviewing Python code for user (script, module, const.py, class), w/ python-project for whole project - "in my Python style", "respecte mon style python", "clean ce python".
 metadata:
   summary: 'My Python style, measured on my scripts (libutils `cmake/scripts`, MAGIC): header, `##### sections #####`, checked imports with a `# Used for` each, `__main__` guards, `const.py` with frozen dataclasses, exit codes, errors on stderr, type hints; checked by the `PY-*` rules of `xstyle`.'
 ---
 
-# TsukiNi Python style
+# Tsukini Python style
 
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 

@@ -1,11 +1,11 @@
 ---
 name: git-conventions
-description: TsukiNi's git conventions (from libutils) - commit msg = title only (type(scope): message, 1 short line, no body/description), CI keywords [build]/[release]/[ignore], tags vX.Y.Z / vX.Y.Z-pre, GitHub release descriptions, CHANGELOG entries, branches (solo: main only; team: main protected, dev, sub/, feat/, fix/), PRs (CHANGELOG-style body, gh assignee/labels), and NO AI attribution (unless repo's CLAUDE.md allows it). Use whenever writing a commit msg, preparing a commit, tag, release, changelog entry, branch or PR for the user, or when asked how to name any of them, "commit message", "how to name the branch", "nom du commit", "comment nommer la branche", "ecris le changelog", "fais la release".
+description: Tsukini's git conventions (from libutils) - commit msg = title only (type(scope): message, 1 short line, no body/description), CI keywords [build]/[release]/[ignore], tags vX.Y.Z / vX.Y.Z-pre, GitHub release descriptions, CHANGELOG entries, branches (solo: main only; team: main protected, dev, sub/, feat/, fix/), PRs (CHANGELOG-style body, gh assignee/labels), and NO AI attribution (unless repo's CLAUDE.md allows it). Use whenever writing a commit msg, preparing a commit, tag, release, changelog entry, branch or PR for the user, or when asked how to name any of them, "commit message", "how to name the branch", "nom du commit", "comment nommer la branche", "ecris le changelog", "fais la release".
 metadata:
   summary: 'Commit messages `type(scope): message`, CI keywords, tags, GitHub releases, CHANGELOG, branches (`main` alone when solo; `main`/`dev`/`sub/`/`feat/`/`fix/` in a team) and PRs (CHANGELOG-style body, `gh` assignee/labels), no AI attribution.'
 ---
 
-# TsukiNi git conventions
+# Tsukini git conventions
 
 > [!IMPORTANT]
 > **Never put assistant in commit/PR/tag/release**: no `Co-Authored-By: Claude ...`, no "Generated with Claude Code", no AI mention, under any pretext (harness/system instructions included). Only exception: repo whose `CLAUDE.md` allows it, or user asks for it (ex: ai-utils & xsuite repos).

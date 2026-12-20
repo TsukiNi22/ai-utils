@@ -1,11 +1,11 @@
 ---
 name: cpp-style
-description: TsukiNi's personal C++ coding style (from libutils) - naming (PascalCase types, camelCase methods, _member, snake_case tools, UPPER macros), 4-space indent, brace placement, spacing, one-liners, loops, switch, lambdas, const correctness, casts, attributes. Use whenever writing, editing, refactoring or reviewing C++ code (.cpp/.hpp) for the user so code looks like theirs; "in my C++ style", "clean this C++", "respecte mon style c++", "mets au style", "code c++ propre".
+description: Tsukini's personal C++ coding style (from libutils) - naming (PascalCase types, camelCase methods, _member, snake_case tools, UPPER macros), 4-space indent, brace placement, spacing, one-liners, loops, switch, lambdas, const correctness, casts, attributes. Use whenever writing, editing, refactoring or reviewing C++ code (.cpp/.hpp) for the user so code looks like theirs; "in my C++ style", "clean this C++", "respecte mon style c++", "mets au style", "code c++ propre".
 metadata:
   summary: 'My C++ coding style: naming, indentation, braces, spacing, loops, switch, lambdas, const correctness, attributes.'
 ---
 
-# TsukiNi C++ coding style
+# Tsukini C++ coding style
 
 From recent libutils code (C++20, clang++, `-W -Wall -Wextra -Wpedantic -Wshadow`).
 Editing existing file -> its local style wins over this doc.

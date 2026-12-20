@@ -1,11 +1,11 @@
 ---
 name: cmake-style
-description: Write/edit CMakeLists.txt in TsukiNi's style (from libutils, context-forge, c2dmp-hsm) - fixed section order w/ '# =====' banners, TARGET variable, clang++ C++20, ccache, warnings, explicit SRC list w/ group comments, Debug/Asan/Optimized modes, release targets, exception header generation, GTest tests/, install + find_package config, CPack RPM/DEB w/ stable/pre channels, Makefile wrapper. Use whenever creating, editing or reviewing a CMakeLists.txt, a tests/CMakeLists.txt, a *Config.cmake.in or the CMake packaging of one of the user's projects: "write the CMakeLists", "fix my cmake", "fais le CMakeLists", "ecris le cmake", "ajoute au cmakelist".
+description: Write/edit CMakeLists.txt in Tsukini's style (from libutils, context-forge, c2dmp-hsm) - fixed section order w/ '# =====' banners, TARGET variable, clang++ C++20, ccache, warnings, explicit SRC list w/ group comments, Debug/Asan/Optimized modes, release targets, exception header generation, GTest tests/, install + find_package config, CPack RPM/DEB w/ stable/pre channels, Makefile wrapper. Use whenever creating, editing or reviewing a CMakeLists.txt, a tests/CMakeLists.txt, a *Config.cmake.in or the CMake packaging of one of the user's projects: "write the CMakeLists", "fix my cmake", "fais le CMakeLists", "ecris le cmake", "ajoute au cmakelist".
 metadata:
   summary: '`CMakeLists.txt` in my style: section order, explicit sources, Debug/Asan/Optimized modes, release targets, GTest tests, install + `find_package` config, CPack RPM/DEB stable/pre channels, with app/lib/tests templates.'
 ---
 
-# TsukiNi CMake style
+# Tsukini CMake style
 
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 
@@ -69,7 +69,7 @@ project(${TARGET} VERSION <x.y.z> LANGUAGES CXX)
 - Tests: `if(BUILD_TESTS)` -> `enable_testing()` + `add_subdirectory(tests)`; `tests/CMakeLists.txt` builds `unit_tests` (GTest, `gtest_discover_tests`), links library target if exists, else reuses parent `SRC_SHARED` (or `SRC` w/o `main.cpp`); cross compiling: GTest via `FetchContent` when sysroot has none, `gtest_discover_tests(... DISCOVERY_MODE PRE_TEST)` (run under emulator, `wine`).
 - Header-only library: `INTERFACE` library target (template: `add_library(${TARGET_LIB} INTERFACE)`, only headers & CMake config packaged); older CMake: `src/nothing.cpp` in `SRC` to keep a target, `message(WARNING ...)` explaining only `--target install` meaningful, + `target_include_directories(${TARGET} PUBLIC include)`.
 - Library install: `install(TARGETS ... EXPORT ${TARGET}Targets ...)`, headers `install(DIRECTORY include/ ... PATTERN "*.in" EXCLUDE)`, `install(EXPORT ... NAMESPACE ${TARGET}:: ...)`, `configure_package_config_file` + `write_basic_package_version_file` (`SameMajorVersion`) so `find_package(<name> <version> CONFIG REQUIRED)` works.
-- Packages: `CPACK_GENERATOR "RPM;DEB"`, vendor/maintainer `TsukiNi22`, contact `contact@tsukini.studio`, MIT, channel `-pre` unless `<NAME>_STABLE_RELEASE`; stable pkg obsoletes/replaces `-pre` one & both conflict; release number `1` stable / `${PACKAGE_RELEASE}` (CI run number) / `0`.
+- Packages: `CPACK_GENERATOR "RPM;DEB"`, vendor/maintainer `TsukiNi22`, contact `xartania.contact@gmail.com`, MIT, channel `-pre` unless `<NAME>_STABLE_RELEASE`; stable pkg obsoletes/replaces `-pre` one & both conflict; release number `1` stable / `${PACKAGE_RELEASE}` (CI run number) / `0`.
 - New target/output written in sources (executable at root, plugin dir, generated file): update `.gitignore` w/ `\python3 <cpp-project>/scripts/update_gitignore.py <root>`.
 - Root `Makefile` wrapper (`all`, `clean`, `fclean`, `re`) calling CMake w/ `BUILD_DIR := build`; cpp_project_template's adds `debug`, `asan`, `optimized`, `tests`, `release`, `package`, `install`.
 

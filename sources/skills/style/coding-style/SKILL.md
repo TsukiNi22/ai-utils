@@ -1,11 +1,11 @@
 ---
 name: coding-style
-description: TsukiNi's coding style for every language other than C++ (derived from cpp-style and from his real Python, shell, Lua, YAML and CMake code) - naming, 4-space indentation, layout in sections, error handling, explicit types, English. Python, shell/bash, Lua, JavaScript/TypeScript, Rust, Go, Java/C#, C, assembly (NASM x86-64), YAML/JSON and a fallback for any language. Use whenever writing, editing, refactoring or reviewing non-C++ code for the user (C++: cpp-style; Python: python-style; CMake: cmake-style; comments: comments): "in my style", "clean this script", "respecte mon style", "mets au propre le script".
+description: Tsukini's coding style for every language other than C++ (derived from cpp-style and from his real Python, shell, Lua, YAML and CMake code) - naming, 4-space indentation, layout in sections, error handling, explicit types, English. Python, shell/bash, Lua, JavaScript/TypeScript, Rust, Go, Java/C#, C, assembly (NASM x86-64), YAML/JSON and a fallback for any language. Use whenever writing, editing, refactoring or reviewing non-C++ code for the user (C++: cpp-style; Python: python-style; CMake: cmake-style; comments: comments): "in my style", "clean this script", "respecte mon style", "mets au propre le script".
 metadata:
   summary: 'My coding style for every language other than C++ (Python, shell, Lua, JS/TS, C, NASM assembly, Rust/Go, YAML/JSON), derived from `cpp-style` and my real scripts.'
 ---
 
-# TsukiNi coding style (any language except C++)
+# Tsukini coding style (any language except C++)
 
 The C++ rules (`cpp-style`) are the reference: the same spirit applies everywhere. When editing an existing file, its
 local style wins. Comments: the `comments` skill. Everything (code, identifiers, comments, messages) in **English**.

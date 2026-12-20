@@ -26,7 +26,7 @@ From the request, then one call of the questions popup (`interactive-questions`,
 commercial use by others, must modifications/derived works stay open (none / modified files / library / whole work /
 also SaaS), patent grant, attribution required, forbid selling or hosting, closed-source linking allowed,
 documentation/assets (CC) vs code, compatibility with a given dependency or ecosystem. The user's own projects use
-`MIT` (`Copyright (c) <year> TsukiNi`): a good default when nothing is required.
+`MIT` (`Copyright (c) <year> Tsukini`): a good default when nothing is required.
 
 ## 3. Match (matrix)
 - **Exact match** -> propose it with 1-2 alternatives and why (one line each).

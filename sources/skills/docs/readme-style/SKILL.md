@@ -1,11 +1,11 @@
 ---
 name: readme-style
-description: TsukiNi's style for README.md and Markdown docs (from his own READMEs - libutils, context-forge, c2dmp-hsm, s.o.s, my_language - and the concise READMEs of YetAnotherMechanicusEnjoyer) - the sections and anchors of the existing READMEs kept (Dependencies, Packages, Quick Setup 1 (all) / 2 (Limited), Usage, Unit tests, Workflows/Release) plus optional centered badges, short Features, one Quick Setup per install channel and a closing section, the advanced detail in readme/ sub-docs, GitHub callouts, tables, bash blocks, and little text with limits by place checked by check_text.py. Use whenever writing, rewriting or reviewing a README or any Markdown doc for one of the user's projects: "write the README", "fix the readme", "fais le README", "refais le readme", "ecris la doc md". GitHub wiki: wiki-style; CHANGELOG / release notes: git-conventions; HTML docs: html-doc.
+description: Tsukini's style for README.md and Markdown docs (from his own READMEs - libutils, context-forge, c2dmp-hsm, s.o.s, my_language - and the concise READMEs of YetAnotherMechanicusEnjoyer) - the sections and anchors of the existing READMEs kept (Dependencies, Packages, Quick Setup 1 (all) / 2 (Limited), Usage, Unit tests, Workflows/Release) plus optional centered badges, short Features, one Quick Setup per install channel and a closing section, the advanced detail in readme/ sub-docs, GitHub callouts, tables, bash blocks, and little text with limits by place checked by check_text.py. Use whenever writing, rewriting or reviewing a README or any Markdown doc for one of the user's projects: "write the README", "fix the readme", "fais le README", "refais le readme", "ecris la doc md". GitHub wiki: wiki-style; CHANGELOG / release notes: git-conventions; HTML docs: html-doc.
 metadata:
   summary: 'README / Markdown docs: little text by place (checked), the usual sections kept (Dependencies, Packages, Quick Setup, Usage, Workflows), badges, Features, License, detail in readme/.'
 ---
 
-# TsukiNi README / Markdown doc style
+# Tsukini README / Markdown doc style
 
 English (unless the user asks for another language), direct, technical, no emoji, no marketing.
 `SKILL_DIR` = the directory of this file.

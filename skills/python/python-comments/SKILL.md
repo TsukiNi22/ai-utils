@@ -1,11 +1,11 @@
 ---
 name: python-comments
-description: How TsukiNi writes comments in Python - Python equiv of cpp-comments, from his scripts (libutils cmake/scripts, MAGIC) - Xartania header (63 double quotes), ##### Section ##### banners, "# Import that can't be in the try" / "# Import that can be checked" labels, "# Used for ..." trailing comment of every import, trailing comments on constants (meaning, unit, values, aligned in group), block comments above code, short indented docstrings for classes & public methods, no Sphinx / Google docstrings, notations & tone. Use whenever adding, rewriting or reviewing comments or docstrings in Python code for user, or generating Python code needing comments: "comment this Python", "commente le python", "ajoute des docstrings".
+description: How Tsukini writes comments in Python - Python equiv of cpp-comments, from his scripts (libutils cmake/scripts, MAGIC) - Xartania header (63 double quotes), ##### Section ##### banners, "# Import that can't be in the try" / "# Import that can be checked" labels, "# Used for ..." trailing comment of every import, trailing comments on constants (meaning, unit, values, aligned in group), block comments above code, short indented docstrings for classes & public methods, no Sphinx / Google docstrings, notations & tone. Use whenever adding, rewriting or reviewing comments or docstrings in Python code for user, or generating Python code needing comments: "comment this Python", "commente le python", "ajoute des docstrings".
 metadata:
   summary: 'Python equivalent of `cpp-comments`: `##### Section #####` banners, import labels, a `# Used for` on every import, aligned trailing comments, block comments, short indented docstrings, never Sphinx fields.'
 ---
 
-# TsukiNi comment style (Python)
+# Tsukini comment style (Python)
 
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 
