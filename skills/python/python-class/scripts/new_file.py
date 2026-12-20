@@ -54,7 +54,7 @@ def header(file: str, desc: str, banner: str) -> str:
     spec = spec_from_file_location("header", HEADER_SCRIPT)
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.header(file, banner, desc or None, "Tsukini", date.today().strftime("%d/%m/%Y"), "py")
+    return module.header(file, banner, desc or None, "TsukiNi", date.today().strftime("%d/%m/%Y"), "py")
 
 def snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()

@@ -1,6 +1,6 @@
 ---
 name: setup-project
-description: Router to set up whole new project (or complete young one) Tsukini's way - detects or asks language, then chains skills - language architecture (cpp-project, python-project, else coding-style + tests layout), base unit tests (>=1 test that compiles & runs), license (license, asked when not given), git setup (git-conventions - init, .gitignore, CHANGELOG, branches - & xstyle pre-commit hook), CI/CD (ci-cd, asked) on GitHub, README - asking every choice once up front, then ends w/ very simplified audit of architecture set up. Invoke manually w/ /setup-project.
+description: Router to set up whole new project (or complete young one) TsukiNi's way - detects or asks language, then chains skills - language architecture (cpp-project, python-project, else coding-style + tests layout), base unit tests (>=1 test that compiles & runs), license (license, asked when not given), git setup (git-conventions - init, .gitignore, CHANGELOG, branches - & xstyle pre-commit hook), CI/CD (ci-cd, asked) on GitHub, README - asking every choice once up front, then ends w/ very simplified audit of architecture set up. Invoke manually w/ /setup-project.
 disable-model-invocation: true
 metadata:
   summary: 'A whole new project in order: architecture (`cpp-project` / `python-project` / `coding-style`), base unit tests (`cpp-tests` / `tests`), `license`, `git-conventions` + `pre-commit`, `ci-cd`, `readme-style`, then a quick architecture audit.'

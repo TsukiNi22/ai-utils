@@ -1,6 +1,6 @@
 #**************************************************************#
 #Edition:
-#**  <DD/MM/YYYY> by Tsukini
+#**  <DD/MM/YYYY> by TsukiNi
 #
 #File Name:
 #**  Makefile

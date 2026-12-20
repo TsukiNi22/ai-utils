@@ -4,7 +4,7 @@ Generate the Xartania-style file header for a .hpp/.cpp file.
 
 Usage:
     header.py --file Timer.hpp [--banner xartania|none|"<NAME>"] [--desc "..."]
-              [--author Tsukini] [--date DD/MM/YYYY]
+              [--author TsukiNi] [--date DD/MM/YYYY]
     header.py --banner-only "<NAME>"      # print only the ASCII banner
     header.py --file tool.py --style py   # Python box: 63 double quotes, no @date / @file tags
 
@@ -90,7 +90,7 @@ def main() -> int:
     parser.add_argument("--file", help="file name written in the header (ex: Timer.hpp)")
     parser.add_argument("--banner", default="xartania", help="xartania | none | <custom name>")
     parser.add_argument("--desc", default=None, help="file description (\\n for multiple lines)")
-    parser.add_argument("--author", default="Tsukini")
+    parser.add_argument("--author", default="TsukiNi")
     parser.add_argument("--date", default=datetime.date.today().strftime("%d/%m/%Y"))
     parser.add_argument("--banner-only", metavar="NAME", help="only print the ascii banner of NAME")
     parser.add_argument("--style", choices=["cpp", "py"], default=None, help="box of the header (default: from the extension of --file)")

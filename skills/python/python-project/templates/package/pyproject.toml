@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "{{DESC}}"
 readme = "README.md"
 license = "MIT"
-authors = [{ name = "Tsukini" }]
+authors = [{ name = "TsukiNi" }]
 requires-python = ">={{PYTHON}}"
 dependencies = []
 

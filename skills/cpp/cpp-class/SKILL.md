@@ -1,12 +1,12 @@
 ---
 name: cpp-class
-description: Generate C++ (C++20) .hpp/.cpp files & class architectures in Tsukini's style (Xartania header, indented include guards, INCLUDE/CLASS sections, Pre-Function/Function/Operator/Constructor/Destructor blocks, libutils attributes or standard [[...]]), empty bodies only (never the logic), then register .cpp in CMakeLists.txt. Also creates main.cpp entry point in same style. Use whenever user asks to create, scaffold or add a C++ class, a main / entry point, interface (I*), abstract class (A*), template, struct/Type or Define header, module or set of .hpp/.cpp files: "create a class", "add an interface", "cree une classe", "fait une classe", "genere les hpp/cpp".
+description: Generate C++ (C++20) .hpp/.cpp files & class architectures in TsukiNi's style (Xartania header, indented include guards, INCLUDE/CLASS sections, Pre-Function/Function/Operator/Constructor/Destructor blocks, libutils attributes or standard [[...]]), empty bodies only (never the logic), then register .cpp in CMakeLists.txt. Also creates main.cpp entry point in same style. Use whenever user asks to create, scaffold or add a C++ class, a main / entry point, interface (I*), abstract class (A*), template, struct/Type or Define header, module or set of .hpp/.cpp files: "create a class", "add an interface", "cree une classe", "fait une classe", "genere les hpp/cpp".
 allowed-tools: Read, Write, Edit, AskUserQuestion, Bash(python3:*), Bash(bash:*), Bash(clang++:*), Bash(g++:*)
 metadata:
   summary: 'Sets up a C++20 architecture / new `.hpp` & `.cpp` files (interface `I*`, abstract `A*`, class, template, `Type`/`Define`, family headers, `main.cpp` entry point) with the namespaces, the Xartania header and **empty bodies only** (never the logic), picks libutils attributes or standard `[[...]]` ones and registers the sources in the `CMakeLists.txt`.'
 ---
 
-# C++ files in Tsukini's style
+# C++ files in TsukiNi's style
 
 `<name>` (a skill) = the folder of that skill: `~/.claude/skills/<name>` (setup.sh) or `${CLAUDE_SKILL_DIR}/../../*/<name>` (plugin of the marketplace).
 

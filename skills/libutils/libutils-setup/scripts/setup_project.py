@@ -13,7 +13,7 @@ Usage:
                    accepts its own major only: 5.x refuses find_package(utils 4.x))
     --dry-run      print the new CMakeLists.txt and the files that would be created, change nothing
 
-The CMake is edited in Tsukini's layout (cmake-style): '# Requirement', '# Special Targets' and
+The CMake is edited in TsukiNi's layout (cmake-style): '# Requirement', '# Special Targets' and
 '# Dependencies' sections, created when missing.
 """
 

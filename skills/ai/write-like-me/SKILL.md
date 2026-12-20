@@ -1,11 +1,11 @@
 ---
 name: write-like-me
-description: Write as Tsukini writes - his own voice, measured on what he typed himself (his prompts in xcluster histories & Claude Code transcripts, his .info notes): French mixed w/ English tech words, lowercase, few accents, imperative requests chained w/ "et", "a/b/c" alternatives, "ou autre", "ect...", asides in parens, ASCII arrow for consequence, "???" / "!!!" for emphasis; notes as short todo lines. 2 registers (message/request, notes/todo list), his typos optional; a script refreshes a sample of his real writing from this computer when more fidelity needed. Use whenever user asks to write like him: "write like me", "in my voice", "ecris comme moi", "écris comme si c'était moi", "avec mes mots", "comme si c'etait moi", a message, prompt, note, todo or comment in his voice, or summons /write-like-me.
+description: Write as TsukiNi writes - his own voice, measured on what he typed himself (his prompts in xcluster histories & Claude Code transcripts, his .info notes): French mixed w/ English tech words, lowercase, few accents, imperative requests chained w/ "et", "a/b/c" alternatives, "ou autre", "ect...", asides in parens, ASCII arrow for consequence, "???" / "!!!" for emphasis; notes as short todo lines. 2 registers (message/request, notes/todo list), his typos optional; a script refreshes a sample of his real writing from this computer when more fidelity needed. Use whenever user asks to write like him: "write like me", "in my voice", "ecris comme moi", "écris comme si c'était moi", "avec mes mots", "comme si c'etait moi", a message, prompt, note, todo or comment in his voice, or summons /write-like-me.
 metadata:
   summary: 'Writes in my own voice, measured on what I typed myself (my prompts, my `.info` notes): French with the English words of the trade, lowercase, few accents, imperative requests chained with `et`, `a/b/c` alternatives, `ou autre` / `ect...`, asides, `->`, `???` / `!!!`; notes as short todo lines; typos off by default; `scripts/sample.py` reads a fresh sample of my writing (local only)'
 ---
 
-# Write like me (Tsukini's own voice)
+# Write like me (TsukiNi's own voice)
 
 Measured on what **he typed himself** - ~600 of his prompts (xcluster histories, Claude Code transcripts) + his `.info` notes - never on texts an AI wrote for him (long English prompts of sub-sessions, READMEs & docs: not his voice).
 

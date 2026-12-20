@@ -1,11 +1,11 @@
 ---
 name: readme-style
-description: Tsukini's style for README.md & Markdown docs (from his READMEs - libutils, context-forge, c2dmp-hsm, s.o.s, my_language - & concise READMEs of YetAnotherMechanicusEnjoyer) - sections & anchors of existing READMEs kept (Dependencies, Packages, Quick Setup 1 (all) / 2 (Limited), Usage, Unit tests, Workflows/Release) + optional centered badges, short Features, one Quick Setup per install channel & a closing section, advanced detail in readme/ sub-docs, GitHub callouts, tables, bash blocks, little text w/ limits by place checked by check_text.py. Use whenever writing, rewriting or reviewing a README or any Markdown doc for one of user's projects: "write the README", "fix the readme", "fais le README", "refais le readme", "ecris la doc md". GitHub wiki -> wiki-style; CHANGELOG / release notes -> git-conventions; HTML docs -> html-doc.
+description: TsukiNi's style for README.md & Markdown docs (from his READMEs - libutils, context-forge, c2dmp-hsm, s.o.s, my_language - & concise READMEs of YetAnotherMechanicusEnjoyer) - sections & anchors of existing READMEs kept (Dependencies, Packages, Quick Setup 1 (all) / 2 (Limited), Usage, Unit tests, Workflows/Release) + optional centered badges, short Features, one Quick Setup per install channel & a closing section, advanced detail in readme/ sub-docs, GitHub callouts, tables, bash blocks, little text w/ limits by place checked by check_text.py. Use whenever writing, rewriting or reviewing a README or any Markdown doc for one of user's projects: "write the README", "fix the readme", "fais le README", "refais le readme", "ecris la doc md". GitHub wiki -> wiki-style; CHANGELOG / release notes -> git-conventions; HTML docs -> html-doc.
 metadata:
   summary: 'README / Markdown docs: little text by place (checked), the usual sections kept (Dependencies, Packages, Quick Setup, Usage, Workflows), badges, Features, License, detail in readme/.'
 ---
 
-# Tsukini README / Markdown doc style
+# TsukiNi README / Markdown doc style
 
 English (unless user asks other lang), direct, technical, no emoji, no marketing.
 `SKILL_DIR` = dir of this file.

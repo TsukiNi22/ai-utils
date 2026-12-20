@@ -1,11 +1,11 @@
 ---
 name: cpp-comments
-description: How Tsukini writes comments in C++ (from libutils) - section separators, /* group */ labels, trailing comments on declarations & includes, short English block comments, no Doxygen. Use whenever adding, rewriting or reviewing comments in C/C++ code for user, or when generating C++ code needing comments: "comment this code", "commente le code", "ajoute des commentaires", "commentaire c++".
+description: How TsukiNi writes comments in C++ (from libutils) - section separators, /* group */ labels, trailing comments on declarations & includes, short English block comments, no Doxygen. Use whenever adding, rewriting or reviewing comments in C/C++ code for user, or when generating C++ code needing comments: "comment this code", "commente le code", "ajoute des commentaires", "commentaire c++".
 metadata:
   summary: 'How I comment C++ code: section separators, `/* group */` labels, aligned trailing comments, no Doxygen.'
 ---
 
-# Tsukini comment style (C++)
+# TsukiNi comment style (C++)
 
 Always **English**, short, no final period, never Doxygen (`@brief`/`@param`/`///` never used; only `@` tags = `@date`/`@author`/`@file` of file header).
 Comment **why** & non-obvious behavior, never paraphrase code.

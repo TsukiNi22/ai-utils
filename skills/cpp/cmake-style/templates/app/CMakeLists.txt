@@ -144,7 +144,7 @@ add_custom_target(get_unregistered_files
 # Package Building
 # =========================
 set(CPACK_PACKAGE_VENDOR "TsukiNi22")
-set(CPACK_PACKAGE_CONTACT "xartania.contact@gmail.com")
+set(CPACK_PACKAGE_CONTACT "contact@tsukini.studio")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 

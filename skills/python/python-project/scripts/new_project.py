@@ -67,7 +67,7 @@ def fill(text: str, values: dict[str, str], header: object, banner: str) -> str:
     # {{HEADER:<file>:<description>}} first (it can contain the other placeholders), then {{KEY}}
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)
-    return re.sub(r"\{\{HEADER:([^:}]+):([^}]*)\}\}", lambda m: header.header(m[1], banner, m[2] or None, "Tsukini", date.today().strftime("%d/%m/%Y"), "py"), text)
+    return re.sub(r"\{\{HEADER:([^:}]+):([^}]*)\}\}", lambda m: header.header(m[1], banner, m[2] or None, "TsukiNi", date.today().strftime("%d/%m/%Y"), "py"), text)
 
 ##### Program #####
 parser = argparse.ArgumentParser(description="Create a Python project in the user's layout")

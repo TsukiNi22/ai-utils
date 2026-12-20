@@ -18,7 +18,7 @@ Also check where license declared: README (badge, `## License`), `CMakeLists.txt
 Deps: CMake `find_package`/`pkg_check_modules`/`FetchContent`, vendored folders, package manifests (their LICENSE files when present locally).
 
 ## 2. Needs
-From request, then 1 call of questions popup (`interactive-questions`, French) for what's still unknown, among: commercial use by others, must modifications/derived works stay open (none / modified files / library / whole work / also SaaS), patent grant, attribution required, forbid selling or hosting, closed-source linking allowed, docs/assets (CC) vs code, compat w/ given dep or ecosystem. User's own projects use `MIT` (`Copyright (c) <year> Tsukini`): good default when nothing required.
+From request, then 1 call of questions popup (`interactive-questions`, French) for what's still unknown, among: commercial use by others, must modifications/derived works stay open (none / modified files / library / whole work / also SaaS), patent grant, attribution required, forbid selling or hosting, closed-source linking allowed, docs/assets (CC) vs code, compat w/ given dep or ecosystem. User's own projects use `MIT` (`Copyright (c) <year> TsukiNi`): good default when nothing required.
 
 ## 3. Match (matrix)
 - **Exact match** -> propose it + 1-2 alternatives & why (1 line each).
