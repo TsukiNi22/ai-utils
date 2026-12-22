@@ -52,7 +52,7 @@ Ask once/request, even when many files generated.
 \bash SKILL_DIR/scripts/detect_libutils.sh <project_root>
 ```
 - `internal` -> libutils macros, Attribute include **relative** in headers.
-- `libutils` -> libutils macros, everything from libutils via `#include <utils/utils.hpp>` (never a libutils header one by one, except ones `utils.hpp` doesn't give e.g. observers; see "libutils includes" in `reference/layout.md`).
+- `libutils` -> libutils macros, all libutils via `#include <utils/utils.hpp>` (never libutils headers one by one; observers included since libutils v5.2.0, before -> include directly; see "libutils includes" in `reference/layout.md`).
 - `std` -> standard `[[...]]` attributes (mapping table in `cpp-style` `reference/attributes.md`), no Attribute include.
 Same logic for errors: libutils exceptions only in `internal`/`libutils` mode.
 Any attribute (alignment `_alignas(std::hardware_destructive_interference_size)` included) follows lookup order of `cpp-style` "Attributes": libutils default macros, then ones really available in project / system (`\bash SKILL_DIR/scripts/list_attributes.sh <project_root>`), then only standard `[[...]]` form.

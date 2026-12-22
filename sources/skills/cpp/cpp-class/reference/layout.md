@@ -283,8 +283,8 @@ Every libutils header is reached through the root include, never one by one:
 `#include <utils/utils.hpp>` (preferred; `<utils.hpp>`, `"utils/utils.hpp"` or `"utils.hpp"` also accepted
 when the project already uses that form). Never `"utils/attribute/Attribute.hpp"`,
 `<utils/network/Server.hpp>`... directly, in a .hpp as in a .cpp. Only exception: a header that
-`utils.hpp` does not give, like the observers (`<utils/security/observer/Observer.hpp>`...), is
-included directly. The trailing comment of the root include lists what is used
+`utils.hpp` of the required version does not give, like the observers before libutils v5.2.0
+(`<utils/security/observer/Observer.hpp>`...), is included directly. The trailing comment of the root include lists what is used
 (`#include <utils/utils.hpp>   // _cold, _nodiscard, utils::system::Scheduler`), aligned with the others.
 Inside libutils itself (`internal` mode) the includes stay relative (`"../attribute/Attribute.hpp"`) and are
 project includes (sorted with the other project headers).
@@ -322,6 +322,7 @@ in several files is harmless.
 | `utils::encapsulation::*` | `_Encapsulation` |
 | `utils::pool::*` | `_Pool` |
 | `utils::security::encryption::*` | `_Encryption` |
+| `utils::security::observer::*` (libutils >= v5.2.0) | `_Observer` (`_Security` = with the encryption) |
 | concepts / algorithms | `_Concepts` / `_C2DMP`, `_SOS` |
 
 Groups: `_Handling` (exception, verbose, pool, cli, arguments, network), `_Tools` (math, concepts,

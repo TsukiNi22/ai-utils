@@ -215,7 +215,8 @@ _hot void ns::Name::method(void)
 - `std`: standard attributes (mapping table in `cpp-style` `reference/attributes.md`), no Attribute include.
 
 ## libutils includes (every project using libutils, not libutils itself)
-Every libutils header reached via root include, never one by one: `#include <utils/utils.hpp>` (preferred; `<utils.hpp>`, `"utils/utils.hpp"` or `"utils.hpp"` also accepted when project already uses that form). Never `"utils/attribute/Attribute.hpp"`, `<utils/network/Server.hpp>`... directly, in .hpp as in .cpp. Only exception: header `utils.hpp` doesn't give, like observers (`<utils/security/observer/Observer.hpp>`...) -> included directly. Root include trailing comment lists what's used (`#include <utils/utils.hpp>   // _cold, _nodiscard, utils::system::Scheduler`), aligned w/ others. Inside libutils itself (`internal` mode) includes stay relative (`"../attribute/Attribute.hpp"`) & are project includes (sorted w/ other project headers).
+All libutils headers via root include, never one by one: `#include <utils/utils.hpp>` (preferred; `<utils.hpp>`, `"utils/utils.hpp"` | `"utils.hpp"` also OK when project already uses that form). Never `"utils/attribute/Attribute.hpp"`, `<utils/network/Server.hpp>`... directly, in .hpp as in .cpp. Only exception: header not given by `utils.hpp` of required version, e.g. observers before libutils v5.2.0 (`<utils/security/observer/Observer.hpp>`...) -> included directly. Trailing comment of root include lists what's used (`#include <utils/utils.hpp>   // _cold, _nodiscard, utils::system::Scheduler`), aligned w/ others.
+Inside libutils itself (`internal` mode): includes stay relative (`"../attribute/Attribute.hpp"`) & are project includes (sorted w/ other project headers).
 
 **Sections (mandatory)**: every file (.hpp & .cpp) defines sections it uses at top of its includes, right before root include (personal libs first, `cpp-style` "Includes"), one `#define` per line (indented like includes in a header):
 ```cpp
@@ -227,22 +228,24 @@ Every libutils header reached via root include, never one by one: `#include <uti
 ```
 Why: `utils.hpp` has no global include guard, only includes sections defined before it (everything when none) & these `#define` stay set for rest of translation unit. File including it bare after another defined `_Exception` only gets exceptions (ex: `main.cpp` w/ `_Exception` + `_Attribute`, then header needing `utils::network::Server` -> not declared). Redefining same section in several files harmless.
 
-|Used|Section|
-|attribute macros (`_hot`, `_nodiscard`, `_alignas`, `_ctor`...)|`_Attribute`|
-|`utils::exception::*`, `OK`/`KO`|`_Exception`|
-|`onBasicVerbose`, `set_verbose`...|`_Verbose`|
-|`utils::arguments::ArgParser`, `Settings`|`_Arguments`|
-|`utils::cli::*`|`_Cli`|
-|`utils::network::Server` / `Client` / `Address` / `Payload`|`_Network` (also gives `_Socket`)|
-|`utils::network::ISocket` / `ASocket` / `TCPSocket` alone (were in `utils::network::socket` before v3.0.0)|`_Socket`|
-|`utils::system::IdHandler` / `Scheduler` / `LoadBalancer`|`_System`|
-|`utils::math::*` (`Coord2D`, `rotate_point_*`...)|`_Math`|
-|`utils::iomanip::*` (`Char`, `Color`, ANSI)|`_IOManip`|
-|`utils::smanip::*` (`format`, codecs, `IParser` / `AParser`)|`_SManip`|
-|`utils::type::*`|`_CustomType` (`_Vector`, `_BLT`)|
-|`utils::encapsulation::*`|`_Encapsulation`|
-|`utils::pool::*`|`_Pool`|
-|`utils::security::encryption::*`|`_Encryption`|
-|concepts / algorithms|`_Concepts` / `_C2DMP`, `_SOS`|
+| Used | Section |
+|---|---|
+| attribute macros (`_hot`, `_nodiscard`, `_alignas`, `_ctor`...) | `_Attribute` |
+| `utils::exception::*`, `OK`/`KO` | `_Exception` |
+| `onBasicVerbose`, `set_verbose`... | `_Verbose` |
+| `utils::arguments::ArgParser`, `Settings` | `_Arguments` |
+| `utils::cli::*` | `_Cli` |
+| `utils::network::Server` / `Client` / `Address` / `Payload` | `_Network` (also gives `_Socket`) |
+| `utils::network::ISocket` / `ASocket` / `TCPSocket` alone (in `utils::network::socket` before v3.0.0) | `_Socket` |
+| `utils::system::IdHandler` / `Scheduler` / `LoadBalancer` | `_System` |
+| `utils::math::*` (`Coord2D`, `rotate_point_*`...) | `_Math` |
+| `utils::iomanip::*` (`Char`, `Color`, ANSI) | `_IOManip` |
+| `utils::smanip::*` (`format`, codecs, `IParser` / `AParser`) | `_SManip` |
+| `utils::type::*` | `_CustomType` (`_Vector`, `_BLT`) |
+| `utils::encapsulation::*` | `_Encapsulation` |
+| `utils::pool::*` | `_Pool` |
+| `utils::security::encryption::*` | `_Encryption` |
+| `utils::security::observer::*` (libutils >= v5.2.0) | `_Observer` (`_Security` = w/ encryption) |
+| concepts / algorithms | `_Concepts` / `_C2DMP`, `_SOS` |
 
 Groups: `_Handling` (exception, verbose, pool, cli, arguments, network), `_Tools` (math, concepts, encapsulation, system, custom types, manip, algorithms, security). Exact list: `utils/utils.hpp` of installed version.

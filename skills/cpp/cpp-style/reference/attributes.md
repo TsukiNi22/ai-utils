@@ -13,7 +13,7 @@ Lookup order before writing any attribute:
 |`_unused`|`[[maybe_unused]]`|
 |`_likely` / `_unlikely`|`[[likely]]` / `[[unlikely]]`|
 |`_fallthrough`|`[[fallthrough]]`|
-|`_noinline`|`[[noinline]]` (`[[gnu::noinline]]` for gcc)|
+|`_noinline`|`[[noinline]]` (`[[gnu::noinline]]` gcc)|
 |`_deprecated(info)`|`[[deprecated(info)]]`|
 |`_noaddress` / `_packed`|`[[no_unique_address]]` / `[[gnu::packed]]`|
 |`_assume(expr)`|`[[assume(expr)]]`|
@@ -25,5 +25,7 @@ Lookup order before writing any attribute:
 |`_read_only(p, s)` / `_write_only(p, s)`|`[[gnu::access(read_only, p, s)]]` / `[[gnu::access(write_only, p, s)]]`|
 |`_nonnull(p)`|`[[gnu::nonnull(p)]]`|
 |`_legacy` / `_migration(x, y, z)`|`[[deprecated("...")]]`|
+|`_nothrow` / `_lifetimebound` (libutils >= v5.1.0)|`[[gnu::nothrow]]` / `[[clang::lifetimebound]]`|
+|`_warning(msg)` / `_error(msg)` (>= v5.1.0)|`__attribute__((warning(msg)))` / `__attribute__((error(msg)))`|
 
 Placement & when to use `_hot` / `_cold` / `_nodiscard`: see SKILL.md.

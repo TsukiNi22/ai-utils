@@ -2,7 +2,7 @@
 name: libutils-install
 description: Install, update, remove or check libutils (TsukiNi22/libutils) on this computer, choosing the method from the OS by itself (dnf on Fedora/RHEL, apt on Debian/Ubuntu, build from the sources otherwise), the newest version by default (the stable or the pre channel, whichever is newer), optional debug/asan builds, mirror setup, and libutils for Windows (v4.1.0+: its packages mingw64-libutils* in the MinGW sysroot; else cross compiled from the sources, no root). Use whenever libutils must be installed, upgraded, removed, repaired ("install libutils", "update libutils", "installe libutils", "met a jour libutils"), or when a build fails because libutils is missing or too old (find_package(utils) error, utils/utils.hpp not found, version requirement).
 metadata:
-  summary: 'Installs / updates / removes libutils on the computer by itself from the OS (dnf, apt, or build from the sources), the newest version (stable or `libutils-pre`, whichever is newer), debug/asan variants, mirror setup, `/usr/local` shadowing check, libutils for Windows (v4, MinGW-w64 cross compilation, no root).'
+  summary: 'Installs / updates / removes libutils on the computer by itself from the OS (dnf, apt, or build from the sources), the newest version (stable or `libutils-pre`, whichever is newer), debug/asan variants, mirror setup, `/usr/local` shadowing check, libutils for Windows (v4.1.0+, MinGW-w64 cross compilation, no root).'
 ---
 
 # libutils on the system
@@ -40,7 +40,7 @@ else ask once (continue / update the installed libutils with `libutils-install` 
   `refresh` reloads both (apt: `apt-get update`). GitHub Pages serves the mirror with `max-age=600`: a version published
   less than 10 minutes ago can still be missing.
 - Channel: **the newest one by default** (`channel` tells it): the pre channel can lag behind a stable release (ex:
-  stable `libutils` 4.0.0 while `libutils-pre` is still 2.14.0: the stable one is taken); `--stable` / `--pre` force
+  a stable `libutils` 5.0.0 while `libutils-pre` is still on 4.3.1: the stable one is taken); `--stable` / `--pre` force
   one. The two channels conflict: switching removes the other one first.
 - Packages: `libutils[-pre]` (= headers + CMake config + optimized `libutils.a`), variants `libutils-db[-pre]`
   (debug, `libutils_debug.a`) and `libutils-as[-pre]` (asan, `libutils_asan.a`), each with its `libutils-dev-<variant>`
@@ -52,6 +52,10 @@ else ask once (continue / update the installed libutils with `libutils-install` 
   move them to 5.0.0 with `libutils-setup` (`setup_project.py <root> --version 5.0.0`).
 - `status` warns when a source install in `/usr/local` shadows the packages (`/usr/local` is searched first by
   the compiler and `find_package`): headers of one version, library of another. `remove --local` deletes it.
+
+- **Update to v5.3.0 or newer**: the Optimized library has no observer anymore: rebuild every project using libutils
+  (`utils::utils` adds `_NoObserver`; a link by hand needs `-D_NoObserver`). The creation trace of the leak report
+  (`Debug` / `Asan`, v5.2.0) uses `llvm-symbolizer` at runtime (package `llvm`, optional).
 
 ## Windows (libutils v4.1.0+)
 - `windows`: **its packages** first, from the same mirror: `mingw64-libutils[-pre]` (= `mingw64-libutils-dev` +

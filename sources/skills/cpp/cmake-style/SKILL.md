@@ -93,9 +93,11 @@ it is ignored (or re-runs the configuration). Sections, each introduced by the 3
 - libutils dependency: `find_package(utils <min version> CONFIG REQUIRED) # Check utils dependencies existance`
   + `utils::utils`; `<min version>` = the installed major, `5.0.0` with libutils v5 (`SameMajorVersion`: a 4.x
   requirement refuses an installed 5.x and CMake takes another installed 4.x or stops; `libutils-setup` raises it).
-  A C target calling the C API: `project(<name> LANGUAGES C CXX)`, linked by the C++ linker.
-- Windows (libutils v4.1.0: packages `mingw64-libutils*` in the MinGW sysroot; `set(LIBUTILS_VERSION 4.1.0)` then for a
-  project built for Windows): the same CMake builds for Windows x86_64 with a MinGW toolchain (the template's
+  A C target calling the C API: `project(<name> LANGUAGES C CXX)`, linked by the C++ linker. Never link `libutils.a`
+  by hand: `utils::utils` also gives `_NoObserver` (libutils v5.3.0, Optimized library without observer). A library
+  project maps the other build types (`Release`...) of its exported target to `Optimized` in its `*Config.cmake.in`
+  (template), else CMake takes another variant than `utils::utils` does (link error).
+- Windows (libutils v4.1.0+: packages `mingw64-libutils*` in the MinGW sysroot): the same CMake builds for Windows x86_64 with a MinGW toolchain (the template's
   `cmake/toolchain/mingw-w64.cmake` copied into a project without one, `mingw64-cmake` on Fedora, else
   `-DCMAKE_TOOLCHAIN_FILE=`; a source build of
   `libutils-install windows` into a prefix: `+ -DCMAKE_FIND_ROOT_PATH=<prefix>`): its compiler wins over the

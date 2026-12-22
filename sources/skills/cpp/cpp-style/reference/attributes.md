@@ -32,5 +32,7 @@ Lookup order before writing any attribute:
 | `_read_only(p, s)` / `_write_only(p, s)` | `[[gnu::access(read_only, p, s)]]` / `[[gnu::access(write_only, p, s)]]` |
 | `_nonnull(p)` | `[[gnu::nonnull(p)]]` |
 | `_legacy` / `_migration(x, y, z)` | `[[deprecated("...")]]` |
+| `_nothrow` / `_lifetimebound` (libutils >= v5.1.0) | `[[gnu::nothrow]]` / `[[clang::lifetimebound]]` |
+| `_warning(msg)` / `_error(msg)` (>= v5.1.0) | `__attribute__((warning(msg)))` / `__attribute__((error(msg)))` |
 
 Placement and when to use `_hot` / `_cold` / `_nodiscard`: the SKILL.md.

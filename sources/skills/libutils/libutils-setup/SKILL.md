@@ -55,6 +55,10 @@ Idempotent (a second run changes nothing). In the `cmake-style` sections (create
 - v5.0.0 (`setup_project.py <root> --version 5.0.0`): the C++ API is the same, apart from the migrations of the
   `libutils` skill (`SharedMemory(std::uint16_t)`, `copy` / `copy_r` of the C API); `OK` / `KO` come from
   `utils/exception/Common.hpp` and are defined only when free (`UTILS_OK` / `UTILS_KO` always).
+- v5.3.0: the Optimized library has no observer: rebuild the whole project after the update; `utils::utils` gives
+  `_NoObserver`, a target linking `libutils.a` by hand needs `-D_NoObserver`. A project staying on
+  `find_package(utils 5.0.0)` still includes `<utils/security/observer/Observer.hpp>` itself (given by
+  `utils.hpp` only since v5.2.0). Other changes by version: `libutils` skill, Latest versions.
 - C code calling libutils (C API, v5.0.0): `project(<name> LANGUAGES C CXX)` (the link goes through the C++ linker),
   `utils::utils` on the C target as well, `#include <utils/utils.h>` with the section defines (`libutils` skill).
 - **For Windows too** (libutils v4.1.0: packages `mingw64-libutils*`): `libutils-install` `windows` installs them in

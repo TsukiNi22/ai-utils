@@ -41,7 +41,7 @@ Before relying on the reference, here and in every skill that requires libutils 
 4. Real usage examples: the unit tests of the same commit,
    `\git -C LIBUTILS show <commit>:tests/<section>/<file>` (`\git -C LIBUTILS ls-tree -r --name-only <commit> tests`;
    the C API: `tests/<section>/CApi.cpp`, `tests/c/CApi.c`), the documentation site
-   https://tsukini22.github.io/libutils/docs/ (v5.0.0, EN / FR, a page per section with its C++ and C API) and the wiki
+   https://tsukini22.github.io/libutils/docs/ (v5.3.1-pre, EN / FR, a page per section with its C++ and C API) and the wiki
    https://github.com/TsukiNi22/libutils/wiki.
 5. Only if the answer is not in the reference: read the header itself at the commit
    (`\git -C LIBUTILS show <commit>:include/utils/<path>`) for the implementation details.
@@ -55,11 +55,26 @@ Before relying on the reference, here and in every skill that requires libutils 
   `\git -C LIBUTILS diff --stat v<installed> <commit> -- include` and the CHANGELOG between both
   (removed/renamed APIs are listed in `### Removed` / `### Changed`, migrations keep the old name with a
   `[deprecated ~vX.Y.Z]` marker in the reference).
+- The history of `origin/main` was rewritten (2026-12, identity rename): the tags up to `v5.3.1-pre` are on the old
+  one, same code; `check.sh` compares the contents, not only the commits.
 - New things since the reference: `\bash SKILL_DIR/scripts/update.sh --check` (commits, changed headers,
   new CHANGELOG lines since the recorded hash). `\bash SKILL_DIR/scripts/update.sh` regenerates the
   reference from `HEAD` (`--ref origin/main` or a tag for another commit). Uncommitted changes of
   libutils are never part of the reference. After a regeneration, tell the user (the skills repo must be
   committed by them or on request).
+
+## Latest versions
+- 5.x releases: **stable `v5.0.0`** (packages `libutils`), **pre-release `v5.3.1-pre`** (packages `libutils-pre`);
+  `libutils-install` takes the newest channel. Projects require `5.0.0` (works with every 5.x): raise it only when
+  the code uses an API of a later one (`setup_project.py <root> --version X.Y.Z`).
+
+| Since | Change for a project using libutils |
+|---|---|
+| v5.1.0 | C API: every returning function is `_nodiscard` (`(void)call(...)` to ignore on purpose) and `_nothrow`; new attributes |
+| v5.2.0 | `<utils/utils.hpp>` alone gives the observers, `utils::type::Worker`, `utils::smanip::FixedString`; creation trace of leaks; `utils::smanip::demangle` (`utils::arguments::demangle` deprecated), `utils::iomanip::existing_file_hyperlink` |
+| v5.3.0 | **no observer in the Optimized library** (`_NoObserver`), rebuild every project after the update (see Observers); a `Release` build uses the Optimized library |
+
+- v5.2.1: Windows file links only (first packages of v5.2.0); v5.3.1: internal only.
 
 ## Integration
 ```cmake
@@ -81,13 +96,26 @@ target_link_libraries(${TARGET} PRIVATE utils::utils)          # static lib + in
   same API; on Windows `Process::spawn()` (fork) and a `Process::dup` on a fd other than 0, 1, 2 raise a
   `FatalException` (`UndefinedCall`), `Poll` / `Client` / `Server` only handle sockets. Include `<windows.h>` before
   `<utils/utils.hpp>` (or define `WIN32_LEAN_AND_MEAN`): the complete `<windows.h>` declares a `_unused` member.
+- Build type: `utils::utils` gives `Debug` -> `libutils-db`, `Asan` -> `libutils-as`, `Optimized` and every other type
+  (`Release`, none...) -> `libutils-op`. Before v5.3.0 a `Release` / `RelWithDebInfo` build links `libutils_asan.a`
+  when the asan package is installed (undefined `__asan_*` at the link): build in `Optimized` or update libutils.
+- Observers (memory leak report, **since v5.3.0 only in `Debug` and `Asan`**): the Optimized library has none,
+  `utils::utils` gives `_NoObserver` to the targets linking it, so CMake projects change nothing but must be rebuilt.
+  C++ linked by hand to `libutils.a` needs `-D_NoObserver`, else the link fails on
+  `libutils_observer_mismatch__...`. Without observers `Cli`, `Setting` and `Matrix` are not polymorphic (never delete
+  a derived class through them), the objects are smaller (never share them between the two modes) and the C
+  `utils_observer_*` functions do nothing. Build from the sources: `-DUTILS_OBSERVER=AUTO|ON|OFF`.
+- Leak report (`Debug` / `Asan`): instances still alive at exit; `UTILS_OBSERVER_TRACE=1` (v5.2.0, Linux) adds where
+  each was created (`file:line:column` needs `-g` and `llvm-symbolizer`, else `module+0xoffset`), same as
+  `utils::security::observer::trace::enable(true)` / `utils_observer_trace_enable`.
 - System calls: the section `_Platform` gives `utils::platform::` versions of the POSIX calls with the **same names
   and contract** (`close`, `read`, `pipe`, `poll`, `socket`, `connect`, `epoll_wait`, `dlopen`, `tcgetattr`, `strerror`...;
   -1 & `errno`): use them instead of the raw calls in a code that must also build on Windows.
 - Include: **always** the root `#include <utils/utils.hpp>` (preferred; `<utils.hpp>`, `"utils/utils.hpp"`,
   `"utils.hpp"` accepted), never a libutils header one by one (`"utils/network/Server.hpp"`,
-  `"utils/attribute/Attribute.hpp"`...). Only a header `utils.hpp` does not give is included directly: the
-  observers (`<utils/security/observer/Observer.hpp>`...).
+  `"utils/attribute/Attribute.hpp"`...). Only a header `utils.hpp` does not give is included directly (since v5.2.0
+  the observers come with it, `_Security` / `_Observer`; a project requiring less still includes
+  `<utils/security/observer/Observer.hpp>`).
 - Sections: every file of a project defines the sections it uses right before the root include
   (`#define _Network`, `_Exception`, `_Cli`, `_Arguments`, `_System`, `_Math`, `_IOManip`, `_SManip`,
   `_Socket`, `_CustomType`, `_Security`...; groups `_Handling`, `_Tools`; nothing defined = everything), in
@@ -95,8 +123,9 @@ target_link_libraries(${TARGET} PRIVATE utils::utils)          # static lib + in
   stay set for the rest of the translation unit, so a bare include placed after a partial one only gets the
   sections already defined (missing declarations). Header -> section table: `cpp-class`
   `reference/layout.md` "libutils includes".
-- Warnings: `_Warning` enables the deprecation/backward-compatibility/linker/usage warnings,
-  `_NoWarning` disables them (`add_definitions(-D_NoWarning)`).
+- Warnings: `_Warning` enables the deprecation/backward-compatibility/linker/usage/missing warnings,
+  `_NoWarning` disables them (`add_definitions(-D_NoWarning)`). Missing (v5.3.0): with `_Warning`, a build without
+  observers warns `[MISSING] The observers are disabled` (`-DNO_OBSERVER_MISSING_WARNING`).
 - **C API** (v5.0.0, C11 / C23, in the same `libutils.a`): every section except `concepts` has `utils/<section>/CApi.h`
   (`utils_<section>_*` functions); `#include <utils/utils.h>` with the same section defines as `utils.hpp` (plus
   `_Verbose`, `_Encapsulation`, `_Pool`, `_Platform`, `_Geometry` / `_Trigo`, `_Vector` / `_Matrix` / `_BLT`,
@@ -128,7 +157,8 @@ target_link_libraries(${TARGET} PRIVATE utils::utils)          # static lib + in
 - Migrations of v5.0.0 (`[deprecated ~v6.0.0]` in the reference): the constructor `SharedMemory(std::uint16_t
   ownership)` -> the `pid_t` one; `copy` / `copy_r` of the C API moved from `utils::exception::c_api` to
   `utils::smanip::c_api`; the Windows POSIX types of `utils::platform` (`Dl_info`, `epoll_event`, `termios`,
-  `socklen_t`...) are in `utils/platform/Types.h`.
+  `socklen_t`...) are in `utils/platform/Types.h`. Of v5.2.0: `utils::arguments::demangle` ->
+  `utils::smanip::demangle`.
 - Errors: exceptions, never error codes (`throw utils::exception::ErrorException(InternalCode::X, "info")`,
   `catch (const utils::exception::IException& e) {... e.formated() ...}`). Everything about the exception
   classes, the restrictions and adding project codes (JSON + generator + CMake): the `libutils-exception` skill.
@@ -144,13 +174,15 @@ target_link_libraries(${TARGET} PRIVATE utils::utils)          # static lib + in
   C, `FORCED_CXX_STANDARD` / `FORCED_C_STANDARD` to force one, empty `fallback.hpp` without a GNU compiler), the macros
   use `[[gnu::...]]` and are grouped by purpose; new: `_export` / `_import`, `_restrict`, `_cleanup(fn)`,
   `_always_inline`, `_flatten`, `_const`, `_pure`, `_unreachable`, `_format(printf, i, j)`, `_sentinel`, `_malloc`,
-  `_returns_nonnull`. Lookup order when an attribute is needed: the reference `api/attribute.md` (`c++20.hpp`,
+  `_returns_nonnull`; v5.1.0: `_nothrow`, `_warning(msg)` / `_error(msg)`, `_fd_arg(i)` / `_fd_arg_read` /
+  `_fd_arg_write`, `_null_terminated_string_arg(i)`, `_assume_aligned(n)`, `_read_write(ptr, size)`, `_lifetimebound`
+  (empty when the compiler lacks it). Lookup order when an attribute is needed: the reference `api/attribute.md` (`c++20.hpp`,
   `common.hpp`, `_legacy` / `_migration` in `c++.hpp`), then the attribute files of the project / system (`cpp-class/scripts/list_attributes.sh <project>`),
   then only the standard `[[...]]` form (`cpp-style`).
 - `OK` / `KO` (v5.0.0: `utils/exception/Common.hpp`, C and C++): defined only when free; `UTILS_OK` / `UTILS_KO` always
   (the C API returns them).
 - Most classes are non-copyable (`= delete`) and inherit `utils::security::observer::Observer<"Name">`
-  (instance tracking for the memory-leak notifier, nothing to do on the user side).
+  (instance tracking for the memory-leak notifier, nothing to do on the user side; empty with `_NoObserver`).
 
 ## Section map
 | Section | Namespace | What it gives |
@@ -162,12 +194,12 @@ target_link_libraries(${TARGET} PRIVATE utils::utils)          # static lib + in
 | `concepts` | `utils::concepts` | operation concepts (`Addable`, `AddableWith`, `Arithmetic`...) and global ones |
 | `encapsulation` | `utils::encapsulation` | `Pipe`, `Dup`, `Process`, `Poll` (epoll), `SharedObject` (.so / .dll), `SharedMemory` (IPC) |
 | `exception` | `utils::exception` | `IException`/`AException`, `Error`/`Warning`/`None`/`Fatal`/`CustomException`, codes |
-| `manip` | `utils::iomanip`, `utils::smanip` | ANSI (colors, styles, cursor, mouse), `format`, `FixedString`, `Base64Codec`, `EETPParser` |
+| `manip` | `utils::iomanip`, `utils::smanip` | ANSI (colors, styles, cursor, mouse), `format`, `demangle`, `FixedString`, `Base64Codec`, `EETPParser` |
 | `math` | `utils::math` | geometry (`rotate_point_2D/3D`, `to_look`), trigo (`deg_to_rad`), `CFrame` |
 | `network` | `utils::network` | `Server`, `Client`, `ISocket`/`ASocket`/`TCPSocket`, `Address`, `Payload`, `is_ip`, `resolve_*` |
 | `platform` | `utils::platform` | POSIX calls for Unix & Windows (`close`, `socket`, `epoll_*`, `dlopen`, `tcgetattr`...), `UTILS_UNIX` / `UTILS_WINDOWS` |
 | `pool` | `utils::pool` | `Middlewares<T, U>` chains (before/after), `Cluster` |
-| `security` | `utils::security` | `AESKey`, `RSAKey`, `CommonRSAKey`; observers/notifiers (memory leak) |
+| `security` | `utils::security` | `AESKey`, `RSAKey`, `CommonRSAKey`; observers/notifiers (memory leak), `observer::Trace` |
 | `system` | `utils::system` | `IdHandler<T>`, `Scheduler` (delayed tasks), `LoadBalancer<T>` (workers) |
 | `type` | `utils::type` | `Vector2/3`, `OVector2/3`, `Matrix`/`OMatrix`, `BidirectionalLookupTable`, `Freezable`, `Worker` |
 | `verbose` | `utils::verbose` | verbose levels and macros |
@@ -189,6 +221,7 @@ write by hand what a section already gives; when reviewing, flag it with the cla
 | id counter + free list | `utils::system::IdHandler<T>` |
 | `* M_PI / 180`, `180 / M_PI` | `utils::math::trigo::deg_to_rad` / `rad_to_deg` |
 | base64 alphabet / encoder | `utils::smanip::codec::Base64Codec` |
+| `abi::__cxa_demangle` | `utils::smanip::demangle` (v5.2.0) |
 | `if (verbose) std::cout << ...` | `utils::verbose` (`set_verbose(Debug)`, `onBasicVerbose(info)`, `onDebugVerbose(info)`) |
 | Levenshtein / edit distance | `utils::algorithms::c2dmp::c2dmp` |
 | `[[nodiscard]]`, `[[maybe_unused]]`, `alignas(n)`... | `_nodiscard`, `_unused`, `_alignas(n)`... (`cpp-style` "Attributes") |

@@ -75,7 +75,7 @@ Ask it once per request, even when many files are generated.
 ```
 - `internal` -> libutils macros, Attribute include **relative** in headers.
 - `libutils` -> libutils macros, everything from libutils through `#include <utils/utils.hpp>` (never a
-  libutils header one by one, except the ones `utils.hpp` does not give like the observers; see
+  libutils header one by one; observers come with it since libutils v5.2.0, before that include them directly; see
   "libutils includes" in `reference/layout.md`).
 - `std` -> standard `[[...]]` attributes (mapping table in `cpp-style` `reference/attributes.md`), no Attribute include.
 Same logic for errors: libutils exceptions only in `internal`/`libutils` mode.
