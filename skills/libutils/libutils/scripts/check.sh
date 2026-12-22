@@ -64,7 +64,12 @@ if [[ -d "$REPO/.git" ]]; then
     $FETCH && { git -C "$REPO" fetch -q origin 2> /dev/null || echo "warning: fetch failed, local refs only"; }
     for ref in HEAD origin/main; do
         git -C "$REPO" rev-parse -q --verify "$ref" > /dev/null || continue
-        AHEAD="$(git -C "$REPO" rev-list --count "$REF_HASH..$ref" -- include src CHANGELOG.md 2> /dev/null || echo "?")"
+        # Same contents (history rewritten, tag on an old history): nothing new
+        if git -C "$REPO" diff --quiet "$REF_HASH" "$ref" -- include src CHANGELOG.md ':(exclude)include/**/*.md' 2> /dev/null; then
+            AHEAD=0
+        else
+            AHEAD="$(git -C "$REPO" rev-list --count "$REF_HASH..$ref" -- include src CHANGELOG.md 2> /dev/null || echo "?")"
+        fi
         echo "repository $ref: $AHEAD commit(s) after the reference"
         [[ "$AHEAD" != "0" ]] && OUTDATED=true
     done
