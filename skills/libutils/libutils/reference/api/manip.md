@@ -1,6 +1,6 @@
 # libutils `manip`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/manip/iomanip/ANSI.hpp`
 
@@ -12,6 +12,7 @@ Namespace: `utils::iomanip`
 // namespace utils::iomanip
 std::string set_style(std::initializer_list<utils::iomanip::Style> styles);
 std::string reset_style(std::initializer_list<utils::iomanip::ResetStyle> styles);
+std::string existing_file_hyperlink(const std::string& display, const std::string& path); // file_hyperlink to the absolute path (as a file URI on Windows), display alone without such a file
 bool enable_ansi(void); // Windows: enable the virtual terminal mode of the console (ANSI sequences), Unix: nothing to do (true)
 constexpr std::string esc(void);
 constexpr std::string csi(const std::string& code);
@@ -193,6 +194,8 @@ const char* utils_iomanip_hyperlink(const char* display, const char* link);
 size_t utils_iomanip_hyperlink_r(const char* display, const char* link, char* buf, size_t size);
 const char* utils_iomanip_file_hyperlink(const char* display, const char* path);
 size_t utils_iomanip_file_hyperlink_r(const char* display, const char* path, char* buf, size_t size);
+const char* utils_iomanip_existing_file_hyperlink(const char* display, const char* path); // display alone without such a file
+size_t utils_iomanip_existing_file_hyperlink_r(const char* display, const char* path, char* buf, size_t size);
 const char* utils_iomanip_set_style(utils_iomanip_style_t style);
 size_t utils_iomanip_set_style_r(utils_iomanip_style_t style, char* buf, size_t size);
 const char* utils_iomanip_set_styles(const utils_iomanip_style_t* styles, size_t count); // every style in one sequence (utils::iomanip::set_style({...}))
@@ -304,6 +307,8 @@ size_t utils_string_size(const utils_string_t* str);
 size_t utils_string_copy_r(const utils_string_t* str, char* buf, size_t size); // copied in buf (truncated, always '\0' terminated), returns the full length like snprintf (0 on error)
 const char* utils_smanip_format(const char* str); // valid until the next call in the thread (NULL on error)
 size_t utils_smanip_format_r(const char* str, char* buf, size_t size); // copied in buf (truncated, always '\0' terminated), returns the full length like snprintf (0 on error)
+const char* utils_smanip_demangle(const char* name); // valid until the next call in the thread (NULL on error), a C name like "i" is read as a type
+size_t utils_smanip_demangle_r(const char* name, char* buf, size_t size); // like utils_smanip_format_r
 utils_codec_t* utils_codec_create_base64(void); // utils::smanip::codec::Base64Codec, NULL on error
 utils_codec_t* utils_codec_create(utils_codec_fn_t encode, utils_codec_fn_t decode, void* data); // codec of the C side, NULL on error
 void utils_codec_destroy(utils_codec_t* codec); // NULL: nothing
@@ -415,6 +420,17 @@ class ICodec: private utils::security::observer::Observer<"ICodec"> {
     ICodec(ICodec&& other) = default;
     virtual ~ICodec() = default;
 };
+```
+
+## `utils/manip/smanip/demangle.hpp`
+
+Definition of the utils::smanip::demangle
+
+Namespace: `utils::smanip`
+
+```cpp
+// namespace utils::smanip
+std::string demangle(const char* name);
 ```
 
 ## `utils/manip/smanip/format.hpp`

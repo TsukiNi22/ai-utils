@@ -1,6 +1,6 @@
 # libutils `encapsulation`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/encapsulation/CApi.h`
 
@@ -56,7 +56,8 @@ int utils_poll_get_fd(const utils_poll_t* poll); // -1 on error
 utils_process_t* utils_process_create(void); // NULL on error
 void utils_process_destroy(utils_process_t* process); // NULL: nothing (the parent kills the child)
 bool utils_process_is(const utils_process_t* process); // the child is running
-pid_t utils_process_spawn(utils_process_t* process); // fork (Windows: error, no fork), -1 on error
+("utils_process_spawn is a fork: no equivalent on Windows, it aborts (FatalException UndefinedCall): use utils_process_spawn_exec") pid_t utils_process_spawn(utils_process_t* process);
+pid_t utils_process_spawn(utils_process_t* process); // fork, -1 on error
 pid_t utils_process_spawn_exec(utils_process_t* process, const char* path, const char* const* args, size_t count); // execvp (argv[0] = path, args after it), -1 on error
 void utils_process_replace(utils_process_t* process, const char* path, const char* const* args, size_t count); // execvp in this process (never return: exec or _exit(127))
 int utils_process_wait(utils_process_t* process, utils_process_status_t* status); // waitpid
@@ -152,7 +153,7 @@ class Dup: private utils::security::observer::Observer<"Dup"> {
     Dup& operator=(Dup&& other);
     Dup(const int origin = -1, const int clone = -1);
     Dup(Dup&& other);
-    ~Dup() = default;
+    virtual ~Dup() = default;
 };
 ```
 
@@ -181,7 +182,7 @@ class Pipe: private utils::security::observer::Observer<"Pipe"> {
     Pipe(const std::array<int, 2>& fds);
     Pipe(const int read = -1, const int write = -1);
     Pipe(Pipe&& other);
-    ~Pipe();
+    virtual ~Pipe();
 };
 ```
 
@@ -206,7 +207,7 @@ class Poll: private utils::security::observer::Observer<"Poll"> {
     Poll& operator=(Poll&& other);
     Poll(int flags = EPOLL_CLOEXEC);
     Poll(Poll&& other);
-    ~Poll();
+    virtual ~Poll();
 };
 ```
 
@@ -226,7 +227,8 @@ struct Status {
 };
 class Process: private utils::security::observer::Observer<"Process"> {
     bool is(void) const;
-    pid_t spawn(void); // fork (Windows: FatalException UndefinedCall, no fork)
+    ("Process::spawn(void) is a fork: no equivalent on Windows, it aborts (FatalException UndefinedCall): use spawn(path, args)") pid_t spawn(void);
+    pid_t spawn(void); // fork
     pid_t spawn(const std::string& path, const std::vector<std::string>& args); // execvp (Windows: CreateProcess, only the fds 0, 1 & 2 can be dup)
     void replace(const std::string& path, const std::vector<std::string>& args); // execvp (Windows: _execvp) (never return: exec or _exit)
     utils::encapsulation::Status wait(void); // waitpid (Windows: WaitForSingleObject, never killed by a signal)
@@ -248,7 +250,7 @@ class Process: private utils::security::observer::Observer<"Process"> {
     Process& operator=(Process&& other);
     Process() = default;
     Process(Process&& other): utils::security::observer::Observer<"Process">(std::move(other)), _pipes;
-    ~Process(); // only the parent kill the child
+    virtual ~Process(); // only the parent kill the child
 };
 ```
 
@@ -330,7 +332,7 @@ class SharedMemory: private utils::security::observer::Observer<"SharedMemory"> 
     bool readable(const utils::encapsulation::shm::Id& id) const;
     SharedMemory(std::uint16_t ownership);
     SharedMemory(pid_t ownership = utils::platform::getpid());
-    ~SharedMemory();
+    virtual ~SharedMemory();
 };
 ```
 
@@ -350,6 +352,6 @@ class SharedObject: private utils::security::observer::Observer<"SharedObject"> 
     SharedObject& operator=(SharedObject&& other);
     SharedObject(const std::string& path);
     SharedObject(SharedObject&& other);
-    ~SharedObject() noexcept;
+    virtual ~SharedObject() noexcept;
 };
 ```

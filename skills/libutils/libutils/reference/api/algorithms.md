@@ -1,6 +1,6 @@
 # libutils `algorithms`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/algorithms/CApi.h`
 
@@ -9,8 +9,8 @@ C API of the algorithms of libutils: c2dmp-hsm (string similarity) & s.o.s (steg
 ```c
 #define C_API_SOS_MAGIC 0x22 // magic of the embedded payloads (fixed in the C API)
 #define C_API_SOS_DECL(name, ctype) // declares, for each type:
-    int utils_sos_embed_<name>(ctype* carrier, size_t count, const ctype* payload, size_t payload_count, const ctype* key, size_t key_count, int options); // options: C_API_SOS_OPTION_*
-    size_t utils_sos_extract_<name>(const ctype* carrier, size_t count, const ctype* key, size_t key_count, ctype* out, size_t max); // payload copied in out (max at most), returns its full count (0 on error)
+    _nodiscard _nothrow _read_write(1, 2) _read_only(3, 4) _read_only(5, 6) int utils_sos_embed_<name>(ctype* carrier, size_t count, const ctype* payload, size_t payload_count, const ctype* key, size_t key_count, int options); // options: C_API_SOS_OPTION_*
+    _nodiscard _nothrow _read_only(1, 2) _read_only(3, 4) _write_only(5, 6) size_t utils_sos_extract_<name>(const ctype* carrier, size_t count, const ctype* key, size_t key_count, ctype* out, size_t max); // payload copied in out (max at most), returns its full count (0 on error)
 
 // global
 typedef enum utils_sos_option { C_API_SOS_OPTION_NONE = 0, C_API_SOS_OPTION_NOISE = 1 << 0, C_API_SOS_OPTION_GLOBAL_NOISE = 1 << 1 };
@@ -28,9 +28,9 @@ Macros of the C API of the algorithms (definitions of the fixed types, expanded 
 
 ```cpp
 #define C_API_SOS_DEF(name, ctype) // declares, for each type:
-    int utils_sos_embed_<name>(ctype* carrier, size_t count, const ctype* payload, size_t payload_count, const ctype* key, size_t key_count, int options)
+    _nothrow int utils_sos_embed_<name>(ctype* carrier, size_t count, const ctype* payload, size_t payload_count, const ctype* key, size_t key_count, int options)
     {return sos_embed(carrier, count, payload, payload_count, key, key_count, options);}
-    size_t utils_sos_extract_<name>(const ctype* carrier, size_t count, const ctype* key, size_t key_count, ctype* out, size_t max)
+    _nothrow size_t utils_sos_extract_<name>(const ctype* carrier, size_t count, const ctype* key, size_t key_count, ctype* out, size_t max)
     {return sos_extract(carrier, count, key, key_count, out, max);}
 
 ```

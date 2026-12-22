@@ -1,6 +1,6 @@
 # libutils API index
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 Header path under `include/` (a project includes `<utils/utils.hpp>`, or `<utils/utils.h>` for the C API `*.h`, with the section defines). Details of a section: `api/<section>.md`.
 
@@ -76,7 +76,7 @@ Header path under `include/` (a project includes `<utils/utils.hpp>`, or `<utils
 
 | Header | Namespace | Public types / functions | Description |
 |---|---|---|---|
-| `utils/encapsulation/CApi.h` | `-` | `utils_dup_clear`, `utils_dup_close`, `utils_dup_close_clone`, `utils_dup_close_origin`, `utils_dup_create`, `utils_dup_destroy`, `utils_dup_get_clone`, `utils_dup_get_origin` ... | C API of utils::encapsulation: Dup, Pipe, Poll, Process, SharedObject & SharedMemory (C & C++ compatible) Every function that can fail returns UTILS_OK / UTILS_KO (or NULL / 0 / -1), details in utils_exception |
+| `utils/encapsulation/CApi.h` | `-` | `aborts`, `utils_dup_clear`, `utils_dup_close`, `utils_dup_close_clone`, `utils_dup_close_origin`, `utils_dup_create`, `utils_dup_destroy`, `utils_dup_get_clone` ... | C API of utils::encapsulation: Dup, Pipe, Poll, Process, SharedObject & SharedMemory (C & C++ compatible) Every function that can fail returns UTILS_OK / UTILS_KO (or NULL / 0 / -1), details in utils_exception |
 | `utils/encapsulation/CApi.hpp` | `-` | `utils_dup`, `utils_pipe`, `utils_poll`, `utils_process`, `utils_shared_object`, `utils_shm`, `utils_shm_messages` | Handles of the C API of utils::encapsulation (usable in c++ to get the object) |
 | `utils/encapsulation/Dup.hpp` | `utils::encapsulation` | `Dup` | Basic encapsulation for pipe |
 | `utils/encapsulation/Pipe.hpp` | `utils::encapsulation` | `Pipe` | Basic encapsulation for pipe |
@@ -117,6 +117,7 @@ Header path under `include/` (a project includes `<utils/utils.hpp>`, or `<utils
 | `utils/manip/smanip/codec/Base64Codec.hpp` | `utils::smanip::codec` | `Base64Codec` | Definition of the base 64 codec |
 | `utils/manip/smanip/codec/Codec.hpp` | `-` | - | Include for all the different codec |
 | `utils/manip/smanip/codec/ICodec.hpp` | `utils::smanip::codec` | `ICodec` | Declaration of the interface used for different codec (base64, ...) |
+| `utils/manip/smanip/demangle.hpp` | `utils::smanip` | `demangle` | Definition of the utils::smanip::demangle |
 | `utils/manip/smanip/format.hpp` | `utils::smanip` | `format` | Definition of the utils::smanip::format & explication |
 | `utils/manip/smanip/parser/AParser.hpp` | `utils::smanip::parser` | `AParser` | Declaration of the abstract used for different parser (2etp, ...) |
 | `utils/manip/smanip/parser/EETPParser.hpp` | `utils::smanip::parser` | `EETPContent`, `EETPParser` | Declaration of the parser used for the 2etp protocol |
@@ -188,12 +189,14 @@ Header path under `include/` (a project includes `<utils/utils.hpp>`, or `<utils
 | `utils/security/encryption/Key.hpp` | `-` | - | Include for all the different key |
 | `utils/security/encryption/RSAKey.hpp` | `utils::security::encryption` | `KeyPair`, `RSAKey` | Declaration of the key used for the RSA |
 | `utils/security/observer/ANotifier.hpp` | `utils::security::observer` | `ANotifier` | Abstract of the different notifiers |
-| `utils/security/observer/AObserver.hpp` | `utils::security::observer` | `AObserver` | Abstract version of the different observers |
+| `utils/security/observer/AObserver.hpp` | `utils::security::observer` | `AObserver`, `AObserver` | Abstract version of the different observers Empty with _NoObserver: nothing is stored nor registered |
 | `utils/security/observer/INotifier.hpp` | `utils::security::observer` | `INotifier` | Interface of the different notifiers |
 | `utils/security/observer/IObserver.hpp` | `utils::security::observer` | `IObserver` | Interface of the different observers |
 | `utils/security/observer/Instances.hpp` | `utils::security::observer::instances` | `id_handler`, `notifiers` | Different static instance used by the observer |
 | `utils/security/observer/MemoryLeakNotifier.hpp` | `utils::security::observer` | `MemoryLeakNotifier` | Notifier for meamory leak |
 | `utils/security/observer/Observer.hpp` | `utils::security::observer` | `Observer` | Observer used for the different warning |
+| `utils/security/observer/ObserverMode.hpp` | `utils::security::observer` | `observerModeLink` | Mode of the observers: enabled, or removed with _NoObserver (default outside Debug & Asan) The code and the library linked must use the same one, checked at the link |
+| `utils/security/observer/Trace.hpp` | `utils::security::observer`, `utils::security::observer::trace` | `Trace`, `Frame`, `capture`, `enable`, `enabled`, `format` | Creation trace of the observed instances, shown in the leak report (UTILS_OBSERVER_TRACE=1) Linux only, file:line need the debug info (-g) and llvm-symbolizer |
 | `utils/security/observer/UnsafeObserver.hpp` | `utils::security::observer` | `UnsafeObserver` | UnsafeObserver used for the different warning |
 
 ## system

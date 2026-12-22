@@ -1,6 +1,6 @@
 # libutils `network`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/network/CApi.h`
 
@@ -129,7 +129,7 @@ class Client: private utils::security::observer::Observer<"Client"> {
     utils::network::Status getStatus(void) const;
     Client() = default;
     Client(const std::shared_ptr<utils::network::ISocket>& socket, const utils::network::Address& address = {});
-    ~Client();
+    virtual ~Client();
 };
 ```
 
@@ -188,7 +188,7 @@ class Server: private utils::security::observer::Observer<"Server"> {
     utils::network::Status getStatus(void) const;
     Server() = default;
     Server(const std::shared_ptr<utils::network::ISocket>& socket, const utils::network::Address& address = {});
-    ~Server();
+    virtual ~Server();
 };
 ```
 

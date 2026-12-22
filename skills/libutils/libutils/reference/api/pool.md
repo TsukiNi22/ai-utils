@@ -1,6 +1,6 @@
 # libutils `pool`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/pool/CApi.h`
 
@@ -10,25 +10,25 @@ C API of utils::pool: clusters & middlewares (C & C++ compatible) The templates 
 #define C_API_CLUSTER_DECL(name, ctype) // declares, for each type:
     typedef struct utils_cluster_<name> utils_cluster_<name>_t;
     typedef int (*utils_cluster_<name>_fn_t)(ctype* element, void* data);
-    utils_cluster_<name>_t* utils_cluster_<name>_create(void); // NULL on error
-    void utils_cluster_<name>_destroy(utils_cluster_<name>_t* cluster); // NULL: nothing
-    int utils_cluster_<name>_spawn(utils_cluster_<name>_t* cluster, size_t n, ctype value); // n new elements set to value
-    int utils_cluster_<name>_kill(utils_cluster_<name>_t* cluster); // every element
-    int utils_cluster_<name>_kill_n(utils_cluster_<name>_t* cluster, size_t n); // the n last ones
-    size_t utils_cluster_<name>_size(const utils_cluster_<name>_t* cluster);
-    int utils_cluster_<name>_apply(utils_cluster_<name>_t* cluster, utils_cluster_<name>_fn_t fn, void* data); // fn on each element (stops at the first error)
+    _nodiscard _nothrow utils_cluster_<name>_t* utils_cluster_<name>_create(void); // NULL on error
+    _nothrow void utils_cluster_<name>_destroy(utils_cluster_<name>_t* cluster); // NULL: nothing
+    _nodiscard _nothrow int utils_cluster_<name>_spawn(utils_cluster_<name>_t* cluster, size_t n, ctype value); // n new elements set to value
+    _nodiscard _nothrow int utils_cluster_<name>_kill(utils_cluster_<name>_t* cluster); // every element
+    _nodiscard _nothrow int utils_cluster_<name>_kill_n(utils_cluster_<name>_t* cluster, size_t n); // the n last ones
+    _nodiscard _nothrow size_t utils_cluster_<name>_size(const utils_cluster_<name>_t* cluster);
+    _nodiscard _nothrow int utils_cluster_<name>_apply(utils_cluster_<name>_t* cluster, utils_cluster_<name>_fn_t fn, void* data); // fn on each element (stops at the first error)
 #define C_API_MIDDLEWARES_DECL(name, ctype) // declares, for each type:
     typedef struct utils_middlewares_<name> utils_middlewares_<name>_t;
     typedef int (*utils_middleware_<name>_t)(ctype arg, void* data);
-    utils_middlewares_<name>_t* utils_middlewares_<name>_create(void); // NULL on error
-    void utils_middlewares_<name>_destroy(utils_middlewares_<name>_t* middlewares); // NULL: nothing
-    int utils_middlewares_<name>_clear(utils_middlewares_<name>_t* middlewares);
-    int utils_middlewares_<name>_add_before(utils_middlewares_<name>_t* middlewares, utils_middleware_<name>_t fn, void* data);
-    int utils_middlewares_<name>_add_after(utils_middlewares_<name>_t* middlewares, utils_middleware_<name>_t fn, void* data);
-    int utils_middlewares_<name>_call_before(const utils_middlewares_<name>_t* middlewares, ctype arg); // error: MiddlewareCall with the info of the callback
-    int utils_middlewares_<name>_call_after(const utils_middlewares_<name>_t* middlewares, ctype arg);
-    size_t utils_middlewares_<name>_before_count(const utils_middlewares_<name>_t* middlewares);
-    size_t utils_middlewares_<name>_after_count(const utils_middlewares_<name>_t* middlewares);
+    _nodiscard _nothrow utils_middlewares_<name>_t* utils_middlewares_<name>_create(void); // NULL on error
+    _nothrow void utils_middlewares_<name>_destroy(utils_middlewares_<name>_t* middlewares); // NULL: nothing
+    _nodiscard _nothrow int utils_middlewares_<name>_clear(utils_middlewares_<name>_t* middlewares);
+    _nodiscard _nothrow int utils_middlewares_<name>_add_before(utils_middlewares_<name>_t* middlewares, utils_middleware_<name>_t fn, void* data);
+    _nodiscard _nothrow int utils_middlewares_<name>_add_after(utils_middlewares_<name>_t* middlewares, utils_middleware_<name>_t fn, void* data);
+    _nodiscard _nothrow int utils_middlewares_<name>_call_before(const utils_middlewares_<name>_t* middlewares, ctype arg); // error: MiddlewareCall with the info of the callback
+    _nodiscard _nothrow int utils_middlewares_<name>_call_after(const utils_middlewares_<name>_t* middlewares, ctype arg);
+    _nodiscard _nothrow size_t utils_middlewares_<name>_before_count(const utils_middlewares_<name>_t* middlewares);
+    _nodiscard _nothrow size_t utils_middlewares_<name>_after_count(const utils_middlewares_<name>_t* middlewares);
 
 // global
 typedef struct utils_cluster utils_cluster_t; // utils::pool::Cluster of bytes (an element = data + size)
@@ -77,13 +77,13 @@ Handles of the C API of utils::pool (usable in c++ to get the object)
 #define C_API_MIDDLEWARES_HANDLE(name, ctype) // declares, for each type:
     struct utils_middlewares_<name>: public utils_handle, public utils::pool::Middlewares<utils::type::c_api::cpp_t<ctype>, utils::type::c_api::cpp_t<ctype>> {};
 #define C_API_CLUSTER_DEF(name, ctype) // declares, for each type:
-    utils_cluster_<name>_t* utils_cluster_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_cluster_<name>_t* {return new utils_cluster_<name>_t();});};
-    void utils_cluster_<name>_destroy(utils_cluster_<name>_t* c) {(void)utils::exception::c_api::guard([&](void) {delete c;});};
-    int utils_cluster_<name>_spawn(utils_cluster_<name>_t* c, size_t n, ctype value) {return utils::exception::c_api::guard([&](void) {cluster(c).spawn(n, value);});};
-    int utils_cluster_<name>_kill(utils_cluster_<name>_t* c) {return utils::exception::c_api::guard([&](void) {cluster(c).kill();});};
-    int utils_cluster_<name>_kill_n(utils_cluster_<name>_t* c, size_t n) {return utils::exception::c_api::guard([&](void) {cluster(c).kill(n);});};
-    size_t utils_cluster_<name>_size(const utils_cluster_<name>_t* c) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return cluster(c).size();});};
-    int utils_cluster_<name>_apply(utils_cluster_<name>_t* c, utils_cluster_<name>_fn_t fn, void* data)
+    _nothrow utils_cluster_<name>_t* utils_cluster_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_cluster_<name>_t* {return new utils_cluster_<name>_t();});};
+    _nothrow void utils_cluster_<name>_destroy(utils_cluster_<name>_t* c) {(void)utils::exception::c_api::guard([&](void) {delete c;});};
+    _nothrow int utils_cluster_<name>_spawn(utils_cluster_<name>_t* c, size_t n, ctype value) {return utils::exception::c_api::guard([&](void) {cluster(c).spawn(n, value);});};
+    _nothrow int utils_cluster_<name>_kill(utils_cluster_<name>_t* c) {return utils::exception::c_api::guard([&](void) {cluster(c).kill();});};
+    _nothrow int utils_cluster_<name>_kill_n(utils_cluster_<name>_t* c, size_t n) {return utils::exception::c_api::guard([&](void) {cluster(c).kill(n);});};
+    _nothrow size_t utils_cluster_<name>_size(const utils_cluster_<name>_t* c) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return cluster(c).size();});};
+    _nothrow int utils_cluster_<name>_apply(utils_cluster_<name>_t* c, utils_cluster_<name>_fn_t fn, void* data)
     {
     return utils::exception::c_api::guard([&](void) {
     utils::pool::Cluster<ctype>& self = cluster(c);
@@ -92,30 +92,30 @@ Handles of the C API of utils::pool (usable in c++ to get the object)
     });
     }
 #define C_API_MIDDLEWARES_DEF(name, ctype) // declares, for each type:
-    utils_middlewares_<name>_t* utils_middlewares_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_middlewares_<name>_t* {return new utils_middlewares_<name>_t();});};
-    void utils_middlewares_<name>_destroy(utils_middlewares_<name>_t* m) {(void)utils::exception::c_api::guard([&](void) {delete m;});};
-    int utils_middlewares_<name>_clear(utils_middlewares_<name>_t* m) {return utils::exception::c_api::guard([&](void) {middlewares(m).clear();});};
-    int utils_middlewares_<name>_add_before(utils_middlewares_<name>_t* m, utils_middleware_<name>_t fn, void* data)
+    _nothrow utils_middlewares_<name>_t* utils_middlewares_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_middlewares_<name>_t* {return new utils_middlewares_<name>_t();});};
+    _nothrow void utils_middlewares_<name>_destroy(utils_middlewares_<name>_t* m) {(void)utils::exception::c_api::guard([&](void) {delete m;});};
+    _nothrow int utils_middlewares_<name>_clear(utils_middlewares_<name>_t* m) {return utils::exception::c_api::guard([&](void) {middlewares(m).clear();});};
+    _nothrow int utils_middlewares_<name>_add_before(utils_middlewares_<name>_t* m, utils_middleware_<name>_t fn, void* data)
     {
     return utils::exception::c_api::guard([&](void) {
     (void)utils::exception::c_api::not_null(fn, "middleware");
     middlewares(m).addBefore([fn, data](utils::type::c_api::cpp_t<ctype> arg) {call([&](void) {return fn(utils::type::c_api::Storage<ctype>::c(arg), data);});});
     });
     }
-    int utils_middlewares_<name>_add_after(utils_middlewares_<name>_t* m, utils_middleware_<name>_t fn, void* data)
+    _nothrow int utils_middlewares_<name>_add_after(utils_middlewares_<name>_t* m, utils_middleware_<name>_t fn, void* data)
     {
     return utils::exception::c_api::guard([&](void) {
     (void)utils::exception::c_api::not_null(fn, "middleware");
     middlewares(m).addAfter([fn, data](utils::type::c_api::cpp_t<ctype> arg) {call([&](void) {return fn(utils::type::c_api::Storage<ctype>::c(arg), data);});});
     });
     }
-    int utils_middlewares_<name>_call_before(const utils_middlewares_<name>_t* m, ctype arg)
+    _nothrow int utils_middlewares_<name>_call_before(const utils_middlewares_<name>_t* m, ctype arg)
     {return utils::exception::c_api::guard([&](void) {middlewares(m).callBefore(utils::type::c_api::Storage<ctype>::cpp(arg));});}
-    int utils_middlewares_<name>_call_after(const utils_middlewares_<name>_t* m, ctype arg)
+    _nothrow int utils_middlewares_<name>_call_after(const utils_middlewares_<name>_t* m, ctype arg)
     {return utils::exception::c_api::guard([&](void) {middlewares(m).callAfter(utils::type::c_api::Storage<ctype>::cpp(arg));});}
-    size_t utils_middlewares_<name>_before_count(const utils_middlewares_<name>_t* m)
+    _nothrow size_t utils_middlewares_<name>_before_count(const utils_middlewares_<name>_t* m)
     {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {const utils_middlewares_<name>_t& self = middlewares(m); std::shared_lock lock(self._lock); return self.before.size();});}
-    size_t utils_middlewares_<name>_after_count(const utils_middlewares_<name>_t* m)
+    _nothrow size_t utils_middlewares_<name>_after_count(const utils_middlewares_<name>_t* m)
     {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {const utils_middlewares_<name>_t& self = middlewares(m); std::shared_lock lock(self._lock); return self.after.size();});}
 
 // global
@@ -148,7 +148,7 @@ template<typename T> class Cluster: private utils::security::observer::Observer<
     Cluster& operator=(Cluster&& other) = default;
     Cluster() = default;
     Cluster(Cluster&& other) = default;
-    ~Cluster() = default;
+    virtual ~Cluster() = default;
 };
 ```
 
@@ -195,7 +195,7 @@ template<typename T, typename U> class Middlewares: private utils::security::obs
     Middlewares() = default;
     Middlewares(const Middlewares& other);
     Middlewares(Middlewares&& other);
-    ~Middlewares() = default;
+    virtual ~Middlewares() = default;
 };
 ```
 
@@ -222,7 +222,7 @@ template<typename T> class Middlewares<T, void>: private utils::security::observ
     Middlewares() = default;
     Middlewares(const Middlewares& other);
     Middlewares(Middlewares&& other);
-    ~Middlewares() = default;
+    virtual ~Middlewares() = default;
 };
 ```
 
@@ -249,7 +249,7 @@ template<typename U> class Middlewares<void, U>: private utils::security::observ
     Middlewares() = default;
     Middlewares(const Middlewares& other);
     Middlewares(Middlewares&& other);
-    ~Middlewares() = default;
+    virtual ~Middlewares() = default;
 };
 ```
 
@@ -276,6 +276,6 @@ template<> class Middlewares<void, void>: private utils::security::observer::Obs
     Middlewares() = default;
     Middlewares(const Middlewares& other);
     Middlewares(Middlewares&& other);
-    ~Middlewares() = default;
+    virtual ~Middlewares() = default;
 };
 ```

@@ -1,6 +1,6 @@
 # libutils `root`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/utils.h`
 
@@ -44,7 +44,7 @@ Main include for every part of the utils lib that has a C API (C & C++ compatibl
 #define _C2DMP
 #define _SOS
 #define _Encryption
-#define _Observer // This define is just to show the obervers exist (need hard import to use)
+#define _Observer
 
 ```
 
@@ -59,20 +59,24 @@ Main include for every part of the utils lib
 #define BACKWARD_COMPATIBILITY_WARNING // Things that still here but soon will potentialy be removed (only keep for backward compatibility)
 #define LINKER_WARNING // Linker requirement
 #define USAGE_WARNING // Things that should be used carfully
+#define MISSING_WARNING // Removed thing that could be missing for some usage or other
 #define BASE64CODEC_LINKER_WARNING
 #define RSAKEY_LINKER_WARNING
 #define AESKEY_LINKER_WARNING
 #define FATALEXCEPTION_USAGE_WARNING
 #define EETPPARSER_USAGE_WARNING
+#define OBSERVER_MISSING_WARNING
 #define NO_DEPRECATED_WARNING // _deprecated(...)
 #define NO_BACKWARD_COMPATIBILITY_WARNING // Things that still here but soon will potentialy be removed (only keep for backward compatibility)
 #define NO_LINKER_WARNING // Linker requirement
 #define NO_USAGE_WARNING // Things that should be used carfully
+#define NO_MISSING_WARNING // Removed thing that could be missing for some usage or other
 #define NO_BASE64CODEC_LINKER_WARNING
 #define NO_RSAKEY_LINKER_WARNING
 #define NO_AESKEY_LINKER_WARNING
 #define NO_FATALEXCEPTION_USAGE_WARNING
 #define NO_EETPPARSER_USAGE_WARNING
+#define NO_OBSERVER_MISSING_WARNING
 #define _Utils
 #define _Handling
 #define _Attribute
@@ -104,7 +108,7 @@ Main include for every part of the utils lib
 #define _C2DMP
 #define _SOS
 #define _Encryption
-#define _Observer // This define is just to show the obervers exist (need hard import to use)
+#define _Observer
 
 ```
 

@@ -1,6 +1,6 @@
 # libutils `security`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/security/CApi.h`
 
@@ -47,6 +47,8 @@ bool utils_rsa_key_has_get_overload(const utils_rsa_key_t* key);
 utils_observer_t* utils_observer_create(const char* instance, bool safe_mode); // linked to the notifiers, NULL on error
 void utils_observer_destroy(utils_observer_t* observer); // NULL: nothing (unlinked)
 int utils_observer_trigger(void); // force every notifier to check its status now (memory leak: report the instances still linked)
+void utils_observer_trace_enable(bool status); // observers created from now on, the captured traces are kept
+bool utils_observer_trace_enabled(void);
 ```
 
 ## `utils/security/CApi.hpp`
@@ -233,7 +235,7 @@ class ANotifier: public utils::security::observer::INotifier {
 
 ## `utils/security/observer/AObserver.hpp`
 
-Abstract version of the different observers
+Abstract version of the different observers Empty with _NoObserver: nothing is stored nor registered
 
 Namespace: `utils::security::observer`
 
@@ -246,6 +248,14 @@ template<utils::smanip::FixedString instance = "[unknown]", bool safe_mode = tru
     AObserver(const AObserver& other);
     AObserver(AObserver&& other);
     ~AObserver();
+};
+template<utils::smanip::FixedString instance = "[unknown]", bool safe_mode = true> class AObserver {
+    AObserver& operator=(const AObserver& other) = default;
+    AObserver& operator=(AObserver&& other) = default;
+    AObserver() = default;
+    AObserver(const AObserver& other) = default;
+    AObserver(AObserver&& other) = default;
+    ~AObserver() = default;
 };
 ```
 
@@ -328,6 +338,47 @@ template<utils::smanip::FixedString instance> class Observer: public utils::secu
     Observer(Observer&& other) = default;
     ~Observer() = default;
 };
+```
+
+## `utils/security/observer/ObserverMode.hpp`
+
+Mode of the observers: enabled, or removed with _NoObserver (default outside Debug & Asan) The code and the library linked must use the same one, checked at the link
+
+Namespace: `utils::security::observer`
+
+```cpp
+#define OBSERVER_MODE_SYMBOL libutils_observer_mismatch__library_built_with_observers__remove_D_NoObserver
+#define OBSERVER_MODE_SYMBOL libutils_observer_mismatch__library_built_without_observers__add_D_NoObserver
+
+// global
+extern "C" const char OBSERVER_MODE_SYMBOL;
+// namespace utils::security::observer
+[[gnu::constructor, gnu::used]] static void observerModeLink(void);
+```
+
+## `utils/security/observer/Trace.hpp`
+
+Creation trace of the observed instances, shown in the leak report (UTILS_OBSERVER_TRACE=1) Linux only, file:line need the debug info (-g) and llvm-symbolizer
+
+Namespace: `utils::security::observer`, `utils::security::observer::trace`
+
+```cpp
+// namespace utils::security::observer
+struct Trace {
+    std::array<void*, 24> frames{}; // raw addresses, translated only at the report
+    std::size_t count = 0; // 0 = not captured
+};
+// namespace utils::security::observer::trace
+struct Frame {
+    std::string function;
+    std::string place; // basename:line:column, or module+0xoffset without debug info
+    std::string file; // path of the source, empty without debug info
+};
+using Cache = std::unordered_map<void*, std::vector<utils::security::observer::trace::Frame>>; // an address is translated once
+bool enabled(void) noexcept;
+void enable(const bool status) noexcept; // instances created from now on, the captured traces are kept
+utils::security::observer::Trace capture(void) noexcept; // call stack of the caller, empty if not supported
+std::string format(const utils::security::observer::Trace& trace, utils::security::observer::trace::Cache& cache); // one line per frame, up to the main
 ```
 
 ## `utils/security/observer/UnsafeObserver.hpp`

@@ -1,6 +1,6 @@
 # libutils `attribute`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/attribute/Attribute.hpp`
 
@@ -59,6 +59,7 @@ Different attribute used for optimisation & other thing Version for c++20 and ab
 #define _cold [[gnu::cold]] // Signal a function that has a small number of use
 #define _const [[gnu::const]] // Function without side effect that only reads its arguments (no memory)
 #define _pure [[gnu::pure]] // Function without side effect that can read the memory
+#define _nothrow [[gnu::nothrow]] // Signal a function that never throws an exception (the C API)
 #define _assume(expr) __builtin_assume(expr)
 #define _assume(expr) __attribute__((assume(expr)))
 #define _assume(expr) ((expr) ? (void)0 : __builtin_unreachable()) // expr evaluated
@@ -70,6 +71,16 @@ Different attribute used for optimisation & other thing Version for c++20 and ab
 #define _expect(c, v) __builtin_expect(c, v) // Signal a condition that has a high probability of having the given value
 #define _format(archetype, i_fmt, i_args) [[gnu::format(archetype, i_fmt, i_args)]] // Check the format string of the given argument (printf, scanf, ...) against the arguments from i_args
 #define _sentinel [[gnu::sentinel]] // Warn when a variadic function is not ended by a NULL
+#define _warning(msg) [[gnu::warning(msg)]] // Warn at the compilation when the function is called
+#define _error(msg) [[gnu::error(msg)]] // Fail the compilation when the function is called
+#define _fd_arg(i_fd) [[gnu::fd_arg(i_fd)]] // Signal an open file descriptor in the given argument
+#define _fd_arg_read(i_fd) [[gnu::fd_arg_read(i_fd)]] // Signal a file descriptor open for reading in the given argument
+#define _fd_arg_write(i_fd) [[gnu::fd_arg_write(i_fd)]] // Signal a file descriptor open for writing in the given argument
+#define _fd_arg(i_fd) // Not supported by clang and gcc < 13
+#define _fd_arg_read(i_fd) // Not supported by clang and gcc < 13
+#define _fd_arg_write(i_fd) // Not supported by clang and gcc < 13
+#define _null_terminated_string_arg(i_str) [[gnu::null_terminated_string_arg(i_str)]] // Signal a '\0' terminated string in the given argument
+#define _null_terminated_string_arg(i_str) // Not supported by clang and gcc < 14
 #define _noaddress [[no_unique_address]] // Remove unique address for elements
 #define _packed [[gnu::packed]] // Remove the memory padding in a struct
 #define _malloc [[gnu::malloc]] // Signal a function that return a new memory (no alias)
@@ -77,10 +88,15 @@ Different attribute used for optimisation & other thing Version for c++20 and ab
 #define _alloc_size_mul(i_mul, i_size) [[gnu::alloc_size(i_mul, i_size)]] // Signal a malloc of the given size in the argument multiply by another argument
 #define _nonnull(i_ptr) [[gnu::nonnull(i_ptr)]] // Warn on given null value on the given argument
 #define _returns_nonnull [[gnu::returns_nonnull]] // Signal a function that never return a null pointer
+#define _assume_aligned(i_align) [[gnu::assume_aligned(i_align)]] // Signal a returned pointer aligned on i_align bytes
 #define _read_only(i_ptr, i_size) // Not supported by clang
 #define _write_only(i_ptr, i_size) // Not supported by clang
+#define _read_write(i_ptr, i_size) // Not supported by clang
 #define _read_only(i_ptr, i_size) [[gnu::access(read_only, i_ptr, i_size)]] // Set the mode of a ptr in the argument so that it can only be readed in the limit of the size
 #define _write_only(i_ptr, i_size) [[gnu::access(write_only, i_ptr, i_size)]] // Set the mode of a ptr in the argument so that it can only be writed in the limit of the size
+#define _read_write(i_ptr, i_size) [[gnu::access(read_write, i_ptr, i_size)]] // Set the mode of a ptr in the argument so that it can be readed & writed in the limit of the size
+#define _lifetimebound [[clang::lifetimebound]] // Warn when the returned reference outlives the object (after the cv of a method) or the given argument
+#define _lifetimebound // Only supported by clang
 
 ```
 
@@ -156,8 +172,8 @@ Namespace: `std`
 #define _alignas(n) // Not available with this compiler
 
 // namespace std
-constexpr std::size_t hardware_destructive_interference_size = 64; // xstyle: ignore CPP-NAMESPACE-INDENT (fallback in the include region)
-constexpr std::size_t hardware_constructive_interference_size = 64; // xstyle: ignore CPP-NAMESPACE-INDENT
+constexpr std::size_t hardware_destructive_interference_size = 64;
+constexpr std::size_t hardware_constructive_interference_size = 64;
 ```
 
 ## `utils/attribute/fallback.hpp`

@@ -1,6 +1,6 @@
 # libutils `arguments`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/arguments/ArgParser.hpp`
 
@@ -48,7 +48,7 @@ class ArgParser: private utils::security::observer::Observer<"ArgParser"> {
     const std::unordered_map<std::string, utils::arguments::Option>& getOptions(void) const;
     const std::unordered_map<std::string, utils::arguments::Flag>& getFlags(void) const;
     ArgParser(const std::string& binary = "[None]", const std::string& description = "...");
-    ~ArgParser() = default;
+    virtual ~ArgParser() = default;
 };
 ```
 
@@ -98,10 +98,10 @@ C API of utils::arguments: ArgParser (usages, options, flags, parsing) & Setting
 
 ```c
 #define C_API_SETTINGS_DECL(name, ctype) // declares, for each type:
-    int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value); // an existing one is refused
-    int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force); // force: override an existing one
-    int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value); // UTILS_KO: unknown id or another type
-    bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id);
+    _nodiscard _nothrow _null_terminated_string_arg(2) int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value); // an existing one is refused
+    _nodiscard _nothrow _null_terminated_string_arg(2) int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force); // force: override an existing one
+    _nodiscard _nothrow _null_terminated_string_arg(2) int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value); // UTILS_KO: unknown id or another type
+    _nodiscard _nothrow _null_terminated_string_arg(2) bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id);
 
 // global
 typedef struct utils_argparser utils_argparser_t; // utils::arguments::ArgParser
@@ -201,25 +201,25 @@ Handles of the C API of utils::arguments (usable in c++ to get the object)
 
 ```cpp
 #define C_API_SETTINGS_DEF(name, ctype) // declares, for each type:
-    int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value)
+    _nothrow int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value)
     {return utils::exception::c_api::guard([&](void) {store(settings_of(settings), id, utils::type::c_api::Storage<ctype>::cpp(value), true, false);});}
-    int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force)
+    _nothrow int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force)
     {return utils::exception::c_api::guard([&](void) {store(settings_of(settings), id, utils::type::c_api::Storage<ctype>::cpp(value), false, force);});}
-    int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value)
+    _nothrow int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value)
     {
     return utils::exception::c_api::guard([&](void) {
     ctype& res = utils::exception::c_api::not_null_ref(value, "value");
     res = utils::type::c_api::Storage<ctype>::c(settings_of(settings).template get<utils::type::c_api::cpp_t<ctype>>(utils::exception::c_api::not_null(id, "id")));
     });
     }
-    bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
+    _nothrow bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
     {return utils::exception::c_api::guard_fallback(false, [&](void) -> bool {return setting_is<utils::type::c_api::cpp_t<ctype>>(settings, id);});}
 #define C_API_SETTINGS_CAST_DEF(name, ctype, cpptype, to_cpp, to_c) // declares, for each type:
-    int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value)
+    _nothrow int utils_settings_add_<name>(utils_settings_t* settings, const char* id, ctype value)
     {return utils::exception::c_api::guard([&](void) {store(settings_of(settings), id, cpptype(to_cpp), true, false);});}
-    int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force)
+    _nothrow int utils_settings_set_<name>(utils_settings_t* settings, const char* id, ctype value, bool force)
     {return utils::exception::c_api::guard([&](void) {store(settings_of(settings), id, cpptype(to_cpp), false, force);});}
-    int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value)
+    _nothrow int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, ctype* value)
     {
     return utils::exception::c_api::guard([&](void) {
     ctype& res = utils::exception::c_api::not_null_ref(value, "value");
@@ -227,17 +227,17 @@ Handles of the C API of utils::arguments (usable in c++ to get the object)
     res = (to_c);
     });
     }
-    bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
+    _nothrow bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
     {return utils::exception::c_api::guard_fallback(false, [&](void) -> bool {return setting_is<cpptype>(settings, id);});}
 #define C_API_SETTINGS_STRING_DEF(name, ctype, cpptype) // declares, for each type:
-    int utils_settings_set_<name>(utils_settings_t* settings, const char* id, const ctype* str, size_t size, bool force)
+    _nothrow int utils_settings_set_<name>(utils_settings_t* settings, const char* id, const ctype* str, size_t size, bool force)
     {
     return utils::exception::c_api::guard([&](void) {
     if (size > 0) (void)utils::exception::c_api::not_null(str, "string");
     store(settings_of(settings), id, (size > 0 ? cpptype(reinterpret_cast<const cpptype::value_type*>(str), size) : cpptype()), false, force);
     });
     }
-    int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, const ctype** str, size_t* size)
+    _nothrow int utils_settings_get_<name>(const utils_settings_t* settings, const char* id, const ctype** str, size_t* size)
     {
     return utils::exception::c_api::guard([&](void) {
     const ctype*& res = utils::exception::c_api::not_null_ref(str, "string");
@@ -246,7 +246,7 @@ Handles of the C API of utils::arguments (usable in c++ to get the object)
     if (size) *size = stored.size();
     });
     }
-    bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
+    _nothrow bool utils_settings_is_<name>(const utils_settings_t* settings, const char* id)
     {return utils::exception::c_api::guard_fallback(false, [&](void) -> bool {return setting_is<cpptype>(settings, id);});}
 
 // global
@@ -269,7 +269,6 @@ Namespace: `utils::arguments`
 
 ```cpp
 // namespace utils::arguments
-std::string demangle(const char* mangledName);
 class Setting: private utils::security::observer::Observer<"Setting"> {
     template<typename T> const T& get(void) const;
     template<typename T> T& get(void); // edit in place
@@ -281,6 +280,7 @@ class Setting: private utils::security::observer::Observer<"Setting"> {
     Setting(Setting&& other) = default;
     ~Setting() = default;
 };
+std::string demangle(const char* mangledName);
 ```
 
 ## `utils/arguments/Settings.hpp`
@@ -315,7 +315,7 @@ class Settings: private utils::security::observer::Observer<"Settings"> {
     const utils::arguments::Setting& operator[](std::string_view id) const;
     Settings() = default;
     Settings(Settings&& other) = default;
-    ~Settings() = default;
+    virtual ~Settings() = default;
 };
 ```
 

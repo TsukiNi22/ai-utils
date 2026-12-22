@@ -1,6 +1,6 @@
 # libutils `type`
 
-Generated from libutils `v5.0.0` (commit `c129a5e`, 2026-11-27) by `scripts/gen_api.py`, do not edit by hand.
+Generated from libutils `v5.3.1` (commit `6f4ce63`, 2026-12-20) by `scripts/gen_api.py`, do not edit by hand.
 
 ## `utils/type/CApi.h`
 
@@ -12,97 +12,97 @@ C API of utils::type: Freezable / Worker of any handle, vectors, matrices & bidi
     type x;
     type y;
     } utils_vector2_<name>_t;
-    utils_vector2_<name>_t utils_vector2_<name>_add(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_sub(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_mul(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_div(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_add_scalar(utils_vector2_<name>_t v, type s);
-    utils_vector2_<name>_t utils_vector2_<name>_sub_scalar(utils_vector2_<name>_t v, type s);
-    utils_vector2_<name>_t utils_vector2_<name>_mul_scalar(utils_vector2_<name>_t v, type s);
-    utils_vector2_<name>_t utils_vector2_<name>_div_scalar(utils_vector2_<name>_t v, type s);
-    utils_vector2_<name>_t utils_vector2_<name>_neg(utils_vector2_<name>_t v);
-    utils_vector2_<name>_t utils_vector2_<name>_min(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_max(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_clamp(utils_vector2_<name>_t v, utils_vector2_<name>_t min, utils_vector2_<name>_t max);
-    utils_vector2_<name>_t utils_vector2_<name>_sign(utils_vector2_<name>_t v);
-    utils_vector2_<name>_t utils_vector2_<name>_normalize(utils_vector2_<name>_t v); // zero vector: kept
-    type utils_vector2_<name>_dot(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    type utils_vector2_<name>_cross(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    type utils_vector2_<name>_length(utils_vector2_<name>_t v); // truncated for the integer types
-    type utils_vector2_<name>_length_squared(utils_vector2_<name>_t v);
-    bool utils_vector2_<name>_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    bool utils_vector2_<name>_less(utils_vector2_<name>_t a, utils_vector2_<name>_t b); // like operator< of the c++
-    bool utils_vector2_<name>_less_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    bool utils_vector2_<name>_greater(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    bool utils_vector2_<name>_greater_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    type utils_vector2_<name>_get(utils_vector2_<name>_t v, size_t index); // 0 on error (index >= 2)
-    int utils_vector2_<name>_set(utils_vector2_<name>_t* v, size_t index, type value);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_add(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_sub(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_mul(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_div(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_add_scalar(utils_vector2_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_sub_scalar(utils_vector2_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_mul_scalar(utils_vector2_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_div_scalar(utils_vector2_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_neg(utils_vector2_<name>_t v);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_min(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_max(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_clamp(utils_vector2_<name>_t v, utils_vector2_<name>_t min, utils_vector2_<name>_t max);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_sign(utils_vector2_<name>_t v);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_normalize(utils_vector2_<name>_t v); // zero vector: kept
+    _nodiscard _nothrow type utils_vector2_<name>_dot(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow type utils_vector2_<name>_cross(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow type utils_vector2_<name>_length(utils_vector2_<name>_t v); // truncated for the integer types
+    _nodiscard _nothrow type utils_vector2_<name>_length_squared(utils_vector2_<name>_t v);
+    _nodiscard _nothrow bool utils_vector2_<name>_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow bool utils_vector2_<name>_less(utils_vector2_<name>_t a, utils_vector2_<name>_t b); // like operator< of the c++
+    _nodiscard _nothrow bool utils_vector2_<name>_less_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow bool utils_vector2_<name>_greater(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow bool utils_vector2_<name>_greater_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow type utils_vector2_<name>_get(utils_vector2_<name>_t v, size_t index); // 0 on error (index >= 2)
+    _nodiscard _nothrow int utils_vector2_<name>_set(utils_vector2_<name>_t* v, size_t index, type value);
 #define C_API_VECTOR2_INT_DECL(name, type) // declares, for each type:
-    utils_vector2_<name>_t utils_vector2_<name>_and(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_or(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
-    utils_vector2_<name>_t utils_vector2_<name>_xor(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_and(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_or(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
+    _nodiscard _nothrow utils_vector2_<name>_t utils_vector2_<name>_xor(utils_vector2_<name>_t a, utils_vector2_<name>_t b);
 #define C_API_VECTOR3_DECL(name, type) // declares, for each type:
     typedef struct utils_vector3_<name> {
     type x;
     type y;
     type z;
     } utils_vector3_<name>_t;
-    utils_vector3_<name>_t utils_vector3_<name>_add(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_sub(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_mul(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_div(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_add_scalar(utils_vector3_<name>_t v, type s);
-    utils_vector3_<name>_t utils_vector3_<name>_sub_scalar(utils_vector3_<name>_t v, type s);
-    utils_vector3_<name>_t utils_vector3_<name>_mul_scalar(utils_vector3_<name>_t v, type s);
-    utils_vector3_<name>_t utils_vector3_<name>_div_scalar(utils_vector3_<name>_t v, type s);
-    utils_vector3_<name>_t utils_vector3_<name>_neg(utils_vector3_<name>_t v);
-    utils_vector3_<name>_t utils_vector3_<name>_min(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_max(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_clamp(utils_vector3_<name>_t v, utils_vector3_<name>_t min, utils_vector3_<name>_t max);
-    utils_vector3_<name>_t utils_vector3_<name>_sign(utils_vector3_<name>_t v);
-    utils_vector3_<name>_t utils_vector3_<name>_normalize(utils_vector3_<name>_t v); // zero vector: kept
-    utils_vector3_<name>_t utils_vector3_<name>_cross(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    type utils_vector3_<name>_dot(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    type utils_vector3_<name>_length(utils_vector3_<name>_t v); // truncated for the integer types
-    type utils_vector3_<name>_length_squared(utils_vector3_<name>_t v);
-    bool utils_vector3_<name>_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    bool utils_vector3_<name>_less(utils_vector3_<name>_t a, utils_vector3_<name>_t b); // like operator< of the c++
-    bool utils_vector3_<name>_less_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    bool utils_vector3_<name>_greater(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    bool utils_vector3_<name>_greater_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    type utils_vector3_<name>_get(utils_vector3_<name>_t v, size_t index); // 0 on error (index >= 3)
-    int utils_vector3_<name>_set(utils_vector3_<name>_t* v, size_t index, type value);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_add(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_sub(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_mul(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_div(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_add_scalar(utils_vector3_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_sub_scalar(utils_vector3_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_mul_scalar(utils_vector3_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_div_scalar(utils_vector3_<name>_t v, type s);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_neg(utils_vector3_<name>_t v);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_min(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_max(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_clamp(utils_vector3_<name>_t v, utils_vector3_<name>_t min, utils_vector3_<name>_t max);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_sign(utils_vector3_<name>_t v);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_normalize(utils_vector3_<name>_t v); // zero vector: kept
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_cross(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow type utils_vector3_<name>_dot(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow type utils_vector3_<name>_length(utils_vector3_<name>_t v); // truncated for the integer types
+    _nodiscard _nothrow type utils_vector3_<name>_length_squared(utils_vector3_<name>_t v);
+    _nodiscard _nothrow bool utils_vector3_<name>_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow bool utils_vector3_<name>_less(utils_vector3_<name>_t a, utils_vector3_<name>_t b); // like operator< of the c++
+    _nodiscard _nothrow bool utils_vector3_<name>_less_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow bool utils_vector3_<name>_greater(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow bool utils_vector3_<name>_greater_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow type utils_vector3_<name>_get(utils_vector3_<name>_t v, size_t index); // 0 on error (index >= 3)
+    _nodiscard _nothrow int utils_vector3_<name>_set(utils_vector3_<name>_t* v, size_t index, type value);
 #define C_API_VECTOR3_INT_DECL(name, type) // declares, for each type:
-    utils_vector3_<name>_t utils_vector3_<name>_and(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_or(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
-    utils_vector3_<name>_t utils_vector3_<name>_xor(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_and(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_or(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
+    _nodiscard _nothrow utils_vector3_<name>_t utils_vector3_<name>_xor(utils_vector3_<name>_t a, utils_vector3_<name>_t b);
 #define C_API_MATRIX_OP2_DECL(name, op, arg) // declares, for each type:
-    utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a, arg);
-    int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, arg, utils_matrix_<name>_t* out);
-    int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a, arg);
+    _nodiscard _nothrow utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a, arg);
+    _nodiscard _nothrow int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, arg, utils_matrix_<name>_t* out);
+    _nodiscard _nothrow int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a, arg);
 #define C_API_MATRIX_OP1_DECL(name, op) // declares, for each type:
-    utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a);
-    int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, utils_matrix_<name>_t* out);
-    int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a);
+    _nodiscard _nothrow utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a);
+    _nodiscard _nothrow int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, utils_matrix_<name>_t* out);
+    _nodiscard _nothrow int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a);
 #define C_API_MATRIX_DECL(name, type) // declares, for each type:
     typedef struct utils_matrix_<name> utils_matrix_<name>_t;
-    utils_matrix_<name>_t* utils_matrix_<name>_create(size_t rows, size_t cols); // every value at 0, NULL on error
-    utils_matrix_<name>_t* utils_matrix_<name>_copy(const utils_matrix_<name>_t* m); // NULL on error
-    void utils_matrix_<name>_destroy(utils_matrix_<name>_t* m); // NULL: nothing
-    size_t utils_matrix_<name>_rows(const utils_matrix_<name>_t* m);
-    size_t utils_matrix_<name>_cols(const utils_matrix_<name>_t* m);
-    int utils_matrix_<name>_get(const utils_matrix_<name>_t* m, size_t x, size_t y, type* value);
-    int utils_matrix_<name>_set(utils_matrix_<name>_t* m, size_t x, size_t y, type value);
-    int utils_matrix_<name>_set_values(utils_matrix_<name>_t* m, const type* values, size_t count, size_t x, size_t y); // row by row from (x, y)
-    size_t utils_matrix_<name>_row_r(const utils_matrix_<name>_t* m, size_t n, type* buf, size_t count); // copied in buf (count max), returns the full length (0 on error)
-    size_t utils_matrix_<name>_col_r(const utils_matrix_<name>_t* m, size_t n, type* buf, size_t count);
-    int utils_matrix_<name>_swap(utils_matrix_<name>_t* m, size_t ax, size_t ay, size_t bx, size_t by);
-    int utils_matrix_<name>_swap_row(utils_matrix_<name>_t* m, size_t a, size_t b);
-    int utils_matrix_<name>_swap_col(utils_matrix_<name>_t* m, size_t a, size_t b);
-    int utils_matrix_<name>_clear(utils_matrix_<name>_t* m); // every value at 0
-    int utils_matrix_<name>_det(const utils_matrix_<name>_t* m, type* value); // square only
-    int utils_matrix_<name>_trace(const utils_matrix_<name>_t* m, type* value); // square only
-    bool utils_matrix_<name>_equal(const utils_matrix_<name>_t* a, const utils_matrix_<name>_t* b);
+    _nodiscard _nothrow utils_matrix_<name>_t* utils_matrix_<name>_create(size_t rows, size_t cols); // every value at 0, NULL on error
+    _nodiscard _nothrow utils_matrix_<name>_t* utils_matrix_<name>_copy(const utils_matrix_<name>_t* m); // NULL on error
+    _nothrow void utils_matrix_<name>_destroy(utils_matrix_<name>_t* m); // NULL: nothing
+    _nodiscard _nothrow size_t utils_matrix_<name>_rows(const utils_matrix_<name>_t* m);
+    _nodiscard _nothrow size_t utils_matrix_<name>_cols(const utils_matrix_<name>_t* m);
+    _nodiscard _nothrow int utils_matrix_<name>_get(const utils_matrix_<name>_t* m, size_t x, size_t y, type* value);
+    _nodiscard _nothrow int utils_matrix_<name>_set(utils_matrix_<name>_t* m, size_t x, size_t y, type value);
+    _nodiscard _nothrow _read_only(2, 3) int utils_matrix_<name>_set_values(utils_matrix_<name>_t* m, const type* values, size_t count, size_t x, size_t y); // row by row from (x, y)
+    _nodiscard _nothrow _write_only(3, 4) size_t utils_matrix_<name>_row_r(const utils_matrix_<name>_t* m, size_t n, type* buf, size_t count); // copied in buf (count max), returns the full length (0 on error)
+    _nodiscard _nothrow _write_only(3, 4) size_t utils_matrix_<name>_col_r(const utils_matrix_<name>_t* m, size_t n, type* buf, size_t count);
+    _nodiscard _nothrow int utils_matrix_<name>_swap(utils_matrix_<name>_t* m, size_t ax, size_t ay, size_t bx, size_t by);
+    _nodiscard _nothrow int utils_matrix_<name>_swap_row(utils_matrix_<name>_t* m, size_t a, size_t b);
+    _nodiscard _nothrow int utils_matrix_<name>_swap_col(utils_matrix_<name>_t* m, size_t a, size_t b);
+    _nodiscard _nothrow int utils_matrix_<name>_clear(utils_matrix_<name>_t* m); // every value at 0
+    _nodiscard _nothrow int utils_matrix_<name>_det(const utils_matrix_<name>_t* m, type* value); // square only
+    _nodiscard _nothrow int utils_matrix_<name>_trace(const utils_matrix_<name>_t* m, type* value); // square only
+    _nodiscard _nothrow bool utils_matrix_<name>_equal(const utils_matrix_<name>_t* a, const utils_matrix_<name>_t* b);
     C_API_MATRIX_OP2_DECL(name, add, const utils_matrix_<name>_t* b)
     C_API_MATRIX_OP2_DECL(name, sub, const utils_matrix_<name>_t* b)
     C_API_MATRIX_OP2_DECL(name, mul, const utils_matrix_<name>_t* b) // product
@@ -113,27 +113,27 @@ C API of utils::type: Freezable / Worker of any handle, vectors, matrices & bidi
 #define C_API_MATRIX_FLOAT_DECL(name, type)
 #define C_API_BLT_SAME_DECL(name, type) // declares, for each type:
     typedef struct utils_blt_<name> utils_blt_<name>_t;
-    utils_blt_<name>_t* utils_blt_<name>_create(void); // NULL on error
-    void utils_blt_<name>_destroy(utils_blt_<name>_t* blt); // NULL: nothing
-    int utils_blt_<name>_clear(utils_blt_<name>_t* blt);
-    int utils_blt_<name>_set(utils_blt_<name>_t* blt, type left, type right, bool force); // force: override an existing one
-    int utils_blt_<name>_add(utils_blt_<name>_t* blt, type left, type right);
-    int utils_blt_<name>_remove(utils_blt_<name>_t* blt, type element);
-    int utils_blt_<name>_remove_all(utils_blt_<name>_t* blt, type const* elements, size_t count);
-    int utils_blt_<name>_get(const utils_blt_<name>_t* blt, type element, type* other); // the other side of element
+    _nodiscard _nothrow utils_blt_<name>_t* utils_blt_<name>_create(void); // NULL on error
+    _nothrow void utils_blt_<name>_destroy(utils_blt_<name>_t* blt); // NULL: nothing
+    _nodiscard _nothrow int utils_blt_<name>_clear(utils_blt_<name>_t* blt);
+    _nodiscard _nothrow int utils_blt_<name>_set(utils_blt_<name>_t* blt, type left, type right, bool force); // force: override an existing one
+    _nodiscard _nothrow int utils_blt_<name>_add(utils_blt_<name>_t* blt, type left, type right);
+    _nodiscard _nothrow int utils_blt_<name>_remove(utils_blt_<name>_t* blt, type element);
+    _nodiscard _nothrow int utils_blt_<name>_remove_all(utils_blt_<name>_t* blt, type const* elements, size_t count);
+    _nodiscard _nothrow int utils_blt_<name>_get(const utils_blt_<name>_t* blt, type element, type* other); // the other side of element
 #define C_API_BLT_DECL(name, left_type, right_type) // declares, for each type:
     typedef struct utils_blt_<name> utils_blt_<name>_t;
-    utils_blt_<name>_t* utils_blt_<name>_create(void); // NULL on error
-    void utils_blt_<name>_destroy(utils_blt_<name>_t* blt); // NULL: nothing
-    int utils_blt_<name>_clear(utils_blt_<name>_t* blt);
-    int utils_blt_<name>_set(utils_blt_<name>_t* blt, left_type left, right_type right, bool force); // force: override an existing one
-    int utils_blt_<name>_add(utils_blt_<name>_t* blt, left_type left, right_type right);
-    int utils_blt_<name>_remove_left(utils_blt_<name>_t* blt, left_type left);
-    int utils_blt_<name>_remove_right(utils_blt_<name>_t* blt, right_type right);
-    int utils_blt_<name>_remove_lefts(utils_blt_<name>_t* blt, left_type const* lefts, size_t count);
-    int utils_blt_<name>_remove_rights(utils_blt_<name>_t* blt, right_type const* rights, size_t count);
-    int utils_blt_<name>_get_right(const utils_blt_<name>_t* blt, left_type left, right_type* right);
-    int utils_blt_<name>_get_left(const utils_blt_<name>_t* blt, right_type right, left_type* left);
+    _nodiscard _nothrow utils_blt_<name>_t* utils_blt_<name>_create(void); // NULL on error
+    _nothrow void utils_blt_<name>_destroy(utils_blt_<name>_t* blt); // NULL: nothing
+    _nodiscard _nothrow int utils_blt_<name>_clear(utils_blt_<name>_t* blt);
+    _nodiscard _nothrow int utils_blt_<name>_set(utils_blt_<name>_t* blt, left_type left, right_type right, bool force); // force: override an existing one
+    _nodiscard _nothrow int utils_blt_<name>_add(utils_blt_<name>_t* blt, left_type left, right_type right);
+    _nodiscard _nothrow int utils_blt_<name>_remove_left(utils_blt_<name>_t* blt, left_type left);
+    _nodiscard _nothrow int utils_blt_<name>_remove_right(utils_blt_<name>_t* blt, right_type right);
+    _nodiscard _nothrow int utils_blt_<name>_remove_lefts(utils_blt_<name>_t* blt, left_type const* lefts, size_t count);
+    _nodiscard _nothrow int utils_blt_<name>_remove_rights(utils_blt_<name>_t* blt, right_type const* rights, size_t count);
+    _nodiscard _nothrow int utils_blt_<name>_get_right(const utils_blt_<name>_t* blt, left_type left, right_type* right);
+    _nodiscard _nothrow int utils_blt_<name>_get_left(const utils_blt_<name>_t* blt, right_type right, left_type* left);
 #define C_API_BLT_STR_INT_DECL(name, type)
 
 // global
@@ -184,31 +184,31 @@ Handles of the C API of utils::type (usable in c++ to get the object)
 #define C_API_BLT_SAME_HANDLE(name, ctype) C_API_BLT_HANDLE(name, ctype, ctype)
 #define C_API_BLT_STR_INT_HANDLE(name, ctype)
 #define C_API_VECTOR2_DEF(name, ctype) // declares, for each type:
-    utils_vector2_<name>_t utils_vector2_<name>_add(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) + o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_sub(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) - o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_mul(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) * o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_div(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) / o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_add_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) + s);};
-    utils_vector2_<name>_t utils_vector2_<name>_sub_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) - s);};
-    utils_vector2_<name>_t utils_vector2_<name>_mul_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) * s);};
-    utils_vector2_<name>_t utils_vector2_<name>_div_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) / s);};
-    utils_vector2_<name>_t utils_vector2_<name>_neg(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(-o2<ctype>(v));};
-    utils_vector2_<name>_t utils_vector2_<name>_min(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a).min(o2<ctype>(b)));};
-    utils_vector2_<name>_t utils_vector2_<name>_max(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a).max(o2<ctype>(b)));};
-    utils_vector2_<name>_t utils_vector2_<name>_clamp(utils_vector2_<name>_t v, utils_vector2_<name>_t min, utils_vector2_<name>_t max) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).clamp(o2<ctype>(min), o2<ctype>(max)));};
-    utils_vector2_<name>_t utils_vector2_<name>_sign(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).sign());};
-    utils_vector2_<name>_t utils_vector2_<name>_normalize(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).normalize());};
-    ctype utils_vector2_<name>_dot(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a).dot(o2<ctype>(b));};
-    ctype utils_vector2_<name>_cross(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a).cross(o2<ctype>(b));};
-    ctype utils_vector2_<name>_length(utils_vector2_<name>_t v) {return o2<ctype>(v).length();};
-    ctype utils_vector2_<name>_length_squared(utils_vector2_<name>_t v) {return o2<ctype>(v).lengthSquared();};
-    bool utils_vector2_<name>_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) == o2<ctype>(b);};
-    bool utils_vector2_<name>_less(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) < o2<ctype>(b);};
-    bool utils_vector2_<name>_less_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) <= o2<ctype>(b);};
-    bool utils_vector2_<name>_greater(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) > o2<ctype>(b);};
-    bool utils_vector2_<name>_greater_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) >= o2<ctype>(b);};
-    ctype utils_vector2_<name>_get(utils_vector2_<name>_t v, size_t index) {return utils::exception::c_api::guard_fallback(static_cast<ctype>(0), [&](void) -> ctype {return o2<ctype>(v).get(index);});};
-    int utils_vector2_<name>_set(utils_vector2_<name>_t* v, size_t index, ctype value)
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_add(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) + o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_sub(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) - o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_mul(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) * o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_div(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) / o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_add_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) + s);};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_sub_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) - s);};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_mul_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) * s);};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_div_scalar(utils_vector2_<name>_t v, ctype s) {return c2<utils_vector2_<name>_t>(o2<ctype>(v) / s);};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_neg(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(-o2<ctype>(v));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_min(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a).min(o2<ctype>(b)));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_max(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a).max(o2<ctype>(b)));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_clamp(utils_vector2_<name>_t v, utils_vector2_<name>_t min, utils_vector2_<name>_t max) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).clamp(o2<ctype>(min), o2<ctype>(max)));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_sign(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).sign());};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_normalize(utils_vector2_<name>_t v) {return c2<utils_vector2_<name>_t>(o2<ctype>(v).normalize());};
+    _nothrow ctype utils_vector2_<name>_dot(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a).dot(o2<ctype>(b));};
+    _nothrow ctype utils_vector2_<name>_cross(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a).cross(o2<ctype>(b));};
+    _nothrow ctype utils_vector2_<name>_length(utils_vector2_<name>_t v) {return o2<ctype>(v).length();};
+    _nothrow ctype utils_vector2_<name>_length_squared(utils_vector2_<name>_t v) {return o2<ctype>(v).lengthSquared();};
+    _nothrow bool utils_vector2_<name>_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) == o2<ctype>(b);};
+    _nothrow bool utils_vector2_<name>_less(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) < o2<ctype>(b);};
+    _nothrow bool utils_vector2_<name>_less_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) <= o2<ctype>(b);};
+    _nothrow bool utils_vector2_<name>_greater(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) > o2<ctype>(b);};
+    _nothrow bool utils_vector2_<name>_greater_equal(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return o2<ctype>(a) >= o2<ctype>(b);};
+    _nothrow ctype utils_vector2_<name>_get(utils_vector2_<name>_t v, size_t index) {return utils::exception::c_api::guard_fallback(static_cast<ctype>(0), [&](void) -> ctype {return o2<ctype>(v).get(index);});};
+    _nothrow int utils_vector2_<name>_set(utils_vector2_<name>_t* v, size_t index, ctype value)
     {
     return utils::exception::c_api::guard([&](void) {
     utils::type::OVector2<ctype> res = o2<ctype>(utils::exception::c_api::not_null_ref(v, "vector"));
@@ -217,35 +217,35 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     });
     }
 #define C_API_VECTOR2_INT_DEF(name, ctype) // declares, for each type:
-    utils_vector2_<name>_t utils_vector2_<name>_and(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) & o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_or(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) | o2<ctype>(b));};
-    utils_vector2_<name>_t utils_vector2_<name>_xor(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) ^ o2<ctype>(b));}
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_and(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) & o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_or(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) | o2<ctype>(b));};
+    _nothrow utils_vector2_<name>_t utils_vector2_<name>_xor(utils_vector2_<name>_t a, utils_vector2_<name>_t b) {return c2<utils_vector2_<name>_t>(o2<ctype>(a) ^ o2<ctype>(b));}
 #define C_API_VECTOR3_DEF(name, ctype) // declares, for each type:
-    utils_vector3_<name>_t utils_vector3_<name>_add(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) + o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_sub(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) - o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_mul(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) * o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_div(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) / o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_add_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) + s);};
-    utils_vector3_<name>_t utils_vector3_<name>_sub_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) - s);};
-    utils_vector3_<name>_t utils_vector3_<name>_mul_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) * s);};
-    utils_vector3_<name>_t utils_vector3_<name>_div_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) / s);};
-    utils_vector3_<name>_t utils_vector3_<name>_neg(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(-o3<ctype>(v));};
-    utils_vector3_<name>_t utils_vector3_<name>_min(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).min(o3<ctype>(b)));};
-    utils_vector3_<name>_t utils_vector3_<name>_max(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).max(o3<ctype>(b)));};
-    utils_vector3_<name>_t utils_vector3_<name>_clamp(utils_vector3_<name>_t v, utils_vector3_<name>_t min, utils_vector3_<name>_t max) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).clamp(o3<ctype>(min), o3<ctype>(max)));};
-    utils_vector3_<name>_t utils_vector3_<name>_sign(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).sign());};
-    utils_vector3_<name>_t utils_vector3_<name>_normalize(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).normalize());};
-    utils_vector3_<name>_t utils_vector3_<name>_cross(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).cross(o3<ctype>(b)));};
-    ctype utils_vector3_<name>_dot(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a).dot(o3<ctype>(b));};
-    ctype utils_vector3_<name>_length(utils_vector3_<name>_t v) {return o3<ctype>(v).length();};
-    ctype utils_vector3_<name>_length_squared(utils_vector3_<name>_t v) {return o3<ctype>(v).lengthSquared();};
-    bool utils_vector3_<name>_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) == o3<ctype>(b);};
-    bool utils_vector3_<name>_less(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) < o3<ctype>(b);};
-    bool utils_vector3_<name>_less_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) <= o3<ctype>(b);};
-    bool utils_vector3_<name>_greater(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) > o3<ctype>(b);};
-    bool utils_vector3_<name>_greater_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) >= o3<ctype>(b);};
-    ctype utils_vector3_<name>_get(utils_vector3_<name>_t v, size_t index) {return utils::exception::c_api::guard_fallback(static_cast<ctype>(0), [&](void) -> ctype {return o3<ctype>(v).get(index);});};
-    int utils_vector3_<name>_set(utils_vector3_<name>_t* v, size_t index, ctype value)
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_add(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) + o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_sub(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) - o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_mul(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) * o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_div(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) / o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_add_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) + s);};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_sub_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) - s);};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_mul_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) * s);};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_div_scalar(utils_vector3_<name>_t v, ctype s) {return c3<utils_vector3_<name>_t>(o3<ctype>(v) / s);};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_neg(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(-o3<ctype>(v));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_min(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).min(o3<ctype>(b)));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_max(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).max(o3<ctype>(b)));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_clamp(utils_vector3_<name>_t v, utils_vector3_<name>_t min, utils_vector3_<name>_t max) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).clamp(o3<ctype>(min), o3<ctype>(max)));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_sign(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).sign());};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_normalize(utils_vector3_<name>_t v) {return c3<utils_vector3_<name>_t>(o3<ctype>(v).normalize());};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_cross(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a).cross(o3<ctype>(b)));};
+    _nothrow ctype utils_vector3_<name>_dot(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a).dot(o3<ctype>(b));};
+    _nothrow ctype utils_vector3_<name>_length(utils_vector3_<name>_t v) {return o3<ctype>(v).length();};
+    _nothrow ctype utils_vector3_<name>_length_squared(utils_vector3_<name>_t v) {return o3<ctype>(v).lengthSquared();};
+    _nothrow bool utils_vector3_<name>_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) == o3<ctype>(b);};
+    _nothrow bool utils_vector3_<name>_less(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) < o3<ctype>(b);};
+    _nothrow bool utils_vector3_<name>_less_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) <= o3<ctype>(b);};
+    _nothrow bool utils_vector3_<name>_greater(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) > o3<ctype>(b);};
+    _nothrow bool utils_vector3_<name>_greater_equal(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return o3<ctype>(a) >= o3<ctype>(b);};
+    _nothrow ctype utils_vector3_<name>_get(utils_vector3_<name>_t v, size_t index) {return utils::exception::c_api::guard_fallback(static_cast<ctype>(0), [&](void) -> ctype {return o3<ctype>(v).get(index);});};
+    _nothrow int utils_vector3_<name>_set(utils_vector3_<name>_t* v, size_t index, ctype value)
     {
     return utils::exception::c_api::guard([&](void) {
     utils::type::OVector3<ctype> res = o3<ctype>(utils::exception::c_api::not_null_ref(v, "vector"));
@@ -254,42 +254,42 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     });
     }
 #define C_API_VECTOR3_INT_DEF(name, ctype) // declares, for each type:
-    utils_vector3_<name>_t utils_vector3_<name>_and(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) & o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_or(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) | o3<ctype>(b));};
-    utils_vector3_<name>_t utils_vector3_<name>_xor(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) ^ o3<ctype>(b));}
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_and(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) & o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_or(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) | o3<ctype>(b));};
+    _nothrow utils_vector3_<name>_t utils_vector3_<name>_xor(utils_vector3_<name>_t a, utils_vector3_<name>_t b) {return c3<utils_vector3_<name>_t>(o3<ctype>(a) ^ o3<ctype>(b));}
 #define C_API_MATRIX_OP2_DEF(name, ctype, op, arg_type, arg) // declares, for each type:
-    utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a, arg_type b)
+    _nothrow utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a, arg_type b)
     {return matrix_new<utils_matrix_<name>_t>([&](void) {return MatrixOp<ctype>::op(matrix(a), arg);});}
-    int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, arg_type b, utils_matrix_<name>_t* out)
+    _nothrow int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, arg_type b, utils_matrix_<name>_t* out)
     {return matrix_r(out, [&](void) {return MatrixOp<ctype>::op(matrix(a), arg);});}
-    int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a, arg_type b)
+    _nothrow int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a, arg_type b)
     {return matrix_r(a, [&](void) {return MatrixOp<ctype>::op(matrix(a), arg);});}
 #define C_API_MATRIX_OP1_DEF(name, ctype, op) // declares, for each type:
-    utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a)
+    _nothrow utils_matrix_<name>_t* utils_matrix_<name>_<op>(const utils_matrix_<name>_t* a)
     {return matrix_new<utils_matrix_<name>_t>([&](void) {return MatrixOp<ctype>::op(matrix(a));});}
-    int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, utils_matrix_<name>_t* out)
+    _nothrow int utils_matrix_<name>_<op>_r(const utils_matrix_<name>_t* a, utils_matrix_<name>_t* out)
     {return matrix_r(out, [&](void) {return MatrixOp<ctype>::op(matrix(a));});}
-    int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a)
+    _nothrow int utils_matrix_<name>_<op>_assign(utils_matrix_<name>_t* a)
     {return matrix_r(a, [&](void) {return MatrixOp<ctype>::op(matrix(a));});}
 #define C_API_MATRIX_DEF(name, ctype) // declares, for each type:
-    utils_matrix_<name>_t* utils_matrix_<name>_create(size_t rows, size_t cols)
+    _nothrow utils_matrix_<name>_t* utils_matrix_<name>_create(size_t rows, size_t cols)
     {return utils::exception::c_api::guard_fallback(nullptr, [&](void) -> utils_matrix_<name>_t* {return new utils_matrix_<name>_t(utils::type::OMatrix<ctype>(rows, cols));});}
-    utils_matrix_<name>_t* utils_matrix_<name>_copy(const utils_matrix_<name>_t* m)
+    _nothrow utils_matrix_<name>_t* utils_matrix_<name>_copy(const utils_matrix_<name>_t* m)
     {return matrix_new<utils_matrix_<name>_t>([&](void) {return matrix(m);});}
-    void utils_matrix_<name>_destroy(utils_matrix_<name>_t* m) {(void)utils::exception::c_api::guard([&](void) {delete m;});};
-    size_t utils_matrix_<name>_rows(const utils_matrix_<name>_t* m) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return matrix(m).row();});};
-    size_t utils_matrix_<name>_cols(const utils_matrix_<name>_t* m) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return matrix(m).col();});};
-    int utils_matrix_<name>_get(const utils_matrix_<name>_t* m, size_t x, size_t y, ctype* value)
+    _nothrow void utils_matrix_<name>_destroy(utils_matrix_<name>_t* m) {(void)utils::exception::c_api::guard([&](void) {delete m;});};
+    _nothrow size_t utils_matrix_<name>_rows(const utils_matrix_<name>_t* m) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return matrix(m).row();});};
+    _nothrow size_t utils_matrix_<name>_cols(const utils_matrix_<name>_t* m) {return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {return matrix(m).col();});};
+    _nothrow int utils_matrix_<name>_get(const utils_matrix_<name>_t* m, size_t x, size_t y, ctype* value)
     {return utils::exception::c_api::guard([&](void) {ctype& res = utils::exception::c_api::not_null_ref(value, "value"); res = matrix(m).at(x, y);});}
-    int utils_matrix_<name>_set(utils_matrix_<name>_t* m, size_t x, size_t y, ctype value) {return utils::exception::c_api::guard([&](void) {matrix(m).set(x, y, value);});};
-    int utils_matrix_<name>_set_values(utils_matrix_<name>_t* m, const ctype* values, size_t count, size_t x, size_t y)
+    _nothrow int utils_matrix_<name>_set(utils_matrix_<name>_t* m, size_t x, size_t y, ctype value) {return utils::exception::c_api::guard([&](void) {matrix(m).set(x, y, value);});};
+    _nothrow int utils_matrix_<name>_set_values(utils_matrix_<name>_t* m, const ctype* values, size_t count, size_t x, size_t y)
     {
     return utils::exception::c_api::guard([&](void) {
     if (count > 0) (void)utils::exception::c_api::not_null(values, "values");
     matrix(m).set(values, values + count, x, y);
     });
     }
-    size_t utils_matrix_<name>_row_r(const utils_matrix_<name>_t* m, size_t n, ctype* buf, size_t count)
+    _nothrow size_t utils_matrix_<name>_row_r(const utils_matrix_<name>_t* m, size_t n, ctype* buf, size_t count)
     {
     return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {
     const std::vector<ctype> row = matrix(m).row(n);
@@ -297,7 +297,7 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     return row.size();
     });
     }
-    size_t utils_matrix_<name>_col_r(const utils_matrix_<name>_t* m, size_t n, ctype* buf, size_t count)
+    _nothrow size_t utils_matrix_<name>_col_r(const utils_matrix_<name>_t* m, size_t n, ctype* buf, size_t count)
     {
     return utils::exception::c_api::guard_fallback(0, [&](void) -> std::size_t {
     const std::vector<ctype> col = matrix(m).col(n);
@@ -305,9 +305,9 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     return col.size();
     });
     }
-    int utils_matrix_<name>_swap(utils_matrix_<name>_t* m, size_t ax, size_t ay, size_t bx, size_t by)
+    _nothrow int utils_matrix_<name>_swap(utils_matrix_<name>_t* m, size_t ax, size_t ay, size_t bx, size_t by)
     {return utils::exception::c_api::guard([&](void) {utils::type::OMatrix<ctype>& self = matrix(m); std::swap(self.at(ax, ay), self.at(bx, by));});}
-    int utils_matrix_<name>_swap_row(utils_matrix_<name>_t* m, size_t a, size_t b)
+    _nothrow int utils_matrix_<name>_swap_row(utils_matrix_<name>_t* m, size_t a, size_t b)
     {
     return utils::exception::c_api::guard([&](void) {
     utils::type::OMatrix<ctype>& self = matrix(m);
@@ -315,14 +315,14 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     std::swap(self.at(a, y), self.at(b, y));
     });
     }
-    int utils_matrix_<name>_swap_col(utils_matrix_<name>_t* m, size_t a, size_t b) {return utils::exception::c_api::guard([&](void) {matrix(m).swapCol(a, b);});};
-    int utils_matrix_<name>_clear(utils_matrix_<name>_t* m)
+    _nothrow int utils_matrix_<name>_swap_col(utils_matrix_<name>_t* m, size_t a, size_t b) {return utils::exception::c_api::guard([&](void) {matrix(m).swapCol(a, b);});};
+    _nothrow int utils_matrix_<name>_clear(utils_matrix_<name>_t* m)
     {return utils::exception::c_api::guard([&](void) {utils::type::OMatrix<ctype>& self = matrix(m); self = utils::type::OMatrix<ctype>(self.row(), self.col());});}
-    int utils_matrix_<name>_det(const utils_matrix_<name>_t* m, ctype* value)
+    _nothrow int utils_matrix_<name>_det(const utils_matrix_<name>_t* m, ctype* value)
     {return utils::exception::c_api::guard([&](void) {ctype& res = utils::exception::c_api::not_null_ref(value, "value"); res = matrix(m).det();});}
-    int utils_matrix_<name>_trace(const utils_matrix_<name>_t* m, ctype* value)
+    _nothrow int utils_matrix_<name>_trace(const utils_matrix_<name>_t* m, ctype* value)
     {return utils::exception::c_api::guard([&](void) {ctype& res = utils::exception::c_api::not_null_ref(value, "value"); res = matrix(m).trace();});}
-    bool utils_matrix_<name>_equal(const utils_matrix_<name>_t* a, const utils_matrix_<name>_t* b)
+    _nothrow bool utils_matrix_<name>_equal(const utils_matrix_<name>_t* a, const utils_matrix_<name>_t* b)
     {return utils::exception::c_api::guard_fallback(false, [&](void) -> bool {return matrix(a) == matrix(b);});}
     C_API_MATRIX_OP2_DEF(name, ctype, add, const utils_matrix_<name>_t*, matrix(b))
     C_API_MATRIX_OP2_DEF(name, ctype, sub, const utils_matrix_<name>_t*, matrix(b))
@@ -333,10 +333,10 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     C_API_MATRIX_OP1_DEF(name, ctype, transpose)
 #define C_API_MATRIX_FLOAT_DEF(name, ctype)
 #define C_API_BLT_SAME_DEF(name, ctype) // declares, for each type:
-    utils_blt_<name>_t* utils_blt_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_blt_<name>_t* {return new utils_blt_<name>_t();});};
-    void utils_blt_<name>_destroy(utils_blt_<name>_t* blt) {(void)utils::exception::c_api::guard([&](void) {delete blt;});};
-    int utils_blt_<name>_clear(utils_blt_<name>_t* blt) {return utils::exception::c_api::guard([&](void) {table(blt).clear();});};
-    int utils_blt_<name>_set(utils_blt_<name>_t* blt, ctype left, ctype right, bool force)
+    _nothrow utils_blt_<name>_t* utils_blt_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_blt_<name>_t* {return new utils_blt_<name>_t();});};
+    _nothrow void utils_blt_<name>_destroy(utils_blt_<name>_t* blt) {(void)utils::exception::c_api::guard([&](void) {delete blt;});};
+    _nothrow int utils_blt_<name>_clear(utils_blt_<name>_t* blt) {return utils::exception::c_api::guard([&](void) {table(blt).clear();});};
+    _nothrow int utils_blt_<name>_set(utils_blt_<name>_t* blt, ctype left, ctype right, bool force)
     {
     return utils::exception::c_api::guard([&](void) {
     utils_blt_<name>_t& self = table(blt);
@@ -344,13 +344,13 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     else self.template setElement<false>(utils::type::c_api::Storage<ctype>::cpp(left), utils::type::c_api::Storage<ctype>::cpp(right));
     });
     }
-    int utils_blt_<name>_add(utils_blt_<name>_t* blt, ctype left, ctype right)
+    _nothrow int utils_blt_<name>_add(utils_blt_<name>_t* blt, ctype left, ctype right)
     {return utils::exception::c_api::guard([&](void) {table(blt).addElement(utils::type::c_api::Storage<ctype>::cpp(left), utils::type::c_api::Storage<ctype>::cpp(right));});}
-    int utils_blt_<name>_remove(utils_blt_<name>_t* blt, ctype element)
+    _nothrow int utils_blt_<name>_remove(utils_blt_<name>_t* blt, ctype element)
     {return utils::exception::c_api::guard([&](void) {table(blt).removeElement(utils::type::c_api::Storage<ctype>::cpp(element));});}
-    int utils_blt_<name>_remove_all(utils_blt_<name>_t* blt, ctype const* elements_, size_t count)
+    _nothrow int utils_blt_<name>_remove_all(utils_blt_<name>_t* blt, ctype const* elements_, size_t count)
     {return utils::exception::c_api::guard([&](void) {utils_blt_<name>_t& self = table(blt); self.removeElements(elements(elements_, count));});}
-    int utils_blt_<name>_get(const utils_blt_<name>_t* blt, ctype element, ctype* other)
+    _nothrow int utils_blt_<name>_get(const utils_blt_<name>_t* blt, ctype element, ctype* other)
     {
     return utils::exception::c_api::guard([&](void) {
     ctype& res = utils::exception::c_api::not_null_ref(other, "other");
@@ -358,10 +358,10 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     });
     }
 #define C_API_BLT_DEF(name, left_type, right_type) // declares, for each type:
-    utils_blt_<name>_t* utils_blt_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_blt_<name>_t* {return new utils_blt_<name>_t();});};
-    void utils_blt_<name>_destroy(utils_blt_<name>_t* blt) {(void)utils::exception::c_api::guard([&](void) {delete blt;});};
-    int utils_blt_<name>_clear(utils_blt_<name>_t* blt) {return utils::exception::c_api::guard([&](void) {table(blt).clear();});};
-    int utils_blt_<name>_set(utils_blt_<name>_t* blt, left_type left, right_type right, bool force)
+    _nothrow utils_blt_<name>_t* utils_blt_<name>_create(void) {return utils::exception::c_api::guard_fallback(nullptr, [](void) -> utils_blt_<name>_t* {return new utils_blt_<name>_t();});};
+    _nothrow void utils_blt_<name>_destroy(utils_blt_<name>_t* blt) {(void)utils::exception::c_api::guard([&](void) {delete blt;});};
+    _nothrow int utils_blt_<name>_clear(utils_blt_<name>_t* blt) {return utils::exception::c_api::guard([&](void) {table(blt).clear();});};
+    _nothrow int utils_blt_<name>_set(utils_blt_<name>_t* blt, left_type left, right_type right, bool force)
     {
     return utils::exception::c_api::guard([&](void) {
     utils_blt_<name>_t& self = table(blt);
@@ -369,24 +369,24 @@ Handles of the C API of utils::type (usable in c++ to get the object)
     else self.template setElement<false>(utils::type::c_api::Storage<left_type>::cpp(left), utils::type::c_api::Storage<right_type>::cpp(right));
     });
     }
-    int utils_blt_<name>_add(utils_blt_<name>_t* blt, left_type left, right_type right)
+    _nothrow int utils_blt_<name>_add(utils_blt_<name>_t* blt, left_type left, right_type right)
     {return utils::exception::c_api::guard([&](void) {table(blt).addElement(utils::type::c_api::Storage<left_type>::cpp(left), utils::type::c_api::Storage<right_type>::cpp(right));});}
-    int utils_blt_<name>_remove_left(utils_blt_<name>_t* blt, left_type left)
+    _nothrow int utils_blt_<name>_remove_left(utils_blt_<name>_t* blt, left_type left)
     {return utils::exception::c_api::guard([&](void) {table(blt).removeElement(utils::type::c_api::Storage<left_type>::cpp(left));});}
-    int utils_blt_<name>_remove_right(utils_blt_<name>_t* blt, right_type right)
+    _nothrow int utils_blt_<name>_remove_right(utils_blt_<name>_t* blt, right_type right)
     {return utils::exception::c_api::guard([&](void) {table(blt).removeElement(utils::type::c_api::Storage<right_type>::cpp(right));});}
-    int utils_blt_<name>_remove_lefts(utils_blt_<name>_t* blt, left_type const* lefts, size_t count)
+    _nothrow int utils_blt_<name>_remove_lefts(utils_blt_<name>_t* blt, left_type const* lefts, size_t count)
     {return utils::exception::c_api::guard([&](void) {utils_blt_<name>_t& self = table(blt); self.removeElements(elements(lefts, count));});}
-    int utils_blt_<name>_remove_rights(utils_blt_<name>_t* blt, right_type const* rights, size_t count)
+    _nothrow int utils_blt_<name>_remove_rights(utils_blt_<name>_t* blt, right_type const* rights, size_t count)
     {return utils::exception::c_api::guard([&](void) {utils_blt_<name>_t& self = table(blt); self.removeElements(elements(rights, count));});}
-    int utils_blt_<name>_get_right(const utils_blt_<name>_t* blt, left_type left, right_type* right)
+    _nothrow int utils_blt_<name>_get_right(const utils_blt_<name>_t* blt, left_type left, right_type* right)
     {
     return utils::exception::c_api::guard([&](void) {
     right_type& res = utils::exception::c_api::not_null_ref(right, "right");
     res = utils::type::c_api::Storage<right_type>::c(table(blt)[utils::type::c_api::Storage<left_type>::cpp(left)]);
     });
     }
-    int utils_blt_<name>_get_left(const utils_blt_<name>_t* blt, right_type right, left_type* left)
+    _nothrow int utils_blt_<name>_get_left(const utils_blt_<name>_t* blt, right_type right, left_type* left)
     {
     return utils::exception::c_api::guard([&](void) {
     left_type& res = utils::exception::c_api::not_null_ref(left, "left");
@@ -458,7 +458,7 @@ class Freezable: private utils::security::observer::Observer<"Freezable"> {
     Freezable(const bool frozen = false);
     Freezable(const Freezable& other);
     Freezable(Freezable&& other);
-    ~Freezable() = default;
+    virtual ~Freezable() = default;
 };
 ```
 
@@ -477,7 +477,7 @@ class Worker: private utils::security::observer::Observer<"Worker"> {
     Worker() = default;
     Worker(const Worker& other);
     Worker(Worker&& other);
-    ~Worker() = default;
+    virtual ~Worker() = default;
 };
 ```
 
@@ -508,7 +508,7 @@ template< typename L, typename R, typename HashL = std::hash<L>, typename HashR 
     const L& operator[](const R& right) const;
     BidirectionalLookupTable() = default;
     BidirectionalLookupTable(BidirectionalLookupTable&& other) = default;
-    ~BidirectionalLookupTable() = default;
+    virtual ~BidirectionalLookupTable() = default;
 };
 ```
 
@@ -532,7 +532,7 @@ template< typename T, typename Hash, typename Equal > class BidirectionalLookupT
     const T& operator[](const T& element) const;
     BidirectionalLookupTable() = default;
     BidirectionalLookupTable(BidirectionalLookupTable&& other) = default;
-    ~BidirectionalLookupTable() = default;
+    virtual ~BidirectionalLookupTable() = default;
 };
 ```
 
