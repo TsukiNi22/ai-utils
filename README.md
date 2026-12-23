@@ -9,7 +9,7 @@ one teaches the assistant how I work (code style, file layout, tooling), so that
 One installer, [`setup.sh`](setup.sh), for the skills and the global [context](#context).
 
 <!-- generated:counts -->
-**72 skills** in 14 categories and **9 routers**.
+**73 skills** in 14 categories and **9 routers**.
 <!-- /generated:counts -->
 
 ### Table of Contents
@@ -112,7 +112,7 @@ Invoked by hand, they read the request, the project and the language, then load 
 | <img src="skills/code-mode/code-mode/assets/logo.png" alt="" width="20"> [`/code-mode`](skills/code-mode/README.md) | The local MCP servers driven by code: one Python script calls the tools and only what it prints enters the context (-50 to -90% tokens on batches, chains and big results); `/code-mode` for this session, `/code-mode setup` for a project, the whole computer or Claude Desktop. |
 | [`/audit`](skills/routers/audit/SKILL.md) | Asks which audits to run (checklist: `audit-bugs`, `audit-security`, `audit-quality`, `audit-deps`, `legal-check`, `coverage`, `benchmark`; coverage and benchmark checked and run automatically) and the report format, runs them and writes a summary report in `audit/`. |
 | [`/cpp`](skills/routers/cpp/SKILL.md) | Loads `cpp-project`, `cpp-class`, `cpp-style`, `cpp-comments`, `cmake-style`, `cpp-tests`, `audit-bugs`, `audit-quality`, `libutils`, `libutils-exception`, `libutils-install`, `libutils-setup`, `coverage`, `benchmark`, `ci-cd`. |
-| [`/doc`](skills/routers/doc/SKILL.md) | Loads `readme-style`, `html-doc`, `html-style`, `explain-doc`, `protocol-doc`, `better-html-doc`, `better-html-style`, `better-explain-doc`, `better-protocol-doc`, `report`, `docs-update`, `git-conventions` (CHANGELOG), `comments`, `cpp-comments`. |
+| [`/doc`](skills/routers/doc/SKILL.md) | Loads `readme-style`, `html-doc`, `html-style`, `explain-doc`, `protocol-doc`, `better-html-doc`, `better-html-style`, `better-explain-doc`, `better-protocol-doc`, `xsuite-style`, `report`, `docs-update`, `git-conventions` (CHANGELOG), `comments`, `cpp-comments`. |
 | [`/git`](skills/routers/git/SKILL.md) | Loads `git-conventions`, `git-commit`, `ci-cd`, `pre-commit`. |
 | [`/legal`](skills/routers/legal/SKILL.md) | Loads `license`, `audit-deps`, `legal-check`, `legal-setup`. |
 | [`/python`](skills/routers/python/SKILL.md) | Loads `python-project`, `python-class`, `python-style`, `python-comments`, `tests`, `ci-cd`, `benchmark`. |
@@ -137,7 +137,7 @@ each skill does, what it installs with it) and examples. The style is checked by
 | [Git](skills/git/README.md) | Git conventions and local commit of the pending diff (commits, branches, pull requests, changelog), the pre-commit hooks and the CI/CD workflows | `ci-cd`, `git-commit`, `git-conventions`, `pre-commit` |
 | [Audit](skills/audit/README.md) | Bugs / UB, security (passes fixing every flaw until a clean one), quality, dependencies (licenses, vulnerabilities), benchmark / profiling | `audit-bugs`, `audit-deps`, `audit-quality`, `audit-security`, `benchmark` |
 | [Legal](skills/legal/README.md) | Its license, and the compliance check and setup - GDPR / RGPD, cookies, legal notice, terms, consumer law, accessibility (RGAA, EAA), language, licenses and credits, mandatory mentions, DSA, AI Act, CRA, NIS2, Data Act - global or web | `legal-check`, `legal-setup`, `license` |
-| [UX](skills/ux/README.md) | Several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website) | `color-modes-project`, `color-modes-website`, `multilingual-project`, `multilingual-website` |
+| [UX](skills/ux/README.md) | Several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website), and the xsuite look for any target (xsuite-style) | `color-modes-project`, `color-modes-website`, `multilingual-project`, `multilingual-website`, `xsuite-style` |
 | [Studio](skills/studio/README.md) | Scans the audio, image, video, 3D and VFX tools of the computer (programs, MCP servers, connectors, GPU), installs free ones for what is missing, then generates a /studio router and one skill per domain (which tool, where, how, why); fake screenshots and 3D renders of any idea with an art direction brief; the method of a video shoot with its documents | `gameplay-mockups`, `setup-studio`, `video-method` |
 | [System](skills/system/README.md) | Free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, files / texts / devices erased for good (zeros where they were, read back, their traces, the free space, RAM and swap), heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end | `computer-clean`, `erase`, `memory-guard`, `sliced-work` |
 | [AI workflow](skills/ai/README.md) | Rtk outputs, QCM questions, clarify / ideation (quick or deep), questions at the end, pause / continue, the work method of a chat, context, onboarding, the user's voice, handover, slides, git permission, linked sessions, logs | `ask-at-end`, `better-clarify`, `better-ideation`, `clarify`, `continue-work`, `export`, `full-permission`, `ideation`, `interactive-questions`, `onboard`, `pause`, `presentation`, `rtk`, `session-link`, `session-log`, `setup-context`, `work-method`, `write-like-me` |

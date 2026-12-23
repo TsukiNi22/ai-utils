@@ -89,6 +89,7 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | explanation page (how something works), simple + technical | `explain-doc` | `doc` |
 | protocol of a networking project (frames, handshake, codes, commands, storage) | `protocol-doc` | `doc` |
 | any other HTML page, palette / color / font | `html-style` | `doc` |
+| the look of xsuite (green and black) for any target: web, Qt 6, terminal, tokens | `xsuite-style` | `doc` |
 | free space, deep clean: caches, old builds, downloads, duplicates, Docker, flatpak, dnf updates, old kernels, Claude Code / xcluster leftovers | `computer-clean` | - |
 | erase / shred / wipe for good a file, folder, secret text, the free space, RAM / swap or a USB stick / disk, "supprime définitivement", "sans laisser de trace" | `erase` | - |
 | careful with the RAM / swap / memory, a heavy build / render / model on this machine, a session or job killed (OOM) | `memory-guard` | - |

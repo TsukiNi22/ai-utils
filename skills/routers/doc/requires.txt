@@ -2,6 +2,7 @@ readme-style
 wiki-style
 html-doc
 html-style
+xsuite-style
 explain-doc
 git-conventions
 cpp-comments

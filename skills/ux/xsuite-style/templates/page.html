@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{TITLE}}</title>
+<script>
+    // Before the first paint: ?theme=light|dark, else the saved choice, else the system (no data-theme)
+    (function () {
+        var mode = new URLSearchParams(location.search).get("theme");
+        try { mode = mode || localStorage.getItem("x.theme"); } catch (e) {}
+        if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+    })();
+</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="xsuite.css">
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <span class="brand">{{TITLE}}</span>
+        <span class="badge ok">connected</span>
+        <span class="spacer"></span>
+        <div class="seg" role="group" aria-label="Theme">
+            <button type="button" data-theme-choice="system">System</button>
+            <button type="button" data-theme-choice="light">Light</button>
+            <button type="button" data-theme-choice="dark">Dark</button>
+        </div>
+    </header>
+    <nav class="sidebar" aria-label="Sections">
+        <a href="#" aria-current="page">Overview</a>
+        <a href="#">Devices</a>
+        <a href="#">Settings</a>
+    </nav>
+    <main class="main">
+        <div class="page">
+            <div>
+                <h1>Overview</h1>
+                <p class="muted">Every component of the style, to copy from. Replace with the content of the page.</p>
+            </div>
+            <div class="grid">
+                <section class="card">
+                    <div class="card-head"><h3>Actions</h3></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <button class="btn primary" type="button">Connect</button>
+                            <button class="btn" type="button">Refresh</button>
+                            <button class="btn ghost" type="button">Cancel</button>
+                            <button class="btn danger" type="button">Forget</button>
+                            <button class="btn" type="button" disabled>Disabled</button>
+                        </div>
+                        <div class="tabs" role="tablist">
+                            <button type="button" role="tab" aria-selected="true">General</button>
+                            <button type="button" role="tab" aria-selected="false">Advanced</button>
+                        </div>
+                        <div class="row">
+                            <span class="badge">v1.2.0</span>
+                            <span class="badge ok">ok</span>
+                            <span class="badge warn">slow</span>
+                            <span class="badge danger">failed</span>
+                            <kbd>Ctrl+Q</kbd>
+                        </div>
+                    </div>
+                </section>
+                <section class="card">
+                    <div class="card-head"><h3>Fields</h3></div>
+                    <div class="card-body">
+                        <label class="field"><span>Name</span><input class="input" placeholder="Living room"></label>
+                        <label class="field"><span>Port</span><input class="input" value="80000" aria-invalid="true"></label>
+                        <label class="field"><span>Quality</span><select class="select"><option>Automatic</option></select></label>
+                        <div class="row">
+                            <label class="check"><input type="checkbox" checked> Sound</label>
+                            <label class="check"><input type="radio" checked> Local</label>
+                            <label class="check"><input type="checkbox" class="switch" role="switch" checked> Sync</label>
+                            <label class="check"><input type="checkbox" class="switch" role="switch"> Share</label>
+                        </div>
+                        <p class="error">The port must be below 65536.</p>
+                    </div>
+                </section>
+                <section class="card">
+                    <div class="card-head"><h3>Messages</h3></div>
+                    <div class="card-body">
+                        <div class="callout">Pairing is open for 2 minutes.</div>
+                        <div class="callout warn">The screen is shared.</div>
+                        <div class="callout danger">The connection was refused.</div>
+                        <div class="code-big">4821</div>
+                        <pre><code>xcluster-run -- cmake --build build</code></pre>
+                    </div>
+                </section>
+                <section class="card">
+                    <div class="card-head"><h3>List, menu and chart</h3></div>
+                    <div class="card-body">
+                        <ul class="list">
+                            <li aria-selected="true">Desktop <span class="spacer"></span><span class="badge ok">online</span></li>
+                            <li>Laptop <span class="spacer"></span><span class="badge">offline</span></li>
+                        </ul>
+                        <div class="menu">
+                            <button type="button">Rename</button>
+                            <button type="button" disabled>Move up</button>
+                            <button type="button" class="danger">Remove</button>
+                        </div>
+                        <div class="bars" role="img" aria-label="Sessions per day: 40, 65, 30, 90, 55">
+                            <span style="height:40%"></span><span style="height:65%"></span><span style="height:30%"></span>
+                            <span class="main-series" style="height:90%"></span><span style="height:55%"></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Session</th><th>State</th><th>Time</th></tr></thead>
+                    <tbody>
+                        <tr aria-selected="true"><td class="mono">s12</td><td><span class="badge ok">running</span></td><td>2 min</td></tr>
+                        <tr><td class="mono">s13</td><td><span class="badge warn">waiting</span></td><td>14 min</td></tr>
+                        <tr><td class="mono">s14</td><td><span class="badge danger">stopped</span></td><td>1 h</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="row">
+                <button class="btn" type="button" id="open-dialog">Open a dialog</button>
+                <a href="#">A link</a>
+            </div>
+        </div>
+    </main>
+</div>
+<dialog class="modal" id="dialog">
+    <div class="modal-head">Forget this device?</div>
+    <div class="modal-body">It will have to be paired again.</div>
+    <form method="dialog" class="modal-actions">
+        <button class="btn ghost">Cancel</button>
+        <button class="btn danger">Forget</button>
+    </form>
+</dialog>
+<div class="toasts" role="status"><div class="toast ok">Settings saved</div></div>
+<script>
+    (function () {
+        var root = document.documentElement;
+        var buttons = document.querySelectorAll("[data-theme-choice]");
+
+        function mark() {
+            var mode = root.dataset.theme || "system";
+            buttons.forEach(function (button) {
+                button.setAttribute("aria-pressed", String(button.dataset.themeChoice === mode));
+            });
+        }
+
+        buttons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                var mode = button.dataset.themeChoice;
+                if (mode === "system") delete root.dataset.theme;
+                else root.dataset.theme = mode;
+                try { localStorage.setItem("x.theme", mode); } catch (e) {}
+                mark();
+            });
+        });
+        document.getElementById("open-dialog").addEventListener("click", function () {
+            document.getElementById("dialog").showModal();
+        });
+        mark();
+    })();
+</script>
+</body>
+</html>

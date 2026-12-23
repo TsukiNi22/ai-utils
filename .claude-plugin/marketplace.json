@@ -116,7 +116,7 @@
     },
     {
       "name": "ux-skills",
-      "description": "Interface of a project or a website: several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website) (skills: multilingual-project, multilingual-website, color-modes-project, color-modes-website)",
+      "description": "Interface of a project or a website: several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website), and the xsuite look for any target (xsuite-style) (skills: multilingual-project, multilingual-website, color-modes-project, color-modes-website, xsuite-style)",
       "source": "./",
       "strict": false,
       "skills": [

@@ -35,6 +35,7 @@ multilingual-project
 multilingual-website
 color-modes-project
 color-modes-website
+xsuite-style
 setup-studio
 gameplay-mockups
 session-link

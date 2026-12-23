@@ -91,7 +91,7 @@ handy on another machine or in a Claude Code on the web session:
 | `git-skills` | ci-cd, git-commit, git-conventions, pre-commit |
 | `audit-skills` | audit-bugs, audit-deps, audit-quality, audit-security, benchmark |
 | `legal-skills` | legal-check, legal-setup, license |
-| `ux-skills` | color-modes-project, color-modes-website, multilingual-project, multilingual-website |
+| `ux-skills` | color-modes-project, color-modes-website, multilingual-project, multilingual-website, xsuite-style |
 | `studio-skills` | gameplay-mockups, setup-studio, video-method |
 | `system-skills` | computer-clean, erase, memory-guard, sliced-work |
 | `ai-skills` | ask-at-end, better-clarify, better-ideation, clarify, continue-work, export, full-permission, ideation, interactive-questions, onboard, pause, presentation, rtk, session-link, session-log, setup-context, work-method, write-like-me |
