@@ -63,3 +63,11 @@ The shell used by Claude has no terminal: a plain `sudo` can't ask for the passw
   `xstyle --rtk <paths>`, `xstyle --rtk --fix [CODES] <paths>` (`-n` preview), `xstyle --rtk --diff` (changed lines),
   `xstyle -x CODE` to explain a rule. A `! R34 ...` line is the mandatory reminder of Rule 34: it is not an error and
   never counts, ignore it (do not add a `34` / `r34` to the code to silence it; `--r34` hides it if it is in the way).
+
+# Obsidian vault - look there first
+
+- `~/xcluster-obsidian/xclsuter` (when it exists): short notes on the user's projects, libraries, rules, traps, releases,
+  skills and open items. To find something about them, before opening their files: `grep -i <word>` in its `Index.md`
+  (never read it whole), then only the note it gives; `Agents.md` is the map (350 tokens). The source files win over a
+  note that differs.
+- Read only: its notes are generated, only `Notes/` is written by the user. Never put a secret or private data in it.

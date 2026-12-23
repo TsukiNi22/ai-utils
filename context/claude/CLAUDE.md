@@ -35,3 +35,10 @@ Claude's shell has no terminal: plain `sudo` can't ask password.
 
 - `xstyle` (repo `TsukiNi22/xstyle`, pkgs `xstyle` of my-universe: `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A dnf install xstyle`) checks & fixes user's coding style (C++, CMake, Python, shell, Rust, generic rules, libutils usage). Installed (`command -v xstyle`) -> use it to check what was written/reviewed instead of re-reading style rules by hand.
 - **Always run w/ `--rtk`** (or `XSTYLE_RTK=1`): compact output for assistant (no colors, links, source lines, tables; ~5x fewer tokens). Human output only for user's own terminal. `xstyle --rtk <paths>`, `xstyle --rtk --fix [CODES] <paths>` (`-n` preview), `xstyle --rtk --diff` (changed lines), `xstyle -x CODE` explains rule. `! R34 ...` line = mandatory Rule 34 reminder: not error, never counts, ignore it (don't add `34`/`r34` to code to silence it; `--r34` hides it if in the way).
+
+# Obsidian vault - look there first
+
+- `~/xcluster-obsidian/xclsuter` (when it exists): short notes on user's projects, libraries, rules, traps, releases,
+  skills and open items. To find something about them, before opening their files: `grep -i <word>` in its `Index.md`
+  (never read it whole), then only note it gives; `Agents.md` is map (350 tokens). source files win over note that differs.
+- Read only: its notes are generated, only `Notes/` is written by user. Never put secret or private data in it.
