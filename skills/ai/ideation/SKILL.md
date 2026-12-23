@@ -26,7 +26,14 @@ Seed to grow into whole coherent doc (game -> full GDD, app -> PRD, world bible.
 |"améliore", "modifie", "d'autres versions de", "mieux"|**Variants**|2-4 variants per idea (smaller, bolder, cheaper, different angle), compared w/ previews|
 |mix, or "et si tu as d'autres idées" at end of task|mix|matching parts, in that order|
 
-Each idea **concrete** (what, where, how it'd look), sized (effort S / M / L, risk) & honest: weak user idea said weak w/ reason, never praised to please; uncertainty stated ("à vérifier : ...").
+Each idea **concrete** (what, where, how it'd look), sized (effort S/M/L, risk) & honest.
+
+### Be critical: never agree by default
+All modes, not only *Opinion*: user's ideas, popup answers (*Other* text too) & changes made on the way judged like own proposals.
+- Actively look for what breaks: wrong premise, contradiction, cost > gain, risk, simpler/existing solution, conflict w/ project or earlier decision.
+- Problem stated first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask in popup: switch to alternative (recommended when really better), keep as is w/ risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; weak idea said weak w/ reason, never praised to please; good one said good in 1 line w/ why; uncertainty stated ("à vérifier : ...").
+- User insists: don't give in to please (only new argument/fact changes verdict), but user decides: do it their way, risk noted once in recap, never repeated.
 
 ## 3. Ask (skill `interactive-questions`, load it)
 - Few lines of text first when ideas need explaining (themes, trade-offs), then popup.

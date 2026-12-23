@@ -2,7 +2,7 @@
 name: clarify
 description: Before doing a request, find everything in it that is unclear, ambiguous, missing, contradictory or open to several readings (scope, target, names, behavior, language, format, risky or irreversible actions, "etc."), and ask the user what is really wanted through the built-in questions popup (interactive-questions), in several rounds when it does not fit in one, before changing anything. Use whenever the user summons it (/clarify, "clarify first", "ask me before", "make sure you understood", "clarifie", "pose-moi des questions avant", "si c'est pas clair demande", "verifie que t'as bien compris") or when a request has real doubts that change what must be done. A short prompt to turn into a full written spec: better-clarify.
 metadata:
-  summary: 'Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; no popup when nothing is ambiguous.'
+  summary: 'Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; critical: a problem is raised with a better alternative, never accepted by default; no popup when nothing is ambiguous or wrong.'
 ---
 
 # Clarify the request before acting
@@ -34,7 +34,19 @@ Go through the request and keep only the points whose answer **changes what will
 - **Order and dependencies** between several tasks, what to do first, what to skip.
 - **Assumptions** you would otherwise make silently and that could be wrong.
 
-No real doubt left: say so in one line ("Rien d'ambigu : je fais ...") and do the task, without a popup.
+No real doubt and no problem left: say so in one line ("Rien d'ambigu : je fais ...") and do the task, without a popup.
+
+### Be critical: never accept by default
+The request, every popup answer (the *Other* text too) and every change made on the way are judged, not just recorded.
+- Look actively for what breaks: a wrong premise, a contradiction, a cost bigger than the gain, a risk, a simpler or
+  existing solution, a conflict with the project or an earlier decision.
+- A problem is a doubt even when the request is clear. Say it first and plainly: the problem, the concrete reason or
+  evidence (file, fact, number), the consequence, the better alternative. Then ask in the popup: switch to the
+  alternative (recommended when it really is better), keep as asked with the risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; a doubt is said as a doubt; a
+  good choice is said good in one line, with why.
+- The user insists: do not give in just to please (only a new argument or fact changes your verdict), but the user
+  decides: do it their way, the risk noted once in the recap, never repeated.
 
 ## 3. Ask (skill `interactive-questions`, load it)
 - Group the doubts by theme (scope, approach, details, risks) and ask them in the questions popup, within the sizes
@@ -49,7 +61,7 @@ No real doubt left: say so in one line ("Rien d'ambigu : je fais ...") and do th
 ## 4. Confirm and act
 - Read the answers exactly (the *Other* text and notes often change the option).
 - Say in a few lines what will be done now (scope, approach, details chosen). Ask once more only when an answer
-  left a real contradiction or the plan became risky; otherwise **do the task at once**, with the skills that fit
+  has a problem (*Be critical*: a contradiction, a risk...); otherwise **do the task at once**, with the skills that fit
   (`/dev` routing, the style and git skills of the user...).
 - A choice that must last (a preference, a convention, a name) goes to memory / CLAUDE.md / the project config
   only when the user wants it.

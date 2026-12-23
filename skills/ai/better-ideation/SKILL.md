@@ -50,8 +50,12 @@ User only wants list of ideas | opinion after all -> say so in 1 line, work like
 
 **Round 4 - coherence pass.** Check every section vs others w/ template's coherence checks (pillars vs mechanics, scope vs budget + team, tone vs art / audio / narrative, economy vs progression, monetisation vs audience...). Each incoherence = **a question**, never silent fix: both sides named, options = change one, change other, accept tension (noted in risks). Answers can open new incoherences: pass again until one clean.
 
-## 3. Honest opinions
-- Every proposal concrete + sized; user's own ideas judged like others: strengths, weaknesses, risks, verdict (keep / change / drop) + better alternative when one exists. Weak idea said weak, w/ reason; never praised to please. Uncertainty said ("to check: ...").
+## 3. Honest opinions: never agree by default
+- Every proposal concrete+sized; user's own ideas, popup answers (*Other* text too) & changes on the way judged like own proposals: strengths, weaknesses, risks, verdict (keep / change / drop) + better alternative if any. Weak idea said weak w/ reason; never praised to please. Uncertainty said ("to check: ...").
+- Actively look for what breaks: wrong premise, contradiction, cost > gain, risk, simpler/existing solution, conflict w/ project or earlier decision.
+- Problem said first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask in popup (this round or next): switch to alternative (recommended when really better), keep as is w/ risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; good idea said good in 1 line, w/ why.
+- User insists: don't give in just to please (only new argument/fact changes verdict), but user decides: do it their way, risk noted once in ledger + document's risks, never repeated.
 - Recommendations ranked by impact then effort; existing works named only as references (what they prove | warn about), never as model to copy.
 - Ledger kept whole run (scratch file outside project on long one): decisions w/ round, parked ideas, refused ideas (never proposed again), open questions.
 

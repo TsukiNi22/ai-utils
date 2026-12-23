@@ -42,6 +42,9 @@ event, the hardware of an embedded tool): one more line in the ledger each.
 | Undefined term | a name of the user's world, an acronym, a project you do not know | what it is, after looking in the context first |
 | Hidden assumption | what you would otherwise decide silently (OS, version, language, default, who runs it) | the assumption stated, confirm or change |
 | Missing piece | a step, an input, an error path, a permission the prompt does not mention | how it should work, the sensible default first |
+| Wrong premise | the prompt takes as true what is not (a feature, a limit, a cause) | the fact with its source, then what is wanted given it |
+| Cost vs gain, risk | a lot of work or danger for little effect | the cheaper or safer alternative, or keep it knowing the price |
+| Simpler or existing solution | the project, a tool or a library already does it | reuse it, or why build it again |
 | Contradiction in the prompt | two parts that cannot both hold | which wins, or a reconciliation |
 | Prompt vs code | the prompt assumes what the code does not do (or the reverse) | change the code, follow the code, or both, with the cost |
 | Answer vs answer | a later answer breaks an earlier one | the two named, which wins, or a reconciliation |

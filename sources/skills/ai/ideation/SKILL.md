@@ -32,8 +32,21 @@ A seed to grow into a whole, coherent document (a game into a full GDD, an app i
 | "améliore", "modifie", "d'autres versions de", "mieux" | **Variants** | 2 to 4 variants per idea (smaller, bolder, cheaper, different angle), compared with previews |
 | a mix, or "et si tu as d'autres idées" at the end of a task | the mix | the matching parts, in that order |
 
-Each idea is **concrete** (what, where, how it would look), sized (effort S / M / L, risk) and honest: a weak idea of
-the user is said weak with the reason, never praised to please; uncertainty is said ("à vérifier : ...").
+Each idea is **concrete** (what, where, how it would look), sized (effort S / M / L, risk) and honest.
+
+### Be critical: never agree by default
+In every mode, not only *Opinion*: the user's ideas, popup answers (the *Other* text too) and changes made on the way
+are judged like your own proposals.
+- Look actively for what breaks: a wrong premise, a contradiction, a cost bigger than the gain, a risk, a simpler or
+  existing solution, a conflict with the project or an earlier decision.
+- A problem is said first and plainly: the problem, the concrete reason or evidence (file, fact, number), the
+  consequence, the better alternative. Then ask in the popup: switch to the alternative (recommended when it really is
+  better), keep as is with the risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; a weak idea is said weak with
+  the reason, never praised to please; a good one is said good in one line, with why; uncertainty is said
+  ("à vérifier : ...").
+- The user insists: do not give in just to please (only a new argument or fact changes your verdict), but the user
+  decides: do it their way, the risk noted once in the recap, never repeated.
 
 ## 3. Ask (skill `interactive-questions`, load it)
 - A few lines of text first when the ideas need explaining (the themes, the trade-offs), then the popup.

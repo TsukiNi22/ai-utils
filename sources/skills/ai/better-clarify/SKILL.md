@@ -45,12 +45,22 @@ settle), one line each:
 Statuses: `open`, `answered Rn`, `from context`, `left to agent` (with the default chosen), `n/a` (with why).
 On a long run keep the ledger in a scratch file outside the project, so a context compaction does not lose it.
 
-## 3. Hunt the problems on purpose
-Go through the prompt, the context and (after each round) the answers, looking for each kind of problem of
+## 3. Hunt the problems on purpose: never accept by default
+Go through the prompt, the context and (after each round) the answers (the *Other* text and the changes made on the way
+too), looking for each kind of problem of
 `reference/coverage.md` § Problem hunt: ambiguous words and several readings, vague quantities ("fast", "simple", "a
 few"), open lists ("etc.", "ou autre", "..."), undefined terms, hidden assumptions, missing pieces, contradictions
 **inside the prompt, between the prompt and the code, and between two answers**. Each one becomes a question whose
 options resolve it; none is resolved silently.
+
+A clear but **bad** point is a problem too, `open` in the ledger until settled:
+- Say it first and plainly: the problem, the concrete reason or evidence (file, fact, number), the consequence, the
+  better alternative. Then ask: switch to the alternative (recommended when it really is better), keep it with the risk
+  known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; a doubt is said as a doubt; a
+  good choice is said good in one line, with why.
+- The user insists: do not give in just to please (only a new argument or fact changes your verdict), but the user
+  decides: do it their way, the risk noted once in the ledger and the spec, never repeated.
 
 ## 4. Ask in rounds
 **Which tool:**

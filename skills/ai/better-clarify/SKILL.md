@@ -40,8 +40,13 @@ Keep ledger of every dimension of [`reference/coverage.md`](reference/coverage.m
 
 Statuses: `open`, `answered Rn`, `from context`, `left to agent` (w/ default chosen), `n/a` (w/ why). Long run -> keep ledger in scratch file outside project, so context compaction doesn't lose it.
 
-## 3. Hunt the problems on purpose
-Go through prompt, context & (after each round) answers, looking for each problem kind of `reference/coverage.md` § Problem hunt: ambiguous words & multiple readings, vague quantities ("fast", "simple", "a few"), open lists ("etc.", "ou autre", "..."), undefined terms, hidden assumptions, missing pieces, contradictions **inside prompt, between prompt & code, & between two answers**. Each -> question whose options resolve it; none resolved silently.
+## 3. Hunt the problems on purpose: never accept by default
+Scan prompt, context & (after each round) answers (*Other* text + changes made on the way too) for each problem kind of `reference/coverage.md` § Problem hunt: ambiguous words & multiple readings, vague quantities ("fast", "simple", "a few"), open lists ("etc.", "ou autre", "..."), undefined terms, hidden assumptions, missing pieces, contradictions **inside prompt, prompt vs code, & between 2 answers**. Each -> question whose options resolve it; none resolved silently.
+
+Clear but **bad** point = problem too, `open` in ledger until settled:
+- State it first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask: switch to alternative (recommended when really better), keep it w/ risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; doubt said as doubt; good choice said good in 1 line, w/ why.
+- User insists: don't give in just to please (only new argument/fact changes verdict), but user decides: do it their way, risk noted once in ledger & spec, never repeated.
 
 ## 4. Ask in rounds
 Which tool:

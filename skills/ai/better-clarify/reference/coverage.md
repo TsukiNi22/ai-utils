@@ -31,15 +31,18 @@ Add subject-specific dimensions when they matter (pricing for product, levels fo
 ## Problem hunt
 
 |Problem|Looks like|Ask|
-|Ambiguous word|"this", "it", "the repo", "clean", "update", "sync", "like before"|which one/which meaning, readings as options|
+|Ambiguous word|"this", "it", "the repo", "clean", "update", "sync", "like before"|which one / which meaning, readings as options|
 |Several readings|sentence 2 devs would build differently|readings side by side, `preview` of each result|
 |Vague quantity|"fast", "simple", "a few", "big", "often", "secure"|number or level, options w/ real values|
 |Open list|"etc.", "ou autre", "...", "and so on", "things like"|full list proposed (`multiSelect`), what else is in|
 |Undefined term|name from user's world, acronym, unknown project|what it is, after checking context first|
-|Hidden assumption|what you'd otherwise decide silently (OS, version, language, default, who runs it)|assumption stated, confirm or change|
-|Missing piece|step, input, error path, permission prompt doesn't mention|how it should work, sensible default first|
-|Contradiction in prompt|2 parts that can't both hold|which wins, or reconciliation|
+|Hidden assumption|what you'd otherwise decide silently (OS, version, language, default, who runs it)|state assumption, confirm or change|
+|Missing piece|step/input/error path/permission prompt doesn't mention|how it should work, sensible default first|
+|Wrong premise|prompt takes as true what isn't (feature, limit, cause)|fact w/ source, then what's wanted given it|
+|Cost vs gain, risk|lots of work or danger for little effect|cheaper/safer alternative, or keep knowing the price|
+|Simpler or existing solution|project/tool/lib already does it|reuse, or why rebuild|
+|Contradiction in prompt|2 parts can't both hold|which wins, or reconciliation|
 |Prompt vs code|prompt assumes what code doesn't do (or reverse)|change code, follow code, or both, w/ cost|
 |Answer vs answer|later answer breaks earlier one|both named, which wins, or reconciliation|
-|Scope creep|answer growing work far past prompt|keep, cut, or later step|
+|Scope creep|answer grows work far past prompt|keep, cut, or later step|
 |Irreversible step|delete, overwrite, publication, send|allowed? w/ backup? asked each time?|

@@ -2,7 +2,7 @@
 name: clarify
 description: Before doing a request, find all unclear, ambiguous, missing, contradictory or multi-reading points in it (scope, target, names, behavior, language, format, risky or irreversible actions, "etc.") and ask user what is really wanted via built-in questions popup (interactive-questions), in several rounds if not fitting in one, before changing anything. Use whenever user summons it (/clarify, "clarify first", "ask me before", "make sure you understood", "clarifie", "pose-moi des questions avant", "si c'est pas clair demande", "verifie que t'as bien compris") or when request has real doubts that change what must be done. Short prompt to turn into full written spec -> better-clarify.
 metadata:
-  summary: 'Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; no popup when nothing is ambiguous.'
+  summary: 'Summoned before a request: lists everything unclear (scope, ambiguous words, missing details, several approaches, contradictions, risky actions), asks it through `interactive-questions` in as many rounds as needed (structuring questions first), then acts on the answers; critical: a problem is raised with a better alternative, never accepted by default; no popup when nothing is ambiguous or wrong.'
 ---
 
 # Clarify the request before acting
@@ -28,7 +28,14 @@ Go through request; keep only points whose answer **changes what will be done**:
 - **Order & dependencies** between several tasks, what first, what to skip.
 - **Assumptions** you'd otherwise make silently & could be wrong.
 
-No real doubt left -> say so in one line ("Rien d'ambigu : je fais ...") & do task, no popup.
+No real doubt & no problem left -> say so in 1 line ("Rien d'ambigu : je fais ...") & do task, no popup.
+
+### Be critical: never accept by default
+Request, every popup answer (*Other* text too) & every change made on the way = judged, not just recorded.
+- Actively look for what breaks: wrong premise, contradiction, cost > gain, risk, simpler/existing solution, conflict w/ project or earlier decision.
+- Problem = doubt even when request clear. Say it first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask in popup: switch to alternative (recommended when really better), keep as asked w/ risk known, or *Other*.
+- Only real counter-arguments: no invented objection, no contradiction for its own sake; doubt said as doubt; good choice said good in 1 line, w/ why.
+- User insists: don't give in just to please (only new argument/fact changes verdict), but user decides: do it their way, risk noted once in recap, never repeated.
 
 ## 3. Ask (skill `interactive-questions`, load it)
 - Group doubts by theme (scope, approach, details, risks), ask in questions popup within its tool sizes (`interactive-questions`: xcluster ask w/ categories, or AskUserQuestion), French labels, recommended option first, multi choice when options add up, previews to compare concrete things.
@@ -38,6 +45,6 @@ No real doubt left -> say so in one line ("Rien d'ambigu : je fais ...") & do ta
 
 ## 4. Confirm and act
 - Read answers exactly (*Other* text & notes often change the option).
-- State in few lines what will be done now (scope, approach, chosen details). Ask once more only if an answer left real contradiction or plan became risky; else **do task at once**, w/ fitting skills (`/dev` routing, user's style & git skills...).
+- Say in few lines what will be done now (scope, approach, details chosen). Ask once more only when an answer has a problem (*Be critical*: contradiction, risk...); else **do task at once**, w/ fitting skills (`/dev` routing, user's style & git skills...).
 - Choice that must last (preference, convention, name) -> memory / CLAUDE.md / project config only when user wants it.
 - Git rules stay those of user's CLAUDE.md & `git-conventions` (nothing committed/pushed unless asked in current request or allowed by repo).
