@@ -19,6 +19,10 @@ registered, nothing is overwritten. Show user lines of output, which name server
 For program: `cm status --format json` (`version`, server states, tokens saved, never command, address or variable
 of server; fields: `cm status --help`) and `cm hooks --set ...|--off --dry-run` (files touched, nothing written).
 
+`lazy`: `cm lazy on` makes each new session start server at its first tool call; until then small relay holds
+connection (about 5 MB instead of 16), with same tools and instructions. first call also waits for server to start. No registration changes, running sessions keep what they have, `cm lazy off` goes back, `cm lazy` says
+which. Before that first call, command line run of same session gets its own engine (other variables).
+
 **`update`** puts code on disk in place of running one (after skill changed). `cm update` (or `cm update --scope session|pc` when given) finds what exists: **one found** -> updates it, no question; **both found** (set up on computer & engine in this session: exit 3, nothing done) -> ask w/ `interactive-questions`: **"Mettre à jour quoi ?"** - `Cette session (Recommended)` (only its engine: other sessions keep their variables) · `Tout le PC` (every session, Claude Desktop, registrations & hooks rewritten, brokers of shared servers), then `cm update --scope session|pc`. Effects: MCP entry reloads **in place** once idle (same process & pipes, no `/mcp` needed, tools relisted), daemon stops & its next cmd starts new code, broker ends once idle. Show report & say: vars of reloaded session start empty; running job delays its engine until it ends; line "too old to reload in place" -> `/mcp` -> codemode -> Reconnect in that session (once, for engine started before 1.2.0).
 
 **`stats`**: what code mode kept out of context, from local audit journal. `cm stats` (this session; `--all`, `--period 1d|7d|30d|all`), `--by kind|server|tool|profile|failure|day|session` for one table. Show it:

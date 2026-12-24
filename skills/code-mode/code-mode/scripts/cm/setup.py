@@ -695,6 +695,14 @@ def uninstall(scope: str, cwd: str, purge: bool) -> tuple[str, int]:
             report.append(f"data removed: {home()}")
     return "\n".join(report) if report else "codemode was not installed there", 0
 
+def lazy(value: str) -> str:
+    """`lazy on|off`: whether a new session starts the server only at its first tool call; no value: what is set."""
+    if value:
+        save_config({"lazy": value == "on"})
+    state = ("on - a new session runs a small relay, the server starts at its first tool call" if load_config()["lazy"]
+             else "off - every new session starts the server")
+    return f"lazy start: {state}" + (" (running sessions keep what they have, no registration changed)" if value else "")
+
 def status(cwd: str, session: str = "") -> str:
     """What is installed where, and what runs."""
     config = load_config(session)
@@ -716,6 +724,8 @@ def status(cwd: str, session: str = "") -> str:
              "Claude Desktop: " + ("not found" if desk is None else "codemode declared" if "codemode" in ((desk or {}).get("mcpServers") or {}) else "found, codemode not declared"),
              f"sandbox: {'on' if config.get('sandbox') else 'off'} - {sandbox.describe()}",
              "priority: {0} ({1})".format(*priority_of(session))]
+    if config.get("lazy"):
+        lines.append("lazy start: on - the server of a session starts at its first tool call")
     running = engines()
     lines.append("engines running: " + ("; ".join(f"{item['session']} ({item['kind']}, pid {item['pid']})" for item in running) or "none"))
     shared = [f"{item['server']} (pid {item['pid']}, {'connected' if item['connected'] else 'not connected yet'})" for item in brokers()]

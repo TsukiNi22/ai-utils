@@ -19,6 +19,8 @@
     codemode.py uninstall [--scope project|user|all] [--purge]   exit 1: a server cannot be put back
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
+    codemode.py lazy [on|off]                          new sessions: the server starts at their first tool call, a small relay
+                                                       (relay.py) holds the connection until then (default: off)
     codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project] [--dry-run]
                                                        only the hooks (no flag: what is there; dry run: the files touched)
     codemode.py hook [remind] [compress] [cap] [images]   the Claude Code hook (event JSON on stdin; cap: Bash, images: Read)
@@ -72,6 +74,26 @@ STATUS_FIELDS = """fields of --format json ("version": 1, raised when one is ren
                                   gain {saved_tokens, share, calls} or null
   notes[], engines[], shared[]    servers left out and why, engines running, shared connections
 """
+
+def start_relay(key: str, options: list[str]) -> int:
+    """`serve` with `lazy on`: the relay takes over the client, in place of this process (Windows: inside it)."""
+    script = os.path.abspath(__file__)  # not resolved: a skill folder linked elsewhere later is followed
+    if sys.platform == "win32":
+        import relay
+        return relay.serve(script, options)
+    first = b""
+    while not first.endswith(b"\n"):  # one byte at a time: what follows stays in the pipe for the relay
+        byte = os.read(0, 1)
+        if not byte:
+            return 0
+        first += byte
+    from cm import server  # described here: no third process to start, and the relay needs no subprocess while idle
+    try:
+        described = server.describe(key, first)
+    except ValueError:
+        described = ""  # not an initialize request: the relay deals with it, and asks `describe` later
+    os.environ["CODEMODE_RELAY"] = json.dumps({"first": first.decode("utf-8", "replace"), "described": described})
+    os.execv(sys.executable, [sys.executable, "-S", "-B", os.path.join(os.path.dirname(script), "relay.py"), script, *options])
 
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="codemode.py", description="Code mode for the local MCP servers", epilog="Full help: the top of this file")
@@ -148,7 +170,11 @@ def parser() -> argparse.ArgumentParser:
                            help="before the skill folder DIR is removed: moved servers put back, registration and hooks removed; "
                                 "exit 1 when one cannot be, DIR must then stay")
     uninstall.add_argument("--dry-run", action="store_true", help="with --for-removal: the steps, nothing written")
-    sub.add_parser("serve", help="the MCP server (stdio)")
+    serve = sub.add_parser("serve", help="the MCP server (stdio)")
+    serve.add_argument("--eager", action="store_true", help=argparse.SUPPRESS)  # the server itself, `lazy on` or not
+    sub.add_parser("describe", help=argparse.SUPPRESS)  # initialize line on stdin, what the server would answer (the relay)
+    lazy = sub.add_parser("lazy", help="new sessions start the server at their first tool call")
+    lazy.add_argument("value", nargs="?", default="", choices=["", "on", "off"])
     daemon = sub.add_parser("daemon", help=argparse.SUPPRESS)
     daemon.add_argument("--cwd", default="")
     daemon.add_argument("--owner", type=int, default=0)
@@ -219,9 +245,21 @@ def main(argv: list[str]) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     args = parser().parse_args(argv[1:])
-    from cm import daemon, paths
-    from cm.engine import Engine
+    from cm import paths
     key = args.session or paths.session_key()
+    reloaded = "CODEMODE_RESUME" in os.environ  # a running server reloading in place stays one
+    if args.command == "serve" and not args.eager and not reloaded and paths.load_config(key)["lazy"]:
+        return start_relay(key, argv[1:-1])
+    if args.command == "describe":
+        from cm import server
+        try:
+            sys.stdout.write(server.describe(key, sys.stdin.buffer.readline()) + "\n")
+        except ValueError as error:
+            sys.stderr.write(f"codemode: {error}\n")
+            return 2
+        return 0
+    from cm import daemon
+    from cm.engine import Engine
     cwd = os.environ.get("CLAUDE_PROJECT_DIR") if args.command == "serve" and os.environ.get("CLAUDE_PROJECT_DIR") else os.getcwd()
     if args.command == "serve":
         from cm.server import Server
@@ -248,6 +286,10 @@ def main(argv: list[str]) -> int:
             return code
         if args.command in ("setup", "hooks"):
             sys.stdout.write(install(args, cwd, key) + "\n")
+            return 0
+        if args.command == "lazy":
+            from cm import setup
+            sys.stdout.write(setup.lazy(args.value) + "\n")
             return 0
         if args.command == "priority":
             from cm import setup, texts

@@ -82,6 +82,7 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 /code-mode cout                 # this session: fewer API calls first ($, API key); /code-mode tokens to go back
 /code-mode update               # the new code in place: this session or the whole PC (asked when both run)
 /code-mode status | stats | doctor | off | uninstall
+/code-mode lazy on              # new sessions start the server at their first tool call
 ```
 ```bash
 python3 scripts/codemode.py search "thumbnail" --server ffmpeg
@@ -91,6 +92,7 @@ python3 scripts/selftest.py     # the engine against a fake server: both entries
 python3 scripts/bench.py        # direct calls against code mode on scripted tasks (sets: generic, blender, roblox)
 python3 scripts/codemode.py status --format json   # for a program: servers, state, tokens saved
 python3 scripts/codemode.py restore ffmpeg         # a moved server back to its client
+python3 scripts/codemode.py lazy on                # idle session: ~5 MB instead of ~16 (off: back)
 ```
 [JSON](../../readme/json-output.md#codemode-status).
 
@@ -101,6 +103,7 @@ python3 scripts/codemode.py restore ffmpeg         # a moved server back to its 
 | Key | Default | Meaning |
 |---|---|---|
 | `priority` | `tokens` | `tokens` (subscription) or `cost` ($, API); `cost` sets `remind_after` 2, `compress_over_tokens` 9000 |
+| `lazy` | off | the server of a session starts at its first tool call (`codemode.py lazy on`) |
 | `inline_wait_s` | 40 | a run still going after this continues as a job |
 | `max_output_chars` | 12000 | a longer output goes to a file, its head and tail come back |
 | `retry_attempts`, `retry_max_wait_s` | 3, 30 | tries on a usage limit; a longer wait is reported, not slept |

@@ -44,6 +44,7 @@ costs more than a direct one: **choose per task** (section 3).
 | `off` | `cm off`: stops the engine of this session (it also stops by itself with the session) |
 | `tokens`, `cout` / `cost` / `$` | `cm priority tokens` / `cm priority cost`: what to save first in this session only (section 3); `--global`: every session |
 | `update` (+ `session`, `pc`) | `reference/setup.md`, `update` |
+| `lazy` (+ `on`, `off`) | `reference/setup.md`, `lazy`: the server only starts at the first tool call |
 | `uninstall` | `reference/setup.md`, `cm uninstall` |
 
 `restore <server>...`: `cm restore <server>...` gives these moved servers back to their client.

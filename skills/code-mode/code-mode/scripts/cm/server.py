@@ -16,6 +16,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 from .engine import Engine
 from .paths import PROTOCOL, PROTOCOLS, VERSION, priority_of, sub
@@ -72,6 +73,25 @@ def instructions(engine: Engine) -> str:
     loading = " " + text("toolsearch") if engine.client == "claude-code" else ""
     out = text("instructions", priority="Priority: " + text("rule-" + priority_of(engine.session)[0]), toolsearch=loading)
     return out + ("\n" + text("app-wide") if engine.app_wide else "")
+
+def hello(engine: Engine, params: dict) -> dict:
+    """The answer to initialize; the client name is kept: how long a tool may take before its answer depends on it."""
+    info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+    engine.client = str(info.get("name") or "")
+    asked = str(params.get("protocolVersion") or "")
+    return {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOL, "capabilities": {"tools": {"listChanged": True}},
+            "serverInfo": {"name": "codemode", "title": "Code mode", "version": VERSION}, "instructions": instructions(engine)}
+
+def describe(session: str, line: bytes) -> str:
+    """What the server of this session answers before its first tool call, as JSON, without an engine (the lazy relay)."""
+    message = json.loads(line.decode("utf-8", "replace"))
+    if not isinstance(message, dict) or message.get("method") != "initialize":
+        raise ValueError("not an initialize request")
+    params = message.get("params") if isinstance(message.get("params"), dict) else {}
+    name = session if session != "default" else "mcp-describe"  # as `serve`: no session id = one engine for the whole app
+    view = SimpleNamespace(session=name, client="", app_wide=name.startswith("mcp-"))
+    answers = {"tools/list": {"tools": TOOLS}, "ping": {}, **EMPTY}
+    return json.dumps({"initialize": hello(view, params), "answers": answers}, ensure_ascii=False)
 
 class Server:
     """JSON-RPC over stdin / stdout: one message per line."""
@@ -175,12 +195,7 @@ class Server:
             return  # an answer to nothing we asked, or a notification: nothing to reply
         params = message.get("params") if isinstance(message.get("params"), dict) else {}
         if method == "initialize":
-            info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
-            self.engine.client = str(info.get("name") or "")  # how long a tool may take before its answer depends on it
-            asked = str(params.get("protocolVersion") or "")
-            result: object = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOL, "capabilities": {"tools": {"listChanged": True}},
-                              "serverInfo": {"name": "codemode", "title": "Code mode", "version": VERSION},
-                              "instructions": instructions(self.engine)}
+            result: object = hello(self.engine, params)
         elif method == "ping":
             result = {}
         elif method == "tools/list":

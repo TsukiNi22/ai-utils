@@ -29,15 +29,16 @@ Direct MCP call -> whole result in context & costs 1 turn; script run by codemod
 ## 1. What is given with the skill
 Given with `/code-mode`: $ARGUMENTS
 
-|Given|Do|
-|nothing, or task|use code mode in this session (sections 2-4), then do task w/ it|
-|`setup` (+ `project`, `pc`, `desktop`)|`reference/setup.md`|
-|`status`, `doctor`, `recipes`|run `cm status` / `cm doctor` / `cm recipe list` & show result|
-|`stats` (+ `all`, `7d`, `html`, a view)|`reference/setup.md`, `stats`|
-|`off`|`cm off`: stops engine of this session (also stops by itself w/ session)|
-|`tokens`, `cout` / `cost` / `$`|`cm priority tokens` / `cm priority cost`: what to save first, this session only (section 3); `--global`: every session|
-|`update` (+ `session`, `pc`)|`reference/setup.md`, `update`|
-|`uninstall`|`reference/setup.md`, `cm uninstall`|
+|Given|Do |
+|nothing, or task|use code mode in this session (sections 2-4), then do task with it |
+|`setup` (+ `project`, `pc`, `desktop`)|`reference/setup.md` |
+|`status`, `doctor`, `recipes`|run `cm status` / `cm doctor` / `cm recipe list` and show result |
+|`stats` (+ `all`, `7d`, `html`, view)|`reference/setup.md`, `stats` |
+|`off`|`cm off`: stops engine of this session (it also stops by itself with session) |
+|`tokens`, `cout` / `cost` / `$`|`cm priority tokens` / `cm priority cost`: what to save first in this session only (section 3); `--global`: every session |
+|`update` (+ `session`, `pc`)|`reference/setup.md`, `update` |
+|`lazy` (+ `on`, `off`)|`reference/setup.md`, `lazy`: server only starts at first tool call |
+|`uninstall`|`reference/setup.md`, `cm uninstall` |
 
 `restore <server>...`: `cm restore <server>...` gives these moved servers back to their client.
 

@@ -31,6 +31,11 @@ registered, nothing is overwritten. Show the user the lines of the output, which
 For a program: `cm status --format json` (`version`, server states, tokens saved, never a command, address or variable
 of a server; fields: `cm status --help`) and `cm hooks --set ...|--off --dry-run` (files touched, nothing written).
 
+**`lazy`**: `cm lazy on` makes each new session start the server at its first tool call; until then a small relay holds
+the connection (about 5 MB instead of 16), with the same tools and instructions. The first call also waits for the
+server to start. No registration changes, running sessions keep what they have, `cm lazy off` goes back, `cm lazy` says
+which. Before that first call, a command line run of the same session gets its own engine (other variables).
+
 **`update`** puts the code on disk in place of the running one (after the skill changed). `cm update` (or
 `cm update --scope session|pc` when given) finds what there is: **one found** -> it updates it, no question; **both
 found** (set up on the computer and an engine in this session: exit 3, nothing done) -> ask with

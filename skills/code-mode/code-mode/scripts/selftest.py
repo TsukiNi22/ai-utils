@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -38,7 +39,7 @@ for folder in (HOME, PROJECT, ROOT / "data"):
 
 from cm import audit, broker, daemon, hub, recipes, rpc, sandbox, server, setup, sizes, texts  # noqa: E402 (the environment above must be set first)
 from cm.engine import Engine, shared_context  # noqa: E402
-from cm.paths import CHARS_PER_TOKEN, home, load_config, read_json, write_json  # noqa: E402
+from cm.paths import CHARS_PER_TOKEN, home, load_config, pid_alive, read_json, write_json  # noqa: E402
 
 FAKE = {"command": sys.executable, "args": [str(HERE / "fake_server.py")], "env": {"FAKE_SECRET": "s3cr3t-server"}}
 CODEMODE = [sys.executable, str(HERE / "codemode.py")]
@@ -279,6 +280,164 @@ def test_mcp_entry() -> None:
           and texts.text("toolsearch") not in server.instructions(private) and "{toolsearch}" not in client.instructions, loaded[-400:])
     check("mcp entry: search and execute", "fake.echo" in found["content"][0]["text"] and ran["content"][0]["text"].strip() == "via mcp", ran)
     check("mcp entry: call hands an image over", any(part.get("type") == "image" for part in picture["content"]), picture["content"][0])
+
+FAKE_CODEMODE = """import json, os, sys, time
+def out(message):
+    sys.stdout.write(json.dumps({"jsonrpc": "2.0", **message}) + "\\n")
+    sys.stdout.flush()
+mode = os.environ.get("FAKE_MODE", "")
+tools = {"tools": [{"name": "old" if sys.argv[1] == "describe" or mode != "changed" else "new"}]}
+if sys.argv[1] == "describe":
+    if mode == "nodescribe":
+        sys.exit("no description today")
+    print(json.dumps({"initialize": {"serverInfo": {"name": "fake"}}, "answers": {"tools/list": tools}}))
+    sys.exit(0)
+if mode == "exit":
+    sys.exit(3)
+if mode == "hang":
+    time.sleep(60)
+for line in sys.stdin:
+    with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as log:
+        log.write(line)
+    message = json.loads(line)
+    method, ident = message.get("method"), message.get("id")
+    if method == "tools/call" and message["params"]["name"] == "die":
+        os._exit(7)
+    if ident is not None:
+        out({"id": ident, "result": tools if method == "tools/list" else {"content": [{"type": "text", "text": "done"}]}})
+"""
+
+class Wire:
+    """A raw MCP client of a command: one request, its answer; the notifications read on the way are kept."""
+
+    def __init__(self, command: list[str], env: dict) -> None:
+        self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=str(PROJECT))
+        self.notes: list[str] = []
+        self.number = 0
+
+    def say(self, message: dict) -> None:
+        self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
+        self.proc.stdin.flush()
+
+    def ask(self, method: str, params: dict | None = None) -> dict:
+        self.number += 1
+        self.say({"id": self.number, "method": method, "params": params or {}})
+        while True:
+            line = self.proc.stdout.readline()
+            if not line:
+                return {}
+            message = json.loads(line)
+            if message.get("id") == self.number:
+                return message
+            self.notes.append(str(message.get("method")))
+
+    def tool(self, name: str, **arguments: object) -> tuple[str, bool]:
+        result = self.ask("tools/call", {"name": name, "arguments": arguments}).get("result") or {}
+        return (result.get("content") or [{}])[0].get("text", "").strip(), bool(result.get("isError"))
+
+    def end(self) -> int:
+        self.proc.stdin.close()
+        try:
+            return self.proc.wait(30)
+        finally:
+            self.proc.stdout.close()
+
+def gone(pid: int) -> bool:
+    deadline = time.time() + 15
+    while pid_alive(pid) and time.time() < deadline:
+        time.sleep(0.1)
+    return not pid_alive(pid)
+
+def test_lazy() -> None:
+    env = {**os.environ, "CODEMODE_SESSION": "lazy1"}
+    hello = {"protocolVersion": "2025-03-26", "clientInfo": {"name": "claude-code", "version": "1"}, "capabilities": {}}
+    saved = read_json(home() / "config.json", {})
+    kill = getattr(signal, "SIGKILL", signal.SIGTERM)
+    engine_pid = lambda: int((daemon.locate("lazy1") or {}).get("pid") or 0)  # noqa: E731
+    answers = {}
+    try:
+        for state in ("off", "on"):
+            said = subprocess.run([*CODEMODE, "lazy", state], capture_output=True, text=True, timeout=30, check=False).stdout
+            check(f"lazy: the command turns it {state}", said.startswith(f"lazy start: {state}")
+                  and read_json(home() / "config.json", {}).get("lazy") is (state == "on"), said)
+            wire = Wire([*CODEMODE, "serve"], env)
+            answers[state] = [wire.ask("initialize", hello).get("result"), wire.ask("tools/list").get("result"),
+                              wire.ask("prompts/list").get("result"), wire.ask("ping").get("result"), wire.ask("nope").get("error")]
+            if state == "off":
+                wire.end()
+        check("lazy: the same initialize, tools and instructions as the server", answers["on"] == answers["off"]
+              and texts.text("toolsearch") in answers["on"][0]["instructions"] and len(answers["on"][1]["tools"]) == 4, answers)
+        wire.say({"method": "notifications/initialized"})
+        check("lazy: no server before the first tool call", daemon.locate("lazy1") is None, daemon.locate("lazy1"))
+        first = wire.tool("execute", code='kept = 7\nprint(call("fake", "echo", text="lazy"))')
+        server_pid = engine_pid()
+        check("lazy: the first call starts the server and answers", first == ("lazy", False) and server_pid not in (0, wire.proc.pid), first)
+        second = wire.tool("execute", code="print(kept)")
+        check("lazy: the next calls go to the same server", second == ("7", False) and engine_pid() == server_pid, second)
+        os.kill(server_pid, kill)
+        time.sleep(0.5)
+        again = wire.tool("execute", code='print("kept" in globals())')
+        check("lazy: a server that died is replaced at the next call", again == ("False", False) and engine_pid() != server_pid, again)
+        server_pid = engine_pid()
+        killer = threading.Timer(1.5, os.kill, (server_pid, kill))
+        killer.start()
+        died = wire.tool("execute", code="import time\ntime.sleep(30)")
+        killer.join()
+        check("lazy: a server that dies during a call gives the agent an error", died[1] and "ended (exit" in died[0] and "call again" in died[0], died)
+        wire.tool("execute", code="1")
+        server_pid = engine_pid()
+        check("lazy: the server ends with its client", wire.end() == 0 and gone(server_pid), server_pid)
+        wire = Wire([*CODEMODE, "serve"], env)
+        wire.ask("initialize", hello)
+        wire.tool("execute", code="1")
+        server_pid = engine_pid()
+        wire.proc.kill()
+        wire.proc.wait(30)
+        check("lazy: a killed relay leaves no server behind", server_pid > 0 and gone(server_pid), server_pid)
+        wire.proc.stdin.close()
+        wire.proc.stdout.close()
+        wire = Wire([*CODEMODE, "serve"], env)
+        early = wire.ask("ping").get("result"), wire.ask("initialize", hello).get("result")
+        check("lazy: a ping before initialize changes nothing", early == ({}, answers["off"][0]), early)
+        wire.tool("execute", code="kept = 7")
+        for state in ("on", "off"):  # off: a server started before the switch, reloading with lazy on, stays a server
+            if state == "off":
+                wire.end()
+                subprocess.run([*CODEMODE, "lazy", "off"], capture_output=True, timeout=30, check=False)
+                wire = Wire([*CODEMODE, "serve"], env)
+                wire.ask("initialize", hello)
+                wire.tool("execute", code="kept = 7")
+                subprocess.run([*CODEMODE, "lazy", "on"], capture_output=True, timeout=30, check=False)
+            done = subprocess.run([*CODEMODE, "--session", "lazy1", "update", "--scope", "session"], capture_output=True, text=True,
+                                  cwd=str(PROJECT), timeout=60, check=False)
+            time.sleep(1.5)
+            fresh = wire.tool("execute", code='print("kept" in globals())')
+            check(f"lazy: update reloads a running server in place (lazy {state} at its start)", done.returncode == 0
+                  and fresh == ("False", False), f"{done.stdout} {fresh}")
+        wire.end()
+    finally:
+        write_json(home() / "config.json", saved)
+    fake = ROOT / "fake_codemode.py"
+    fake.write_text(FAKE_CODEMODE, encoding="utf-8")
+    log = ROOT / "fake_codemode.log"
+    relay = [sys.executable, "-S", "-B", str(HERE / "relay.py"), str(fake)]
+    seen = {}
+    for mode in ("changed", "exit", "hang", "nodescribe"):
+        wire = Wire(relay, {**os.environ, "FAKE_MODE": mode, "FAKE_LOG": str(log), "CODEMODE_START_TIMEOUT": "3"})
+        opened = wire.ask("initialize", hello)
+        seen[mode] = opened.get("error", {}).get("message", "") if mode == "nodescribe" else wire.tool("x")
+        if mode == "changed":
+            wire.ask("tools/list")
+            wire.say({"method": "notifications/cancelled", "params": {"requestId": 2}})
+            after = wire.tool("die"), wire.tool("x")
+            check("lazy: tools changed since the start are said", "notifications/tools/list_changed" in wire.notes, wire.notes)
+            check("lazy: a cancellation reaches the server", "notifications/cancelled" in log.read_text(encoding="utf-8"))
+            check("lazy: an error for the call a server died on, then a new server", after[0][1] and "exit 7" in after[0][0]
+                  and after[1] == ("done", False), after)
+        wire.end()
+    check("lazy: a server that ends at its start is an error", seen["exit"][1] and "ended at its start (exit 3)" in seen["exit"][0], seen["exit"])
+    check("lazy: a server that does not answer is stopped, with an error", seen["hang"][1] and "did not answer within 3 s" in seen["hang"][0], seen["hang"])
+    check("lazy: a description that fails is an error of initialize", "no description today" in seen["nodescribe"], seen["nodescribe"])
 
 def cli(*args: str, stdin: str = "") -> subprocess.CompletedProcess:
     return subprocess.run([*CODEMODE, "--session", "clitest", *args], input=stdin, capture_output=True, text=True, cwd=str(PROJECT), timeout=120, check=False)
@@ -943,7 +1102,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_removal, test_app_commands, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_lazy, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_removal, test_app_commands, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

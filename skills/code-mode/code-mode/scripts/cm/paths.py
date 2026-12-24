@@ -61,6 +61,7 @@ DEFAULTS: dict = {
     "broker_idle_s": 900,  # the broker of a shared server stops after this without a request
     "index_retry_s": 600,  # a server that failed to list its tools is tried again after this
     "sandbox": False,  # run the code inside the OS sandbox (bubblewrap / sandbox-exec); asked at setup
+    "lazy": False,  # `codemode.py lazy on`: serve is a small relay, the server starts at the first tool call of a session
     "sandbox_hide": [],  # more paths hidden from the sandboxed code (every hidden entry of the home already is)
     "sandbox_show": [],  # hidden paths the sandboxed code may read after all
     "sandbox_writable": [],  # more paths the sandboxed code may write
