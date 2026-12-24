@@ -83,8 +83,8 @@
             "why": "the reference for any conversion, cut, filter or encode, scriptable and exact",
             "recipes": [
                 ["cut without re-encoding", "ffmpeg -ss 00:01:00 -to 00:02:30 -i in.mp4 -c copy cut.mp4"],
-                ["H.264 for the web", "ffmpeg -i in.mov -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart out.mp4"],
-                ["NVIDIA encode", "ffmpeg -i in.mov -c:v h264_nvenc -preset p5 -cq 21 -c:a aac out.mp4"],
+                ["final delivery, H.264 for the web (always libx264)", "ffmpeg -i in.mov -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart out.mp4"],
+                ["draft / preview encode (NVENC if ffmpeg has it and nvidia-smi answers, else CPU)", "if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q h264_nvenc && nvidia-smi >/dev/null 2>&1; then set -- h264_nvenc -preset p4 -rc vbr -cq 28 -b:v 0; else set -- libx264 -preset veryfast -crf 28; fi; ffmpeg -i in.mov -c:v \"$@\" -pix_fmt yuv420p -c:a aac draft.mp4"],
                 ["join clips of the same format", "printf \"file '%s'\\n\" a.mp4 b.mp4 > list.txt && ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4"],
                 ["burn subtitles", "ffmpeg -i in.mp4 -vf subtitles=subs.srt -c:a copy out.mp4"],
                 ["extract the audio", "ffmpeg -i in.mp4 -vn -c:a pcm_s16le audio.wav"],
