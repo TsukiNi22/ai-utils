@@ -36,9 +36,13 @@ def entry() -> dict:
     command = script_command()
     return {"type": "stdio", "command": command[0], "args": [command[1], "serve"], "env": {}}
 
+def claude_cli() -> str | None:
+    """The `claude` program that owns the Claude Code config, None when the file is edited directly."""
+    return None if os.environ.get("CODEMODE_NO_CLAUDE_CLI") else shutil.which("claude")
+
 def run_claude(args: list[str], cwd: str) -> tuple[int, str]:
     """Run a `claude mcp ...` command; 127 when Claude Code is not installed."""
-    program = None if os.environ.get("CODEMODE_NO_CLAUDE_CLI") else shutil.which("claude")
+    program = claude_cli()
     if not program:
         return 127, "claude not found"
     try:
@@ -225,7 +229,7 @@ def installed_hooks_left(data: dict) -> bool:
                for item in (data.get("hooks") or {}).get(kind) or [])
 
 def manifest() -> dict:
-    data = read_json(home() / "install.json", {})
+    data = read_json(home_path() / "install.json", {})
     data = data if isinstance(data, dict) else {}
     data.setdefault("scopes", {"user": False, "local": [], "project": []})
     data.setdefault("hooks", [])
@@ -311,7 +315,7 @@ def restore_servers(names: list[str] | None, cwd: str, report: list[str]) -> Non
 
 def moved_servers() -> dict:
     """The servers kept behind codemode (servers.json): name -> {"config", "origin", "moved"}."""
-    moved = read_json(home() / "servers.json", {})
+    moved = read_json(home_path() / "servers.json", {})
     return {name: item for name, item in moved.items() if isinstance(item, dict)} if isinstance(moved, dict) else {}
 
 def restore(names: list[str], cwd: str) -> tuple[str, int]:
@@ -343,6 +347,152 @@ def restore(names: list[str], cwd: str) -> tuple[str, int]:
     refused += sum(1 for name in wanted if name in moved_servers())
     drop_backups([claude_json(), desktop_config()])
     return "\n".join(report), 1 if refused else 0
+
+def unreadable(path: Path) -> bool:
+    """True when the file is there but is no JSON object: writing it would lose what it holds."""
+    return path.is_file() and not isinstance(read_json(path, None), dict)
+
+def declared_in(data: object, scope: str, folder: str) -> dict:
+    """The mcpServers of a client config ('local' scope: the ones of this project folder)."""
+    data = data if isinstance(data, dict) else {}
+    if scope == "local":
+        data = (data.get("projects") or {}).get(folder) or {}
+    servers = data.get("mcpServers")
+    return servers if isinstance(servers, dict) else {}
+
+def registrations() -> list[tuple[str, str, Path]]:
+    """Every place a client declares the codemode server: (scope, project folder or '', config file)."""
+    claude = read_json(claude_json(), {})
+    places = [("user", "", claude_json()), ("desktop", "", desktop_config())]
+    places += [("local", folder, claude_json()) for folder in (claude.get("projects") or {} if isinstance(claude, dict) else {})]
+    places += [("project", folder, Path(folder) / ".mcp.json") for folder in manifest()["scopes"]["project"]]
+    return [(scope, folder, path) for scope, folder, path in places
+            if is_self("", declared_in(read_json(path, {}), scope, folder).get("codemode") or {})]
+
+def runs_under(folder: str, place: tuple[str, str, Path]) -> bool:
+    spec = declared_in(read_json(place[2], {}), place[0], place[1]).get("codemode") or {}
+    words = [str(spec.get("command") or ""), *(str(arg) for arg in spec.get("args") or [])]
+    return any(word.replace("\\", "/").startswith(f"{folder}/") for word in words)
+
+def removal_needs_uninstall(folder: str) -> bool:
+    """True when removing this skill folder needs a whole uninstall first: a registration runs its script, or it is
+    the user's skill and codemode is registered or holds moved servers."""
+    found = registrations()
+    if any(runs_under(folder, place) for place in found):
+        return True
+    if folder != Path(os.path.abspath(Path.home() / ".claude" / "skills" / "code-mode")).as_posix():
+        return False  # the copy of a project: what the user set up elsewhere does not run it
+    moved = any(item.get("origin") in CLIENTS for item in moved_servers().values())
+    if not os.path.lexists(folder):
+        return moved and not found  # hidden with nothing to reach them; a registration elsewhere (plugin) is left alone
+    state = manifest()
+    return bool(found or moved or state["desktop"] or any(state["scopes"].values()) or unreadable(home_path() / "servers.json"))
+
+def removal_blockers() -> list[str]:
+    """Why codemode cannot be uninstalled without losing something, one line per server, with what to do."""
+    record = home_path() / "servers.json"
+    again = "then run the remove again"
+    if unreadable(record):
+        return [f"moved servers: {record} is not valid JSON; repair it, {again}"]
+    lines = []
+    moved = {name: item for name, item in moved_servers().items() if item.get("origin") in CLIENTS}
+    for name, item in moved.items():
+        path = desktop_config() if item["origin"] == "claude-desktop" else claude_json()
+        declared = declared_in(read_json(path, {}), "user", "").get(name)
+        if unreadable(path):
+            lines.append(f"{name}: cannot be put back, {path} is not valid JSON; repair that file, {again}")
+        elif declared is not None and declared != item.get("config"):
+            lines.append(f"{name}: cannot be put back, {path} declares another server of this name; rename or remove that one "
+                         f"(the one behind codemode is in {record}), {again}")
+    state = manifest()
+    for path, used in ((claude_json(), state["scopes"]["user"] or state["scopes"]["local"]), (desktop_config(), state["desktop"])):
+        if used and unreadable(path) and not any(str(path) in line for line in lines):
+            lines.append(f"codemode: its registration cannot be removed, {path} is not valid JSON; repair that file, {again}")
+    return lines
+
+def removal_plan(cwd: str) -> list[tuple[str, Path, str]]:
+    """The steps of the uninstall before a removal as (action, file, detail), worked out on copies of the configs."""
+    state = manifest()
+    moved = {name: item for name, item in moved_servers().items() if item.get("origin") in CLIENTS}
+    files: dict[Path, tuple[object, dict]] = {}
+    steps: list[tuple[str, Path, str]] = []
+
+    def content(path: Path) -> dict:
+        if path not in files:
+            before = read_json(path, {}) if path.is_file() else {}
+            before = before if isinstance(before, dict) else {}
+            files[path] = (before, json.loads(json.dumps(before)))
+        return files[path][1]
+
+    def step(path: Path, detail: str) -> None:
+        steps.append(("modify" if path.is_file() else "write", path, detail))
+
+    for name, item in moved.items():
+        path = desktop_config() if item["origin"] == "claude-desktop" else claude_json()
+        if declared_in(content(path), "user", "").get(name) is None:
+            content(path).setdefault("mcpServers", {})[name] = item["config"]
+            step(path, f"{name} put back in {item['origin']}")
+    if moved:
+        step(home_path() / "servers.json", f"{', '.join(moved)} no longer behind codemode")
+    for scope, folder, path in registrations():
+        content(path)
+        declared_in(files[path][1], scope, folder).pop("codemode", None)
+        step(path, f"codemode registration removed, {scope} scope" + (f" of {folder}" if folder else ""))
+    projects = [*state["scopes"]["local"], *state["scopes"]["project"]]
+    settings = [settings_path("user", cwd), *(Path(path) for path in state["hooks"]), *(settings_path("project", folder) for folder in projects)]
+    for path in dict.fromkeys(settings):
+        if path.is_file() and installed_hooks_left(content(path)):
+            change_hooks(content(path), None)
+            step(path, "code-mode hooks removed")
+    step(home_path() / "install.json", "record of the codemode setup")
+    for path, (before, after) in files.items():
+        backup = path.with_name(path.name + ".codemode.bak")
+        owned = claude_cli() is not None and path.name in (".claude.json", ".mcp.json")  # `claude mcp` writes these
+        if before == after:
+            continue
+        if backup.is_file() and read_json(backup, None) == after:
+            steps.append(("remove", backup, "copy equal to the file again"))
+        elif not backup.is_file() and not owned:
+            steps.append(("write", backup, "copy of the file kept"))
+    return steps
+
+def before_removal(folder: str, cwd: str, dry: bool) -> tuple[str, int]:
+    """`uninstall --for-removal <skill folder>`, run before this folder is removed: moved servers put back, then the
+    registration, then the hooks. Returns 1 when something cannot be done: the folder must then stay. A dry run gives
+    one "<action> <tab> <path> <tab> <detail>" line per step, or "keep" lines when the folder would be kept."""
+    folder = Path(os.path.abspath(folder)).as_posix()
+    if not removal_needs_uninstall(folder):
+        lines = unhook(folder, cwd, dry)  # no registration and nothing hidden: only hooks can run the script
+        if not dry:
+            return lines, 0
+        return "\n".join(f"{action}\t{path}\tcode-mode hooks removed"
+                         for action, path in (line.split(None, 1) for line in lines.splitlines())), 0
+    blocked = removal_blockers()
+    if blocked:
+        if dry:
+            return "\n".join(f"keep\t{folder}\t{line}" for line in blocked), 0
+        return "\n".join(blocked), 1
+    if dry:
+        return "\n".join(f"{action}\t{path}\t{detail}" for action, path, detail in removal_plan(cwd)), 0
+    report: list[str] = []
+    moved = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
+    if moved:
+        text, code = restore(moved, cwd)
+        report.append(text)
+        if code:  # codemode stays registered: it is still the only way to reach what was not put back
+            left = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
+            report += [f"{name}: still behind codemode; add it to its client yourself (its config is in "
+                       f"{home_path() / 'servers.json'}) or fix the error above, then run the remove again" for name in left]
+            return "\n".join(report), 1
+    report.append(uninstall("all", cwd, False))
+    for scope, project, path in registrations():  # one made by hand, or that `claude mcp remove` did not take
+        data = read_json(path, {})
+        declared_in(data, scope, project).pop("codemode", None)
+        write_json(path, data, path.stat().st_mode & 0o777)
+        drop_backups([path])
+        report.append(f"codemode removed from {path} ({scope} scope)")
+    report.append(unhook(folder, cwd, False))  # hooks in a settings file the record of setup does not name
+    return "\n".join(line for line in report if line), 0
 
 def transport(spec: object) -> str:
     """How a server is reached; never its command, arguments, address or environment (they may hold secrets)."""

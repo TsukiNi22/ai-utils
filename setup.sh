@@ -7,7 +7,8 @@
 #
 # Commands:
 #   install [name...]    install the given skills / context and their requirements (default: all)
-#   remove  [name...]    remove the given skills / context (default: all of this repo)
+#   remove  [name...]    remove the given skills / context (default: all of this repo); before code-mode goes, its
+#                        moved MCP servers are put back and its registration and hooks removed (cannot: kept, exit 1)
 #                        a name can also be a whole kind or category, nothing to list one by one:
 #                          skills       every skill          <category>/  every skill of skills/<category>/
 #                          context      the context                       (ex: cpp/, docs/, style/; also @cpp)
@@ -108,6 +109,7 @@ PROJECT=false
 DRY=false
 JSON=false
 PLAN=""            # the records of a --dry-run --json
+KEPT=false         # remove: the code-mode skill had to stay (exit 1)
 
 # =========================
 # Helpers
@@ -281,13 +283,14 @@ plan_install() {
     done
 }
 
-# The hooks that run the code-mode skill about to be removed (settings.json...), taken out before it goes: a hook
-# left behind would fail at every tool call. Also repairs them when the skill is already gone.
-codemode_unhook() { # <skill folder> [--dry-run]
-    command -v python3 > /dev/null 2>&1 || return 0  # no python: there cannot be such a hook
+# Before the code-mode skill goes (`codemode uninstall`): moved MCP servers put back, registration removed, then the
+# hooks, so nothing is left hidden or running a removed script. Also repairs that when the skill is already gone.
+# Non-zero: something cannot be done, the skill must stay.
+codemode_release() { # <skill folder> [--dry-run]
+    command -v python3 > /dev/null 2>&1 || return 0  # no python: codemode cannot have been set up
     local dir="$1"
     shift
-    PYTHONDONTWRITEBYTECODE=1 python3 "$REPO/skills/code-mode/code-mode/scripts/codemode.py" hooks --off --under "$dir" "$@"
+    PYTHONDONTWRITEBYTECODE=1 python3 "$REPO/skills/code-mode/code-mode/scripts/codemode.py" uninstall --for-removal "$dir" "$@"
 }
 
 # 0 when `remove` takes this skill out of the target (or finds it already gone)
@@ -297,12 +300,17 @@ removable() {
     is_ours "$1" || $FORCE
 }
 
-plan_unhook() {
-    local action path lines
-    lines="$(codemode_unhook "$TARGET/code-mode" --dry-run)"
-    while read -r action path; do
+plan_release() {
+    local action path detail lines
+    if ! lines="$(codemode_release "$TARGET/code-mode" --dry-run)"; then
+        KEPT=true
+        plan skip "$TARGET/code-mode" "detail=kept: codemode uninstall cannot be planned"
+        return 0
+    fi
+    while IFS=$'\t' read -r action path detail; do
         case "$action" in
-            modify|remove) plan "$action" "$path" "detail=code-mode hooks, before the skill goes" ;;
+            keep) KEPT=true; plan skip "$path" "detail=kept: $detail" ;;
+            modify|write|remove) plan "$action" "$path" "detail=$detail, before the skill goes" ;;
         esac
     done <<< "$lines"
 }
@@ -311,7 +319,10 @@ plan_uninstall() {
     local skill dest
     for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
         dest="$TARGET/$skill"
-        if [[ "$skill" = "code-mode" ]] && removable "$skill"; then plan_unhook; fi
+        if [[ "$skill" = "code-mode" ]] && removable "$skill"; then
+            plan_release
+            $KEPT && continue
+        fi
         [[ -e "$dest" ]] || [[ -L "$dest" ]] || continue
         if is_ours "$skill" || $FORCE; then plan_remove "$dest"
         else plan skip "$dest" "detail=not from this repository, --force removes it"
@@ -321,7 +332,7 @@ plan_uninstall() {
 
 # What the run would do to the code-mode skill, for the code-mode hooks of the context: installed | removed | nothing
 codemode_plan() {
-    $PROJECT && return 0
+    { $PROJECT || $KEPT; } && return 0
     [[ " ${SKILLS[*]-} " == *" code-mode "* ]] || return 0
     local dest="$TARGET/code-mode"
     if [[ -e "$dest" ]] || [[ -L "$dest" ]]; then is_ours code-mode || $FORCE || return 0
@@ -344,7 +355,7 @@ finish_plan() {
             SETUP_NESTED=1 SETUP_PLAN_CODEMODE="$(codemode_plan)" bash "$REPO/context/setup.sh" "$COMMAND" "${opts[@]}"
         fi
     fi
-    if [[ "$COMMAND" = "remove" ]] && $PURGE && [[ "$REPO" = "$(cd "$SKILLS_HOME" 2>/dev/null && pwd)" ]]; then
+    if [[ "$COMMAND" = "remove" ]] && $PURGE && ! $KEPT && [[ "$REPO" = "$(cd "$SKILLS_HOME" 2>/dev/null && pwd)" ]]; then
         plan remove "$SKILLS_HOME" "detail=directory, the managed clone and all it holds"
     fi
     if $JSON; then
@@ -628,8 +639,14 @@ case "$COMMAND" in
         for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
             dest="$TARGET/$skill"
             if [[ "$skill" = "code-mode" ]] && removable "$skill"; then
-                codemode_unhook "$dest" | sed '/^$/d; s/^/  /' \
-                    || echo "  warning: the code-mode hooks could not be checked, see $HOME/.claude/settings.json"
+                released=true
+                output="$(codemode_release "$dest" 2>&1)" || released=false
+                [[ -z "$output" ]] || sed '/^$/d; s/^/  /' <<< "$output"
+                if ! $released; then
+                    KEPT=true
+                    echo "  kept code-mode: $dest stays; do what is said above, then: $0 remove code-mode"
+                    continue
+                fi
             fi
             if [[ ! -e "$dest" ]] && [[ ! -L "$dest" ]]; then
                 echo "  $skill: not installed"
@@ -664,10 +681,15 @@ if $CONTEXT && [[ "$COMMAND" != "update" ]] && [[ "$COMMAND" != "doctor" ]]; the
 fi
 
 if [[ "$COMMAND" = "remove" ]] && $PURGE; then
-    if [[ "$REPO" = "$(cd "$SKILLS_HOME" 2>/dev/null && pwd)" ]]; then
+    if $KEPT; then
+        echo "  --purge skipped: code-mode is kept and runs from this repository"
+    elif [[ "$REPO" = "$(cd "$SKILLS_HOME" 2>/dev/null && pwd)" ]]; then
         rm -rf "$SKILLS_HOME"
         echo "  purged $SKILLS_HOME"
     else
         echo "  --purge ignored: $REPO is not the managed clone ($SKILLS_HOME)"
     fi
 fi
+
+# the code-mode skill could not be removed: said above, and in the exit code
+if $KEPT; then exit 1; fi

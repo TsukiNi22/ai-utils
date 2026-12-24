@@ -15,12 +15,12 @@
     codemode.py priority [tokens | cost] [--global]    what to save first: tokens (subscription) or $ (API); this session or all
     codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap,images|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
+    codemode.py uninstall --for-removal DIR [--dry-run]  what setup.sh runs before the code-mode skill goes
     codemode.py uninstall [--scope project|user|all] [--purge]
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
     codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project] [--dry-run]
                                                        only the hooks (no flag: what is there; dry run: the files touched)
-    codemode.py hooks --off --under DIR [--dry-run]    before DIR is removed: every hook that runs a script of it
     codemode.py hook [remind] [compress] [cap] [images]   the Claude Code hook (event JSON on stdin; cap: Bash, images: Read)
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
@@ -138,14 +138,16 @@ def parser() -> argparse.ArgumentParser:
     hooks.add_argument("--set", default=None, help="remind,compress,cap,images | any of them (sizes are always learned)")
     hooks.add_argument("--off", action="store_true", help="remove the codemode hooks of the scope")
     hooks.add_argument("--scope", default="user", choices=["user", "project"])
-    hooks.add_argument("--under", default=None, metavar="DIR",
-                       help="with --off: only the hooks that run a script of DIR, in every settings file codemode wrote")
     hooks.add_argument("--dry-run", action="store_true", help="with --set or --off: the files that would be touched, nothing written")
     update = sub.add_parser("update", help="put the code on disk in place of the running one: this session or the whole computer")
     update.add_argument("--scope", default="", choices=["", "session", "pc"])
     uninstall = sub.add_parser("uninstall", help="remove what setup installed")
     uninstall.add_argument("--scope", default="all", choices=["project", "user", "all"])
     uninstall.add_argument("--purge", action="store_true", help="also delete the codemode data folder")
+    uninstall.add_argument("--for-removal", default=None, metavar="DIR",
+                           help="before the skill folder DIR is removed: moved servers put back, registration and hooks removed; "
+                                "exit 1 when one cannot be, DIR must then stay")
+    uninstall.add_argument("--dry-run", action="store_true", help="with --for-removal: the steps, nothing written")
     sub.add_parser("serve", help="the MCP server (stdio)")
     daemon = sub.add_parser("daemon", help=argparse.SUPPRESS)
     daemon.add_argument("--cwd", default="")
@@ -161,13 +163,11 @@ def names(text: str) -> list[str]:
 def install(args: argparse.Namespace, cwd: str, key: str) -> str:
     from cm import setup  # only this command needs it
     if args.command == "uninstall":
+        if args.dry_run:
+            raise setup.SetupError("uninstall --dry-run goes with --for-removal")
         return setup.uninstall(args.scope, cwd, args.purge)
     if args.command == "hooks":
         flags = None if args.off else [flag for flag in names(args.set or "") if flag in setup.HOOK_FLAGS]
-        if args.under:
-            if not args.off:
-                raise setup.SetupError("--under goes with --off")
-            return setup.unhook(args.under, cwd, args.dry_run)
         if args.dry_run and (args.off or args.set is not None):
             return setup.plan_hooks(args.scope, cwd, flags)
         return setup.hooks_only(args.scope, cwd, flags, args.set is None and not args.off)
@@ -242,6 +242,11 @@ def main(argv: list[str]) -> int:
         from cm import broker
         return broker.run_broker(args.server, args.cwd or cwd)
     try:
+        if args.command == "uninstall" and args.for_removal:
+            from cm import setup
+            text, code = setup.before_removal(args.for_removal, cwd, args.dry_run)
+            sys.stdout.write(text + "\n" if text else "")
+            return code
         if args.command in ("setup", "uninstall", "hooks"):
             sys.stdout.write(install(args, cwd, key) + "\n")
             return 0

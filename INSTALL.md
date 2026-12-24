@@ -27,6 +27,9 @@ By default the skills are **symlinked** into `~/.claude/skills`: an update (or a
 need to reinstall. `remove` only deletes what comes from this repository (`--force` otherwise). A skill can require
 other ones (`skills/<category>/<skill>/requires.txt`): `install` adds them.
 
+`remove` of `code-mode` first puts moved MCP servers back, then removes its registration and hooks.
+A server that cannot be put back: the skill is kept, exit `1`.
+
 ## Selections
 `install` and `remove` take any mix of these names (none = everything):
 

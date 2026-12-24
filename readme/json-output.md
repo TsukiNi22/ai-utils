@@ -83,6 +83,15 @@ A file's `state` is `installed`, `other_file` (not from this repository) or `not
 
 `<stamp>` is the date of the run. `context` is absent from the context script's own object.
 
+`remove` of code-mode first lists its uninstall, `detail` ending in `before the skill goes`:
+
+1. moved MCP servers put back;
+2. registration removed;
+3. hooks removed.
+
+A `skip` with `detail` starting `kept:` names a server that cannot be put back. The real run then keeps code-mode and
+exits `1`.
+
 ## codemode status
 ```bash
 python3 skills/code-mode/code-mode/scripts/codemode.py status --format json
@@ -93,10 +102,10 @@ python3 skills/code-mode/code-mode/scripts/codemode.py status --format json
  "hooks": [{"scope": "user", "path": "/home/u/.claude/settings.json", "flags": ["remind", "compress"]}],
  "sandbox": {"on": false, "mechanism": "available (bwrap)"},
  "priority": {"value": "tokens", "from": "default"},
- "gain": {"saved_tokens": 12000, "share": 0.62, "calls": 41, "period": "all", "usd": 0.12},
+ "gain": {"saved_tokens": 12000, "share": 62.4, "calls": 41, "period": "all", "usd": 0.12},
  "servers": [{"name": "ffmpeg", "state": "hidden", "source": "codemode", "origin": "claude-code user",
               "restorable": true, "moved_at": 1766500000, "transport": "stdio", "index": "ok", "tools": 12,
-              "shared_connection": false, "gain": {"saved_tokens": 9000, "share": 0.7, "calls": 30}}],
+              "shared_connection": false, "gain": {"saved_tokens": 9000, "share": 70.1, "calls": 30}}],
  "notes": [], "engines": [], "shared": []}
 ```
 
@@ -108,6 +117,7 @@ No command, argument, address, header or variable of a server is ever printed.
 | `index` | `ok`, `failed`, `never` |
 | `transport` | `stdio`, `http`, `sse` |
 | `desktop` | `null`: no Claude Desktop |
+| `share` | percent, `0` to `100`: MCP traffic saved, in total or for that server |
 
 `hidden`: behind codemode. `index` is the last listing of the tools (no server is started); `tools` is `null` unless
 `ok`.

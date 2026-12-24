@@ -31,7 +31,8 @@ HOME = ROOT / "home"
 PROJECT = ROOT / "project"
 os.environ.update({"CODEMODE_HOME": str(ROOT / "data"), "HOME": str(HOME), "USERPROFILE": str(HOME), "CODEMODE_NO_CLAUDE_CLI": "1",
                    "MY_API_TOKEN": "s3cr3t-env"})
-os.environ.pop("CLAUDE_CONFIG_DIR", None)
+for name in ("CLAUDE_CONFIG_DIR", "XDG_CONFIG_HOME", "APPDATA"):  # never the real client configs
+    os.environ.pop(name, None)
 for folder in (HOME, PROJECT, ROOT / "data"):
     folder.mkdir(parents=True)
 
@@ -719,11 +720,73 @@ def test_setup() -> None:
     left = sorted(str(path.relative_to(HOME)) for path in HOME.rglob("*.codemode.bak"))
     check("setup: no backup copy is left once the files are back", not left, left)
 
+def changed_between(before: dict, after: dict) -> set[str]:
+    return {path for path in set(before) | set(after) if before.get(path) != after.get(path)}
+
 def cli_here(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([*CODEMODE, *args], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
 
 def files_of(*roots: Path) -> dict:
     return {str(path): path.read_bytes() for root in roots for path in root.rglob("*") if path.is_file()}
+
+def test_removal() -> None:
+    """uninstall --for-removal <skill folder>: what setup.sh runs before the code-mode skill goes."""
+    claude, desk = HOME / ".claude.json", setup.desktop_config()
+    settings_file = HOME / ".claude" / "settings.json"
+    record = ROOT / "data" / "servers.json"
+    shared = {path: path.read_bytes() if path.is_file() else None for path in (claude, desk, settings_file, record, ROOT / "data" / "install.json")}
+    for path in (settings_file, ROOT / "data" / "install.json", record):
+        path.unlink(missing_ok=True)
+    other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "keep-me"}]}
+    write_json(settings_file, {"model": "x", "hooks": {"PostToolUse": [other]}})
+
+    # no registration: only the hooks that run a script of the folder
+    cli_here("hooks", "--set", "remind,images")
+    hooked = files_of(HOME, ROOT / "data")
+    done = cli_here("uninstall", "--for-removal", str(ROOT / "nowhere"))
+    check("removal: hooks running another folder stay", done.returncode == 0 and not done.stdout.strip() and files_of(HOME, ROOT / "data") == hooked,
+          done.stdout + done.stderr)
+    done = cli_here("uninstall", "--for-removal", str(HERE))
+    check("removal: only the codemode hooks of the folder go", done.returncode == 0
+          and read_json(settings_file, {}) == {"model": "x", "hooks": {"PostToolUse": [other]}}, done.stdout + done.stderr)
+
+    # registered in both clients, one server moved in each
+    write_json(claude, {"mcpServers": {"alpha": {"command": "alpha-server"}}, "other": 1})
+    write_json(desk, {"mcpServers": {"gamma": {"command": "gamma-server"}}})
+    cli_here("setup", "--scope", "user", "--move", "alpha", "--hooks", "remind", "--desktop", "--desktop-move", "gamma")
+    registered = files_of(HOME, ROOT / "data")
+    taken = read_json(desk, {})
+    write_json(desk, {"mcpServers": {**taken["mcpServers"], "gamma": {"command": "someone-else"}}})
+    conflict = files_of(HOME, ROOT / "data")
+    planned = cli_here("uninstall", "--for-removal", str(HERE), "--dry-run")
+    done = cli_here("uninstall", "--for-removal", str(HERE))
+    check("removal: a taken server name keeps everything, the server named", done.returncode == 1 and "gamma: cannot be put back" in done.stdout
+          and planned.stdout.startswith("keep\t") and files_of(HOME, ROOT / "data") == conflict, done.stdout + planned.stdout + done.stderr)
+    desk.write_text("{broken", encoding="utf-8")
+    done = cli_here("uninstall", "--for-removal", str(HERE))
+    check("removal: a config that is not JSON is never written", done.returncode == 1 and desk.read_text(encoding="utf-8") == "{broken"
+          and "alpha" in read_json(record, {}), done.stdout + done.stderr)
+    write_json(desk, taken)
+
+    planned = cli_here("uninstall", "--for-removal", str(HERE), "--dry-run").stdout
+    steps = [line.split("\t") for line in planned.splitlines()]
+    check("removal: the dry run writes nothing", files_of(HOME, ROOT / "data") == registered, planned)
+    done = cli_here("uninstall", "--for-removal", str(HERE))
+    check("removal: servers back, then registration and hooks gone", done.returncode == 0 and read_json(record, {}) == {}
+          and read_json(claude, {}) == {"mcpServers": {"alpha": {"command": "alpha-server"}}, "other": 1}
+          and read_json(desk, {}) == {"mcpServers": {"gamma": {"command": "gamma-server"}}}
+          and read_json(settings_file, {}) == {"model": "x", "hooks": {"PostToolUse": [other]}}, done.stdout + done.stderr)
+    named = {step[1] for step in steps}
+    changed = changed_between(registered, files_of(HOME, ROOT / "data"))
+    check("removal: the dry run names the files the real run touches", changed == named, (sorted(changed ^ named), planned))
+    order = [step[2] for step in steps]
+    check("removal: servers first, then registration, then hooks", max(i for i, text in enumerate(order) if "put back" in text)
+          < min(i for i, text in enumerate(order) if "registration" in text) < order.index("code-mode hooks removed"), order)
+    for path, held in shared.items():  # what the tests after this one rely on
+        if held is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(held)
 
 def test_app_commands() -> None:
     """What a program drives codemode with: status --format json, restore, hooks --dry-run."""
@@ -740,24 +803,6 @@ def test_app_commands() -> None:
     planned = cli_here("hooks", "--off", "--dry-run").stdout
     check("dry run: hooks --off writes nothing", files_of(HOME, ROOT / "data") == after, planned)
     cli_here("hooks", "--off")
-
-    settings_file = HOME / ".claude" / "settings.json"
-    other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "keep-me"}]}
-    write_json(settings_file, {"model": "x", "hooks": {"PostToolUse": [other]}})
-    cli_here("hooks", "--set", "remind,images")
-    hooked = files_of(HOME, ROOT / "data")
-    elsewhere = cli_here("hooks", "--off", "--under", str(ROOT / "nowhere"))
-    check("unhook: a hook that runs another folder stays", not elsewhere.stdout.strip() and files_of(HOME, ROOT / "data") == hooked, elsewhere.stdout)
-    planned = cli_here("hooks", "--off", "--under", str(HERE), "--dry-run").stdout
-    check("unhook: the dry run writes nothing", files_of(HOME, ROOT / "data") == hooked, planned)
-    done = cli_here("hooks", "--off", "--under", str(HERE))
-    after = files_of(HOME, ROOT / "data")
-    changed = {path for path in set(hooked) | set(after) if hooked.get(path) != after.get(path)}
-    check("unhook: only the codemode hooks of the folder go", read_json(settings_file, {}) == {"model": "x", "hooks": {"PostToolUse": [other]}}
-          and str(settings_file) not in read_json(home() / "install.json", {}).get("hooks", []), done.stdout + done.stderr)
-    check("unhook: the dry run names the files the real run touches", changed == {line.split(None, 1)[1] for line in planned.splitlines()},
-          (sorted(changed), planned))
-    settings_file.unlink()
 
     kept = read_json(home() / "servers.json", {})
     alpha = {"command": "alpha-server", "args": ["--key", "s3cr3t-arg"], "env": {"TOKEN": "s3cr3t-env-alpha"}}
@@ -889,7 +934,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_app_commands, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_removal, test_app_commands, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:
