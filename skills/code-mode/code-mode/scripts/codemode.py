@@ -16,7 +16,7 @@
     codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap,images|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
     codemode.py uninstall --for-removal DIR [--dry-run]  what setup.sh runs before the code-mode skill goes
-    codemode.py uninstall [--scope project|user|all] [--purge]
+    codemode.py uninstall [--scope project|user|all] [--purge]   exit 1: a server cannot be put back
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
     codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project] [--dry-run]
@@ -162,10 +162,6 @@ def names(text: str) -> list[str]:
 
 def install(args: argparse.Namespace, cwd: str, key: str) -> str:
     from cm import setup  # only this command needs it
-    if args.command == "uninstall":
-        if args.dry_run:
-            raise setup.SetupError("uninstall --dry-run goes with --for-removal")
-        return setup.uninstall(args.scope, cwd, args.purge)
     if args.command == "hooks":
         flags = None if args.off else [flag for flag in names(args.set or "") if flag in setup.HOOK_FLAGS]
         if args.dry_run and (args.off or args.set is not None):
@@ -242,12 +238,15 @@ def main(argv: list[str]) -> int:
         from cm import broker
         return broker.run_broker(args.server, args.cwd or cwd)
     try:
-        if args.command == "uninstall" and args.for_removal:
+        if args.command == "uninstall":
             from cm import setup
-            text, code = setup.before_removal(args.for_removal, cwd, args.dry_run)
+            if args.dry_run and not args.for_removal:
+                raise setup.SetupError("uninstall --dry-run goes with --for-removal")
+            text, code = (setup.before_removal(args.for_removal, cwd, args.dry_run) if args.for_removal
+                          else setup.uninstall(args.scope, cwd, args.purge))
             sys.stdout.write(text + "\n" if text else "")
             return code
-        if args.command in ("setup", "uninstall", "hooks"):
+        if args.command in ("setup", "hooks"):
             sys.stdout.write(install(args, cwd, key) + "\n")
             return 0
         if args.command == "priority":

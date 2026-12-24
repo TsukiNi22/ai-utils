@@ -10,6 +10,7 @@ removed, new fields may appear.
  - [dry run](#dry-run)
  - [codemode status](#codemode-status)
  - [codemode restore](#codemode-restore)
+ - [codemode uninstall](#codemode-uninstall)
 
 ## setup.sh list
 ```bash
@@ -133,3 +134,12 @@ kdenlive: not behind codemode, nothing to give back
 
 Exit `1` when one server could not be given back: unknown, not moved, or its client declares another one of that name.
 The others are restored.
+
+## codemode uninstall
+```bash
+python3 skills/code-mode/code-mode/scripts/codemode.py uninstall --scope all
+```
+Plain text, one line per step.
+
+Exit `1`: a server cannot be put back, or a config is not valid JSON. The line names it and what to do.
+codemode stays registered; a server of the same name is never overwritten.

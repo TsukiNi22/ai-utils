@@ -388,14 +388,16 @@ def removal_needs_uninstall(folder: str) -> bool:
     state = manifest()
     return bool(found or moved or state["desktop"] or any(state["scopes"].values()) or unreadable(home_path() / "servers.json"))
 
-def removal_blockers() -> list[str]:
-    """Why codemode cannot be uninstalled without losing something, one line per server, with what to do."""
+def removal_blockers(scope: str, cwd: str) -> list[str]:
+    """Why codemode cannot be uninstalled from this scope without losing something, one line per server or file, with
+    what to do: a server that cannot be put back, a config that writing would empty."""
     record = home_path() / "servers.json"
-    again = "then run the remove again"
-    if unreadable(record):
+    again = "then run it again"
+    user = scope in ("user", "all")
+    if user and unreadable(record):
         return [f"moved servers: {record} is not valid JSON; repair it, {again}"]
     lines = []
-    moved = {name: item for name, item in moved_servers().items() if item.get("origin") in CLIENTS}
+    moved = {name: item for name, item in moved_servers().items() if user and item.get("origin") in CLIENTS}
     for name, item in moved.items():
         path = desktop_config() if item["origin"] == "claude-desktop" else claude_json()
         declared = declared_in(read_json(path, {}), "user", "").get(name)
@@ -405,9 +407,17 @@ def removal_blockers() -> list[str]:
             lines.append(f"{name}: cannot be put back, {path} declares another server of this name; rename or remove that one "
                          f"(the one behind codemode is in {record}), {again}")
     state = manifest()
-    for path, used in ((claude_json(), state["scopes"]["user"] or state["scopes"]["local"]), (desktop_config(), state["desktop"])):
-        if used and unreadable(path) and not any(str(path) in line for line in lines):
-            lines.append(f"codemode: its registration cannot be removed, {path} is not valid JSON; repair that file, {again}")
+    folders = {kind: [folder for folder in state["scopes"][kind] if scope == "all" or (scope == "project" and folder == cwd)]
+               for kind in ("local", "project")}
+    written = [claude_json()] if (user and state["scopes"]["user"]) or folders["local"] else []
+    written += [settings_path("user", cwd)] if user else []
+    written += [desktop_config()] if scope == "all" and state["desktop"] else []
+    written += [Path(folder) / ".mcp.json" for folder in folders["project"]]
+    written += [settings_path("project", folder) for folder in folders["local"] + folders["project"]]
+    written += [Path(path) for path in state["hooks"]] if scope == "all" else []
+    for path in dict.fromkeys(written):
+        if unreadable(path) and not any(str(path) in line for line in lines):
+            lines.append(f"codemode: nothing can be removed from {path}, it is not valid JSON; repair that file, {again}")
     return lines
 
 def removal_plan(cwd: str) -> list[tuple[str, Path, str]]:
@@ -467,24 +477,15 @@ def before_removal(folder: str, cwd: str, dry: bool) -> tuple[str, int]:
             return lines, 0
         return "\n".join(f"{action}\t{path}\tcode-mode hooks removed"
                          for action, path in (line.split(None, 1) for line in lines.splitlines())), 0
-    blocked = removal_blockers()
-    if blocked:
-        if dry:
-            return "\n".join(f"keep\t{folder}\t{line}" for line in blocked), 0
-        return "\n".join(blocked), 1
     if dry:
+        blocked = removal_blockers("all", cwd)
+        if blocked:
+            return "\n".join(f"keep\t{folder}\t{line}" for line in blocked), 0
         return "\n".join(f"{action}\t{path}\t{detail}" for action, path, detail in removal_plan(cwd)), 0
-    report: list[str] = []
-    moved = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
-    if moved:
-        text, code = restore(moved, cwd)
-        report.append(text)
-        if code:  # codemode stays registered: it is still the only way to reach what was not put back
-            left = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
-            report += [f"{name}: still behind codemode; add it to its client yourself (its config is in "
-                       f"{home_path() / 'servers.json'}) or fix the error above, then run the remove again" for name in left]
-            return "\n".join(report), 1
-    report.append(uninstall("all", cwd, False))
+    text, code = uninstall("all", cwd, False)
+    if code:
+        return text, code
+    report = [text]
     for scope, project, path in registrations():  # one made by hand, or that `claude mcp remove` did not take
         data = read_json(path, {})
         declared_in(data, scope, project).pop("codemode", None)
@@ -644,13 +645,25 @@ def setup(scope: str, cwd: str, move: list[str], hooks: list[str] | None, sandbo
         report.append("Claude Code sessions already open keep their tools until they restart; new sessions get codemode")
     return "\n".join(report) if report else "nothing to do"
 
-def uninstall(scope: str, cwd: str, purge: bool) -> str:
-    """Remove codemode from a scope (or everywhere) and give the moved servers back."""
+def uninstall(scope: str, cwd: str, purge: bool) -> tuple[str, int]:
+    """Remove codemode from a scope (or everywhere) and give the moved servers back. Returns 1, codemode still registered,
+    when one of them cannot be: a server of the same name is never overwritten."""
+    blocked = removal_blockers(scope, cwd)
+    if blocked:
+        return "\n".join(blocked), 1
     report: list[str] = []
     state = manifest()
     everything = scope == "all"
     if everything or scope == "user":
-        restore_servers(None, cwd, report)
+        moved = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
+        if moved:
+            text, code = restore(moved, cwd)
+            report.append(text)
+            if code:  # codemode stays registered: it is still the only way to reach what was not put back
+                left = [name for name, item in moved_servers().items() if item.get("origin") in CLIENTS]
+                report += [f"{name}: still behind codemode; add it to its client yourself (its config is in "
+                           f"{home_path() / 'servers.json'}) or fix the error above, then run it again" for name in left]
+                return "\n".join(report), 1
         if state["scopes"]["user"] or "codemode" in (read_json(claude_json(), {}) or {}).get("mcpServers", {}):
             unregister("user", cwd, report)
         state["scopes"]["user"] = False
@@ -676,11 +689,11 @@ def uninstall(scope: str, cwd: str, purge: bool) -> str:
     if purge and everything:
         left = read_json(home() / "servers.json", {})
         if left:
-            report.append(f"data kept: {home()} still holds the config of servers that could not be given back")
+            report.append(f"data kept: {home()} still holds the config of the servers declared for codemode alone")
         else:
             shutil.rmtree(home(), ignore_errors=True)
             report.append(f"data removed: {home()}")
-    return "\n".join(report) if report else "codemode was not installed there"
+    return "\n".join(report) if report else "codemode was not installed there", 0
 
 def status(cwd: str, session: str = "") -> str:
     """What is installed where, and what runs."""

@@ -759,6 +759,9 @@ def test_removal() -> None:
     write_json(desk, {"mcpServers": {**taken["mcpServers"], "gamma": {"command": "someone-else"}}})
     conflict = files_of(HOME, ROOT / "data")
     planned = cli_here("uninstall", "--for-removal", str(HERE), "--dry-run")
+    done = cli_here("uninstall", "--scope", "all", "--purge")
+    check("uninstall: a taken server name is never overwritten, nothing removed, exit 1", done.returncode == 1
+          and "gamma: cannot be put back" in done.stdout and files_of(HOME, ROOT / "data") == conflict, done.stdout + done.stderr)
     done = cli_here("uninstall", "--for-removal", str(HERE))
     check("removal: a taken server name keeps everything, the server named", done.returncode == 1 and "gamma: cannot be put back" in done.stdout
           and planned.stdout.startswith("keep\t") and files_of(HOME, ROOT / "data") == conflict, done.stdout + planned.stdout + done.stderr)
@@ -767,6 +770,12 @@ def test_removal() -> None:
     check("removal: a config that is not JSON is never written", done.returncode == 1 and desk.read_text(encoding="utf-8") == "{broken"
           and "alpha" in read_json(record, {}), done.stdout + done.stderr)
     write_json(desk, taken)
+    held = settings_file.read_bytes()
+    settings_file.write_text("{broken", encoding="utf-8")
+    done = cli_here("uninstall", "--scope", "user")
+    check("uninstall: broken settings are not emptied, codemode stays registered", done.returncode == 1
+          and settings_file.read_text(encoding="utf-8") == "{broken" and "codemode" in read_json(claude, {})["mcpServers"], done.stdout + done.stderr)
+    settings_file.write_bytes(held)
 
     planned = cli_here("uninstall", "--for-removal", str(HERE), "--dry-run").stdout
     steps = [line.split("\t") for line in planned.splitlines()]
