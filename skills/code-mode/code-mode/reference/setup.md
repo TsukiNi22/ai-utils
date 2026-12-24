@@ -10,13 +10,10 @@ Followed when user asks code mode setup|status|update|removal|stats. `cm` = cmd 
 
 2nd popup, only w/ `--scope user`: **"Quels serveurs passer derrière codemode ?"** (multi; list via `cm setup --scope user --move all --dry-run`): chosen ones leave Claude Code's own list (tool names leave context, start only when used) & stay usable via codemode; say direct calls to them gone. Keep direct a server whose images are looked at all the time.
 
-Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress,cap,images --sandbox off [--desktop]
-[--dry-run]`, show
-its report, and say: open sessions keep their tools until restarted; Claude Desktop must be quit and reopened.
-`cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives moved
+Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress,cap,images --sandbox off [--desktop] [--dry-run]`, show its report, say: open sessions keep tools until restarted; Claude Desktop must be quit & reopened. `cm status` shows what's installed & running; `cm uninstall [--scope project|user|all] [--purge]` gives moved servers back & removes registration + hooks (ask which scope first).
 
-`cm uninstall` exits 1 when moved server cannot be put back (its name is taken, config is not valid JSON): codemode stays registered, nothing is overwritten. Show user lines of output, which name server and what to do.
-servers back and removes registration and hooks (ask which scope first).
+`cm uninstall` exits 1 when moved server cannot be put back (its name is taken, config is not valid JSON): codemode stays
+registered, nothing is overwritten. Show user lines of output, which name server and what to do.
 
 `cm restore SERVER...`: only these moved servers go back to their client (exit 1 when one could not), codemode stays.
 For program: `cm status --format json` (`version`, server states, tokens saved, never command, address or variable

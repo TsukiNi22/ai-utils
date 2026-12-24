@@ -22,9 +22,10 @@ Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks rem
 [--dry-run]`, show
 its report, and say: open sessions keep their tools until restarted; Claude Desktop must be quit and reopened.
 `cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives the moved
-
-`cm uninstall` exits 1 when a moved server cannot be put back (its name is taken, a config is not valid JSON): codemode stays registered, nothing is overwritten. Show the user the lines of the output, which name the server and what to do.
 servers back and removes the registration and the hooks (ask which scope first).
+
+`cm uninstall` exits 1 when a moved server cannot be put back (its name is taken, a config is not valid JSON): codemode stays
+registered, nothing is overwritten. Show the user the lines of the output, which name the server and what to do.
 
 `cm restore SERVER...`: only these moved servers go back to their client (exit 1 when one could not), codemode stays.
 For a program: `cm status --format json` (`version`, server states, tokens saved, never a command, address or variable
