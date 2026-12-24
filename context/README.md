@@ -66,7 +66,7 @@ The JSON formats: [machine-readable output](../readme/json-output.md).
 
 > [!NOTE]
 > The hooks and denials are merged in `settings.json`, the other settings untouched; `remove` takes back only its own.
-> `install` saves `settings.json` first; `remove` puts the code-mode hooks back as they were.
+> `install` saves `settings.json` first; `remove` restores the code-mode hooks, or drops them with the skill.
 
 > [!WARNING]
 > `rtk` is installed with its official installer (`rtk-ai/rtk`, into `~/.local/bin`). Without it the

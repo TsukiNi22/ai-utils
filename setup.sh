@@ -281,10 +281,37 @@ plan_install() {
     done
 }
 
+# The hooks that run the code-mode skill about to be removed (settings.json...), taken out before it goes: a hook
+# left behind would fail at every tool call. Also repairs them when the skill is already gone.
+codemode_unhook() { # <skill folder> [--dry-run]
+    command -v python3 > /dev/null 2>&1 || return 0  # no python: there cannot be such a hook
+    local dir="$1"
+    shift
+    PYTHONDONTWRITEBYTECODE=1 python3 "$REPO/skills/code-mode/code-mode/scripts/codemode.py" hooks --off --under "$dir" "$@"
+}
+
+# 0 when `remove` takes this skill out of the target (or finds it already gone)
+removable() {
+    local dest="$TARGET/$1"
+    [[ ! -e "$dest" ]] && [[ ! -L "$dest" ]] && return 0
+    is_ours "$1" || $FORCE
+}
+
+plan_unhook() {
+    local action path lines
+    lines="$(codemode_unhook "$TARGET/code-mode" --dry-run)"
+    while read -r action path; do
+        case "$action" in
+            modify|remove) plan "$action" "$path" "detail=code-mode hooks, before the skill goes" ;;
+        esac
+    done <<< "$lines"
+}
+
 plan_uninstall() {
     local skill dest
     for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
         dest="$TARGET/$skill"
+        if [[ "$skill" = "code-mode" ]] && removable "$skill"; then plan_unhook; fi
         [[ -e "$dest" ]] || [[ -L "$dest" ]] || continue
         if is_ours "$skill" || $FORCE; then plan_remove "$dest"
         else plan skip "$dest" "detail=not from this repository, --force removes it"
@@ -600,6 +627,10 @@ case "$COMMAND" in
     remove)
         for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
             dest="$TARGET/$skill"
+            if [[ "$skill" = "code-mode" ]] && removable "$skill"; then
+                codemode_unhook "$dest" | sed '/^$/d; s/^/  /' \
+                    || echo "  warning: the code-mode hooks could not be checked, see $HOME/.claude/settings.json"
+            fi
             if [[ ! -e "$dest" ]] && [[ ! -L "$dest" ]]; then
                 echo "  $skill: not installed"
             elif is_ours "$skill" || $FORCE; then

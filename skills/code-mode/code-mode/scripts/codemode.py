@@ -20,6 +20,7 @@
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
     codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project] [--dry-run]
                                                        only the hooks (no flag: what is there; dry run: the files touched)
+    codemode.py hooks --off --under DIR [--dry-run]    before DIR is removed: every hook that runs a script of it
     codemode.py hook [remind] [compress] [cap] [images]   the Claude Code hook (event JSON on stdin; cap: Bash, images: Read)
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
@@ -137,6 +138,8 @@ def parser() -> argparse.ArgumentParser:
     hooks.add_argument("--set", default=None, help="remind,compress,cap,images | any of them (sizes are always learned)")
     hooks.add_argument("--off", action="store_true", help="remove the codemode hooks of the scope")
     hooks.add_argument("--scope", default="user", choices=["user", "project"])
+    hooks.add_argument("--under", default=None, metavar="DIR",
+                       help="with --off: only the hooks that run a script of DIR, in every settings file codemode wrote")
     hooks.add_argument("--dry-run", action="store_true", help="with --set or --off: the files that would be touched, nothing written")
     update = sub.add_parser("update", help="put the code on disk in place of the running one: this session or the whole computer")
     update.add_argument("--scope", default="", choices=["", "session", "pc"])
@@ -161,6 +164,10 @@ def install(args: argparse.Namespace, cwd: str, key: str) -> str:
         return setup.uninstall(args.scope, cwd, args.purge)
     if args.command == "hooks":
         flags = None if args.off else [flag for flag in names(args.set or "") if flag in setup.HOOK_FLAGS]
+        if args.under:
+            if not args.off:
+                raise setup.SetupError("--under goes with --off")
+            return setup.unhook(args.under, cwd, args.dry_run)
         if args.dry_run and (args.off or args.set is not None):
             return setup.plan_hooks(args.scope, cwd, flags)
         return setup.hooks_only(args.scope, cwd, flags, args.set is None and not args.off)

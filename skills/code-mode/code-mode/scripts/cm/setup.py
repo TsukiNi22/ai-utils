@@ -156,6 +156,74 @@ def hooks_only(scope: str, cwd: str, flags: list[str] | None, show: bool) -> str
             drop_backups([path])
     return f"{path}: {installed_hooks(path) or 'no codemode hook'}"
 
+def drop_hooks_under(data: dict, folder: str) -> bool:
+    """Remove the codemode hooks that run a script of this folder; True when there was one."""
+    def under(hook: dict) -> bool:
+        command = str(hook.get("command") or "").replace("\\", "/")
+        return f"{folder}/" in command and is_ours({"hooks": [hook]})
+
+    hooks = data.get("hooks")
+    if not isinstance(hooks, dict):
+        return False
+    changed = False
+    for kind in ("PreToolUse", "PostToolUse"):
+        kept = []
+        for item in hooks.get(kind) or []:
+            inner = item.get("hooks") if isinstance(item, dict) else None
+            others = [hook for hook in inner or [] if not (isinstance(hook, dict) and under(hook))]
+            if len(others) != len(inner or []):
+                changed = True
+                if not others:
+                    continue
+                item = {**item, "hooks": others}
+            kept.append(item)
+        if kept:
+            hooks[kind] = kept
+        else:
+            hooks.pop(kind, None)
+    if not hooks:
+        data.pop("hooks")
+    return changed
+
+def unhook(folder: str, cwd: str, dry: bool) -> str:
+    """Before a skill folder is removed: take out the hooks that run its script, in the user settings and in every
+    settings file codemode put hooks in; the files changed, one line each ('' when no hook runs it)."""
+    folder = Path(os.path.abspath(folder)).as_posix()
+    record = home_path() / "install.json"
+    state = read_json(record, {})
+    state = state if isinstance(state, dict) else {}
+    listed = [str(item) for item in state.get("hooks") or []]
+    lines: list[str] = []
+    emptied: set[str] = set()
+    for text in dict.fromkeys([str(settings_path("user", cwd)), *listed]):
+        path = Path(text)
+        data = read_json(path, None) if path.is_file() else None
+        if not isinstance(data, dict) or not drop_hooks_under(data, folder):
+            continue
+        backup = path.with_name(path.name + ".codemode.bak")
+        useless = backup.is_file() and read_json(backup, None) == data  # the copy is the file again
+        if not installed_hooks_left(data):
+            emptied.add(text)
+        if dry:
+            lines.append(f"{'modify':<7} {path}")
+            if useless:
+                lines.append(f"{'remove':<7} {backup}")
+            continue
+        write_json(path, data, path.stat().st_mode & 0o777)
+        drop_backups([path])
+        lines.append(f"code-mode hooks removed from {path}")
+    if emptied & set(listed):
+        if dry:
+            lines.append(f"{'modify':<7} {record}")
+        else:
+            write_json(record, {**state, "hooks": [item for item in listed if item not in emptied]})
+    return "\n".join(lines)
+
+def installed_hooks_left(data: dict) -> bool:
+    """True when a codemode hook is still in these settings."""
+    return any(isinstance(item, dict) and is_ours(item) for kind in ("PreToolUse", "PostToolUse")
+               for item in (data.get("hooks") or {}).get(kind) or [])
+
 def manifest() -> dict:
     data = read_json(home() / "install.json", {})
     data = data if isinstance(data, dict) else {}

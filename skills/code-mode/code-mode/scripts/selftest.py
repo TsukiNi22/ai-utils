@@ -741,6 +741,24 @@ def test_app_commands() -> None:
     check("dry run: hooks --off writes nothing", files_of(HOME, ROOT / "data") == after, planned)
     cli_here("hooks", "--off")
 
+    settings_file = HOME / ".claude" / "settings.json"
+    other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "keep-me"}]}
+    write_json(settings_file, {"model": "x", "hooks": {"PostToolUse": [other]}})
+    cli_here("hooks", "--set", "remind,images")
+    hooked = files_of(HOME, ROOT / "data")
+    elsewhere = cli_here("hooks", "--off", "--under", str(ROOT / "nowhere"))
+    check("unhook: a hook that runs another folder stays", not elsewhere.stdout.strip() and files_of(HOME, ROOT / "data") == hooked, elsewhere.stdout)
+    planned = cli_here("hooks", "--off", "--under", str(HERE), "--dry-run").stdout
+    check("unhook: the dry run writes nothing", files_of(HOME, ROOT / "data") == hooked, planned)
+    done = cli_here("hooks", "--off", "--under", str(HERE))
+    after = files_of(HOME, ROOT / "data")
+    changed = {path for path in set(hooked) | set(after) if hooked.get(path) != after.get(path)}
+    check("unhook: only the codemode hooks of the folder go", read_json(settings_file, {}) == {"model": "x", "hooks": {"PostToolUse": [other]}}
+          and str(settings_file) not in read_json(home() / "install.json", {}).get("hooks", []), done.stdout + done.stderr)
+    check("unhook: the dry run names the files the real run touches", changed == {line.split(None, 1)[1] for line in planned.splitlines()},
+          (sorted(changed), planned))
+    settings_file.unlink()
+
     kept = read_json(home() / "servers.json", {})
     alpha = {"command": "alpha-server", "args": ["--key", "s3cr3t-arg"], "env": {"TOKEN": "s3cr3t-env-alpha"}}
     web = {"type": "http", "url": "https://web.invalid/s3cr3t-url", "headers": {"Authorization": "s3cr3t-header"}}

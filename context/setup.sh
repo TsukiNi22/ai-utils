@@ -80,8 +80,12 @@ fi
 # =========================
 # The code-mode hooks of the user scope (the skill's own setup writes them): set|restore|check
 codemode_hooks() {
-    [[ -f "$CODEMODE" ]] || { echo "code-mode hooks: skill not installed"; return 0; }
     local before="$BACKUP/codemode-hooks.before" flags
+    if [[ ! -f "$CODEMODE" ]]; then
+        [[ "$1" != "restore" ]] || rm -f "$before"  # nothing to put back: the hooks went with the skill
+        echo "code-mode hooks: skill not installed"
+        return 0
+    fi
     case "$1" in
         set)
             command mkdir -p "$BACKUP"
@@ -236,11 +240,10 @@ plan_codemode() { # set|restore
     local script="$REPO/../skills/code-mode/code-mode/scripts/codemode.py" before="$BACKUP/codemode-hooks.before"
     local flags action path lines args
     [[ "$1" = "set" ]] || [[ -f "$before" ]] || return 0
-    case "${SETUP_PLAN_CODEMODE:-}" in
-        installed) ;;
-        removed) plan skip "$SETTINGS" "detail=code-mode hooks left as they are: the skill is removed first"; return 0 ;;
-        *) [[ -f "$CODEMODE" ]] || return 0 ;;
-    esac
+    if [[ "${SETUP_PLAN_CODEMODE:-}" != "installed" ]] && { [[ "${SETUP_PLAN_CODEMODE:-}" = "removed" ]] || [[ ! -f "$CODEMODE" ]]; }; then
+        [[ "$1" = "set" ]] || plan remove "$before" "detail=nothing to put back: the hooks go with the skill"
+        return 0
+    fi
     if [[ "$1" = "set" ]]; then
         [[ -f "$before" ]] || { plan_mkdir "$BACKUP"; plan write "$before"; }
         args=(--set "$CODEMODE_HOOKS")
