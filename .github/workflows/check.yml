@@ -63,6 +63,7 @@ jobs:
           python3 skills/code-mode/code-mode/scripts/selftest.py
           python3 scripts/compress/selftest.py
           python3 skills/system/erase/scripts/selftest.py --no-ext4
+          python3 skills/docs/html-style/scripts/selftest.py
         timeout-minutes: 10
 
       - name: Shellcheck of the shell scripts

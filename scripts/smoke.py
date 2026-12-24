@@ -24,6 +24,7 @@ SKIP = { # not a command line: run elsewhere or by another program
     "skills/code-mode/code-mode/scripts/fake_server.py": "the fake MCP server of the self test (stdio)",
     "skills/code-mode/code-mode/scripts/selftest.py": "a self test, run on its own by the CI",
     "skills/system/erase/scripts/selftest.py": "a self test, run on its own by the CI",
+    "skills/docs/html-style/scripts/selftest.py": "a self test, run on its own by the CI",
     "skills/system/sliced-work/scripts/blender_tiles.py": "runs inside Blender (bpy)",
 }
 

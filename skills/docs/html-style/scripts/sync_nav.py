@@ -15,7 +15,7 @@ For every page:
 - the previous / next links (<nav class="pager">, when the page has one);
 - the brand (logo, project name, version) copied from the html-doc page on every page, its link -> first page;
 - the shared features of the top bar (GitHub link, EN / FR switch) on every page (a page without French
-  content is reported);
+  content is reported; the graph page is in French through its DOC_FR table);
 - the storage key of the explanation pages = the one of the html-doc pages (choices saved once for the site);
   links between the pages also carry ?lang= / ?theme= / ?level= (base.js), for file:// where pages share nothing.
 Pages are independent: removing one and re-running this script removes it everywhere.
@@ -117,7 +117,10 @@ def main() -> int:
                 add += "\n  " + shared[key] + ("\n  <span class=\"divider\" aria-hidden=\"true\"></span>" if key == "repo" else "")
         if add:
             t = t.replace('<div class="top-actions">', '<div class="top-actions">' + add, 1)
-        if "lang" in shared and not re.search(r'<[a-z][a-z0-9]*\b[^>]*\sdata-lang="fr"', t):  # a tag, not the CSS selector
+        french = re.search(r'<[a-z][a-z0-9]*\b[^>]*\sdata-lang="fr"', t)  # a tag, not the CSS selector
+        if kind == "graph":  # all its words are UI strings: a filled DOC_FR table is its French version
+            french = french or re.search(r"""\bwindow\.DOC_FR\s*=\s*\{\s*["']""", t)
+        if "lang" in shared and not french:
             warnings.append(f"{name}: EN / FR switch but no French content (data-lang=\"fr\"): write the French version")
         if brand:
             t = re.sub(r'<a class="brand"[^>]*>.*?</a>', lambda m: brand, t, count=1, flags=re.S)
