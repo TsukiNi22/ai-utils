@@ -72,8 +72,8 @@ One engine in Python (standard library only, Linux / macOS / Windows), two entri
 | claude.ai (web, mobile) | no | no: it only reaches public remote servers, never the ones of a computer |
 
 > [!IMPORTANT]
-> Run on Linux only so far (Python 3.9 and 3.14): `python3 scripts/selftest.py` checks the engine on macOS or
-> Windows in a minute.
+> Linux only so far (Python 3.9, 3.14): `python3 scripts/selftest.py` checks the engine on macOS or
+> Windows.
 
 ## Usage
 ```bash
@@ -89,7 +89,10 @@ python3 scripts/codemode.py run --write script.py
 python3 scripts/codemode.py run --recipe thumbnails --args '{"dir": "/videos"}' --standalone
 python3 scripts/selftest.py     # the engine against a fake server: both entries, the hook, the setup, the security rules
 python3 scripts/bench.py        # direct calls against code mode on scripted tasks (sets: generic, blender, roblox)
+python3 scripts/codemode.py status --format json   # for a program: servers, state, tokens saved
+python3 scripts/codemode.py restore ffmpeg         # a moved server back to its client
 ```
+[JSON](../../readme/json-output.md#codemode-status).
 
 ## Config
 `<data>/config.json` (`$CODEMODE_HOME`, default `~/.local/share/codemode`, `~/Library/Application Support/codemode`,

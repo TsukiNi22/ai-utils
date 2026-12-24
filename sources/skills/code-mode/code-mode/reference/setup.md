@@ -24,6 +24,10 @@ its report, and say: open sessions keep their tools until restarted; Claude Desk
 `cm status` shows what is installed and running; `cm uninstall [--scope project|user|all] [--purge]` gives the moved
 servers back and removes the registration and the hooks (ask which scope first).
 
+`cm restore SERVER...`: only these moved servers go back to their client (exit 1 when one could not), codemode stays.
+For a program: `cm status --format json` (`version`, server states, tokens saved, never a command, address or variable
+of a server; fields: `cm status --help`) and `cm hooks --set ...|--off --dry-run` (files touched, nothing written).
+
 **`update`** puts the code on disk in place of the running one (after the skill changed). `cm update` (or
 `cm update --scope session|pc` when given) finds what there is: **one found** -> it updates it, no question; **both
 found** (set up on the computer and an engine in this session: exit 3, nothing done) -> ask with

@@ -46,6 +46,8 @@ costs more than a direct one: **choose per task** (section 3).
 | `update` (+ `session`, `pc`) | `reference/setup.md`, `update` |
 | `uninstall` | `reference/setup.md`, `cm uninstall` |
 
+`restore <server>...`: `cm restore <server>...` gives these moved servers back to their client.
+
 ## 2. Which entry in this session
 - Tools named `mcp__codemode__search` / `call` / `execute` / `job` exist in this session (codemode is registered): use
   them. Their arguments are the ones of the command line below.

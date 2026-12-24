@@ -12,8 +12,8 @@
 #                          skills       every skill          <category>/  every skill of skills/<category>/
 #                          context      the context                       (ex: cpp/, docs/, style/; also @cpp)
 #   update               pull the last version of the repository (the symlinks follow and are repaired)
-#   list                 list the skills and the context available in this repo
-#   status               show which skills and context are installed
+#   list                 list the skills and the context available in this repo (--json)
+#   status               show which skills and context are installed (--json)
 #   doctor [--fix]       find what is broken in the installed skills: links to a moved or removed skill, copies of
 #                        a skill gone from the repo, requirements not installed; --fix repairs it; warns when the
 #                        plugins of this marketplace are installed too (skills loaded twice)
@@ -40,6 +40,8 @@
 #   --no-hooks           context: don't merge the hooks in ~/.claude/settings.json
 #   --no-deny            context: don't merge the denied tools (permissions.deny) in ~/.claude/settings.json
 #   --purge              with remove: also delete the managed clone (curl/wget mode)
+#   --dry-run            install / remove: write nothing, list every file that would be touched
+#   --json               list, status and --dry-run: one JSON object with "version": 1 (needs python3); fields: readme/json-output.md
 #   -h, --help           show this help
 #
 # Run without a clone (curl/wget), the repository is cloned/updated into $SKILLS_HOME
@@ -58,7 +60,10 @@ SKILLS_HOME="${SKILLS_HOME:-$HOME/.local/share/tsukini-skills}"
 SELF="${BASH_SOURCE[0]:-}"
 if [[ -z "$SELF" ]] || [[ ! -f "$SELF" ]] || ! ls "$(dirname "$SELF")"/skills/*/*/SKILL.md > /dev/null 2>&1; then
     command -v git > /dev/null 2>&1 || { echo "Error: git is required" >&2; exit 1; }
-    if [[ -d "$SKILLS_HOME/.git" ]]; then
+    if [[ " $* " == *" --dry-run "* ]]; then
+        # nothing is written: the clone as it is, never cloned nor pulled
+        [[ -f "$SKILLS_HOME/setup.sh" ]] || { echo "Error: --dry-run needs a clone ($SKILLS_HOME is missing)" >&2; exit 1; }
+    elif [[ -d "$SKILLS_HOME/.git" ]]; then
         git -C "$SKILLS_HOME" pull -q --ff-only || echo "warning: update of $SKILLS_HOME failed, using the local version" >&2
     else
         command mkdir -p "$(dirname "$SKILLS_HOME")"
@@ -100,6 +105,9 @@ CONTEXT=true       # the context is handled by default
 CONTEXT_NAMED=false
 CONTEXT_OPTS=()
 PROJECT=false
+DRY=false
+JSON=false
+PLAN=""            # the records of a --dry-run --json
 
 # =========================
 # Helpers
@@ -147,6 +155,23 @@ description() {
     sed -n 's/^description: *//p' "$(skill_dir "$1")/SKILL.md" | head -1 | cut -c1-90
 }
 
+category_of() {
+    basename "$(dirname "$(skill_dir "$1")")"
+}
+
+# One record of scripts/setup_json.py: a section and its key=value fields, tab separated
+record() {
+    local field line="$1"
+    shift
+    for field in "$@"; do
+        field="${field//$'\t'/ }"
+        line="$line"$'\t'"${field//$'\n'/ }"
+    done
+    printf '%s\n' "$line"
+}
+
+to_json() { python3 "$REPO/scripts/setup_json.py"; }
+
 # true if the symlink <path> points into this repository, even when nothing is there any more (a skill moved or removed)
 links_here() {
     local link
@@ -188,6 +213,166 @@ is_ours() {
     fi
 }
 
+# symlink | copy (installed from here), conflict (another skill of this name) or nothing
+state_of() {
+    local dest="$TARGET/$1"
+    if [[ -L "$dest" ]] && is_ours "$1"; then echo symlink
+    elif [[ -e "$dest" ]] && is_ours "$1"; then echo copy
+    elif [[ -e "$dest" ]]; then echo conflict
+    fi
+}
+
+# =========================
+# Dry run: what install / remove would touch, nothing written
+# =========================
+# <action> <path> [source=.. | to=.. | detail=..]
+plan() {
+    local action="$1" path="$2" field suffix=""
+    shift 2
+    if $JSON; then
+        PLAN="$PLAN$(record actions "action=$action" "path=$path" "$@")"$'\n'
+        return
+    fi
+    for field in "$@"; do
+        case "$field" in
+            source=*) suffix="$suffix <- ${field#source=}" ;;
+            to=*) suffix="$suffix -> ${field#to=}" ;;
+            detail=*) suffix="$suffix (${field#detail=})" ;;
+        esac
+    done
+    printf '  %-7s %s%s\n' "$action" "$path" "$suffix"
+}
+
+plan_remove() {
+    local file
+    if [[ -L "$1" ]] || [[ ! -d "$1" ]]; then
+        plan remove "$1"
+        return
+    fi
+    while IFS= read -r file; do plan remove "$file"; done < <(find "$1" ! -type d | sort)
+    plan remove "$1" "detail=directory"
+}
+
+# What put_skill would do
+plan_put() {
+    local dest="$TARGET/$1" src file
+    src="$(skill_dir "$1")"
+    if [[ "$MODE" = "link" ]]; then
+        plan symlink "$dest" "source=$src"
+    else
+        while IFS= read -r file; do plan copy "$dest/${file#"$src"/}" "source=$file"; done < <(find "$src" ! -type d | sort)
+        plan write "$dest/.installed-from"
+    fi
+    while IFS= read -r file; do plan chmod "$file" "detail=+x"; done < <(
+        find "$src" -path '*/scripts/*' \( -name '*.sh' -o -name '*.py' \) ! -perm -111 | sort)
+}
+
+plan_install() {
+    local skill dest
+    [[ -d "$TARGET" ]] || plan mkdir "$TARGET"
+    for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
+        dest="$TARGET/$skill"
+        if [[ -e "$dest" ]] || [[ -L "$dest" ]]; then
+            if is_ours "$skill" || $FORCE; then plan_remove "$dest"
+            else plan skip "$dest" "detail=already exists, --force replaces it"; continue
+            fi
+        fi
+        plan_put "$skill"
+    done
+}
+
+plan_uninstall() {
+    local skill dest
+    for skill in ${SKILLS[@]+"${SKILLS[@]}"}; do
+        dest="$TARGET/$skill"
+        [[ -e "$dest" ]] || [[ -L "$dest" ]] || continue
+        if is_ours "$skill" || $FORCE; then plan_remove "$dest"
+        else plan skip "$dest" "detail=not from this repository, --force removes it"
+        fi
+    done
+}
+
+# What the run would do to the code-mode skill, for the code-mode hooks of the context: installed | removed | nothing
+codemode_plan() {
+    $PROJECT && return 0
+    [[ " ${SKILLS[*]-} " == *" code-mode "* ]] || return 0
+    local dest="$TARGET/code-mode"
+    if [[ -e "$dest" ]] || [[ -L "$dest" ]]; then is_ours code-mode || $FORCE || return 0
+    elif [[ "$COMMAND" = "remove" ]]; then return 0
+    fi
+    if [[ "$COMMAND" = "install" ]]; then echo installed; else echo removed; fi
+}
+
+# The end of a dry run: the context, the purge, then the JSON object
+finish_plan() {
+    local context="null" opts=(--dry-run)
+    if $CONTEXT; then
+        $JSON && opts+=(--json)
+        [[ "$MODE" = "copy" ]] && opts+=(--copy)
+        [[ "$COMMAND" = "install" ]] && opts+=(${CONTEXT_OPTS[@]+"${CONTEXT_OPTS[@]}"})
+        if $JSON; then
+            context="$(SETUP_NESTED=1 SETUP_PLAN_CODEMODE="$(codemode_plan)" bash "$REPO/context/setup.sh" "$COMMAND" "${opts[@]}")"
+        else
+            echo "Context:"
+            SETUP_NESTED=1 SETUP_PLAN_CODEMODE="$(codemode_plan)" bash "$REPO/context/setup.sh" "$COMMAND" "${opts[@]}"
+        fi
+    fi
+    if [[ "$COMMAND" = "remove" ]] && $PURGE && [[ "$REPO" = "$(cd "$SKILLS_HOME" 2>/dev/null && pwd)" ]]; then
+        plan remove "$SKILLS_HOME" "detail=directory, the managed clone and all it holds"
+    fi
+    if $JSON; then
+        {
+            record . version:json=1 "command=$COMMAND" dry_run:json=true "target=$TARGET" "actions:json=[]"
+            printf '%s' "$PLAN"
+            record . "context:json=$context"
+        } | to_json
+    fi
+}
+
+list_json() {
+    local dir file category names skill requires source target
+    {
+        record . version:json=1 "repository=$REPO" "categories:json=[]" "skills:json=[]" "context:json=[]"
+        for dir in "$SKILLS_ROOT"/*/; do
+            category="$(basename "$dir")"
+            names=""
+            for file in "$dir"*/SKILL.md; do
+                [[ -f "$file" ]] && names="$names $(basename "$(dirname "$file")")"
+            done
+            [[ -n "$names" ]] && record categories "name=$category" "skills:words=$names"
+        done
+        for skill in $(available); do
+            requires=""
+            [[ -f "$(skill_dir "$skill")/requires.txt" ]] && requires="$(tr '\n' ' ' < "$(skill_dir "$skill")/requires.txt")"
+            record skills "name=$skill" "category=$(category_of "$skill")" "requires:words=$requires" \
+                "description=$(sed -n 's/^description: *//p' "$(skill_dir "$skill")/SKILL.md" | head -1)"
+        done
+        if $CONTEXT; then
+            while IFS=: read -r source target; do
+                record context "source=$source" "target=${target/#\~/$HOME}"
+            done < <(bash "$REPO/context/setup.sh" list)
+        fi
+    } | to_json
+}
+
+status_json() {
+    local skill state context="null"
+    $CONTEXT && context="$(bash "$REPO/context/setup.sh" status --json)"
+    {
+        record . version:json=1 "target=$TARGET" "skills:json=[]"
+        for skill in $(available); do
+            state="$(state_of "$skill")"
+            case "$state" in
+                symlink|copy) set -- state=installed "mode=$state" ;;
+                conflict) set -- state=conflict mode:json=null ;;
+                *) set -- state=not_installed mode:json=null ;;
+            esac
+            record skills "name=$skill" "category=$(category_of "$skill")" "path=$TARGET/$skill" "$@"
+        done
+        record . "context:json=$context"
+    } | to_json
+}
+
 # =========================
 # Parse arguments
 # =========================
@@ -209,6 +394,8 @@ while [[ $# -gt 0 ]]; do
         --fix) FIX=true ;;
         --force) FORCE=true ;;
         --purge) PURGE=true ;;
+        --dry-run) DRY=true ;;
+        --json) JSON=true ;;
         --no-context) CONTEXT=false ;;
         --no-rtk|--no-hooks|--no-deny) CONTEXT_OPTS+=("$1") ;;
         -h|--help) usage 0 ;;
@@ -219,6 +406,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -z "$COMMAND" ]] && usage 1
+if $DRY && [[ "$COMMAND" != "install" ]] && [[ "$COMMAND" != "remove" ]]; then error "--dry-run is for install and remove"; fi
+if $JSON; then
+    $DRY || [[ "$COMMAND" = "list" ]] || [[ "$COMMAND" = "status" ]] || error "--json is for list, status and --dry-run"
+    command -v python3 > /dev/null 2>&1 || error "--json needs python3"
+fi
 
 # Names: skills, categories or the context (none = every skill and the context)
 if [[ ${#SKILLS[@]} -eq 0 ]]; then
@@ -267,6 +459,20 @@ fi
 # =========================
 # Commands
 # =========================
+if $DRY; then
+    if ! $JSON; then
+        echo "Dry run: nothing is written"
+        echo "Target: $TARGET"
+    fi
+    if [[ "$COMMAND" = "install" ]]; then plan_install; else plan_uninstall; fi
+    finish_plan
+    exit 0
+fi
+if $JSON; then
+    if [[ "$COMMAND" = "list" ]]; then list_json; else status_json; fi
+    exit 0
+fi
+
 case "$COMMAND" in
     update)
         git -C "$REPO" pull --ff-only
@@ -295,12 +501,12 @@ case "$COMMAND" in
     status)
         echo "Target: $TARGET"
         for skill in $(available); do
-            dest="$TARGET/$skill"
-            if [[ -L "$dest" ]] && is_ours "$skill"; then state="installed (symlink)"
-            elif [[ -e "$dest" ]] && is_ours "$skill"; then state="installed (copy)"
-            elif [[ -e "$dest" ]]; then state="conflict (another skill with this name)"
-            else state="not installed"
-            fi
+            case "$(state_of "$skill")" in
+                symlink) state="installed (symlink)" ;;
+                copy) state="installed (copy)" ;;
+                conflict) state="conflict (another skill with this name)" ;;
+                *) state="not installed" ;;
+            esac
             printf "  %-20s %s\n" "$skill" "$state"
         done
         ;;

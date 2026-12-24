@@ -20,10 +20,13 @@ from pathlib import Path
 from . import sandbox, texts
 from .broker import brokers
 from .daemon import engines
-from .hub import Hub, claude_json, desktop_config, is_self
-from .paths import PRESETS, PRIORITIES, VERSION, home, load_config, priority_of, read_json, save_config, script_command, set_session_priority, write_json
+from .hub import Hub, claude_json, desktop_config, discover, is_self
+from .paths import (PRESETS, PRIORITIES, VERSION, home, home_path, load_config, priority_of, read_json, save_config, script_command,
+                    set_session_priority, write_json)
 
 HOOK_FLAGS = ("remind", "compress", "cap", "images")  # cap: the Bash outputs too; images: the images read (Read, before and after)
+CLIENTS = ("claude-code user", "claude-desktop")  # where a moved server can be given back to
+STATUS_VERSION = 1  # the format of `status --format json`: raised when a field is renamed or removed
 
 class SetupError(Exception):
     """A step of the setup that could not be done."""
@@ -85,25 +88,52 @@ def hook_command(flags: list[str]) -> str:
 def is_ours(item: dict) -> bool:
     return any("codemode.py" in str(hook.get("command") or "") and " hook" in str(hook.get("command") or "") for hook in item.get("hooks") or [])
 
+def change_hooks(data: dict, flags: list[str] | None) -> None:
+    """The settings with the codemode hooks put (flags given) or removed (None), the other hooks untouched."""
+    hooks = data.setdefault("hooks", {})
+    wanted = {"PostToolUse": "mcp__.*" + ("|Bash" if "cap" in flags else "") + ("|Read" if "images" in flags else ""),
+              "PreToolUse": "Read" if "images" in flags else ""} if flags is not None else {}
+    for kind in ("PreToolUse", "PostToolUse"):
+        kept = [item for item in hooks.get(kind) or [] if not (isinstance(item, dict) and is_ours(item))]
+        if wanted.get(kind) and flags is not None:
+            kept.append({"matcher": wanted[kind], "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
+        if kept:
+            hooks[kind] = kept
+        else:
+            hooks.pop(kind, None)
+    if not hooks:
+        data.pop("hooks", None)
+
 def set_hooks(path: Path, flags: list[str] | None) -> None:
-    """Put (flags given) or remove (None) the codemode hooks in a settings file, the other hooks untouched."""
-    def change(data: dict) -> None:
-        hooks = data.setdefault("hooks", {})
-        wanted = {"PostToolUse": "mcp__.*" + ("|Bash" if "cap" in flags else "") + ("|Read" if "images" in flags else ""),
-                  "PreToolUse": "Read" if "images" in flags else ""} if flags is not None else {}
-        for kind in ("PreToolUse", "PostToolUse"):
-            kept = [item for item in hooks.get(kind) or [] if not (isinstance(item, dict) and is_ours(item))]
-            if wanted.get(kind) and flags is not None:
-                kept.append({"matcher": wanted[kind], "hooks": [{"type": "command", "command": hook_command(flags), "timeout": 15}]})
-            if kept:
-                hooks[kind] = kept
-            else:
-                hooks.pop(kind, None)
-        if not hooks:
-            data.pop("hooks", None)
+    """Put (flags given) or remove (None) the codemode hooks in a settings file."""
     if flags is None and not path.is_file():
         return
-    edit_json(path, change)
+    edit_json(path, lambda data: change_hooks(data, flags))
+
+def plan_hooks(scope: str, cwd: str, flags: list[str] | None) -> str:
+    """The files hooks_only would touch, one "<action> <path>" line each; nothing is written."""
+    path = settings_path(scope, cwd)
+    backup = path.with_name(path.name + ".codemode.bak")
+    folder = home_path()
+    plan: list[tuple[str, Path]] = []
+    if flags is None and not path.is_file():
+        if backup.is_file() and read_json(backup, None) == {}:
+            plan.append(("remove", backup))
+    else:
+        data = read_json(path, {})
+        data = data if isinstance(data, dict) else {}
+        before = read_json(backup, None) if backup.is_file() else (read_json(path, None) if path.is_file() else {})
+        change_hooks(data, flags)
+        kept = flags is not None or data != before  # off: a copy equal to the result is dropped again
+        if kept and not backup.exists():
+            plan.append(("write", backup))
+        plan.append(("modify" if path.is_file() else "write", path))
+        if not kept and backup.is_file():
+            plan.append(("remove", backup))
+    if not folder.is_dir():
+        plan.append(("mkdir", folder))
+    plan.append(("modify" if (folder / "install.json").is_file() else "write", folder / "install.json"))
+    return "\n".join(f"{action:<7} {target}" for action, target in plan)
 
 def installed_hooks(path: Path) -> str:
     """The flags of the codemode hook found in a settings file ('' when there is none)."""
@@ -210,6 +240,101 @@ def restore_servers(names: list[str] | None, cwd: str, report: list[str]) -> Non
         moved.pop(name)
         write_json(home() / "servers.json", moved)
         report.append(f"{name}: back in {item.get('origin', 'its client')}")
+
+def moved_servers() -> dict:
+    """The servers kept behind codemode (servers.json): name -> {"config", "origin", "moved"}."""
+    moved = read_json(home() / "servers.json", {})
+    return {name: item for name, item in moved.items() if isinstance(item, dict)} if isinstance(moved, dict) else {}
+
+def restore(names: list[str], cwd: str) -> tuple[str, int]:
+    """`restore <server>...`: give these moved servers back to their client; 1 when one of them could not be."""
+    moved = moved_servers()
+    report: list[str] = []
+    wanted: list[str] = []
+    refused = 0
+    for name in dict.fromkeys(names):
+        item = moved.get(name)
+        if item is None or item.get("origin") not in CLIENTS:
+            report.append(f"{name}: " + ("not behind codemode, nothing to give back" if item is None
+                                         else "declared for codemode alone, it stays"))
+            refused += 1
+            continue
+        config = read_json(desktop_config() if item["origin"] == "claude-desktop" else claude_json(), {})
+        declared = ((config.get("mcpServers") or {}) if isinstance(config, dict) else {}).get(name)
+        if declared is None:
+            wanted.append(name)
+        elif declared == item.get("config"):  # already given back by hand: only the copy of codemode goes
+            rest = read_json(home() / "servers.json", {})
+            rest.pop(name, None)
+            write_json(home() / "servers.json", rest)
+            report.append(f"{name}: already in {item['origin']}")
+        else:
+            report.append(f"{name}: {item['origin']} declares another server of this name, left behind codemode (remove one of the two)")
+            refused += 1
+    restore_servers(wanted, cwd, report)
+    refused += sum(1 for name in wanted if name in moved_servers())
+    drop_backups([claude_json(), desktop_config()])
+    return "\n".join(report), 1 if refused else 0
+
+def transport(spec: object) -> str:
+    """How a server is reached; never its command, arguments, address or environment (they may hold secrets)."""
+    spec = spec if isinstance(spec, dict) else {}
+    kind = str(spec.get("type") or "")
+    return kind if kind in ("http", "sse") else "http" if spec.get("url") else "stdio"
+
+def status_data(cwd: str, session: str = "") -> dict:
+    """`status --format json`: what is installed, the servers with their state and the tokens saved; no secret value."""
+    from . import audit
+
+    config = load_config(session)
+    claude = read_json(claude_json(), {})
+    claude = claude if isinstance(claude, dict) else {}
+    shared_file = read_json(Path(cwd) / ".mcp.json", {})
+    desk = read_json(desktop_config(), None)
+    registered = {"user": "codemode" in (claude.get("mcpServers") or {}),
+                  "local": "codemode" in (((claude.get("projects") or {}).get(cwd) or {}).get("mcpServers") or {}),
+                  "project_file": "codemode" in ((shared_file.get("mcpServers") if isinstance(shared_file, dict) else {}) or {}),
+                  "desktop": None if desk is None else "codemode" in ((desk or {}).get("mcpServers") or {})}
+    hooks = [{"scope": scope, "path": str(path), "flags": flags.split() if flags != "sizes only" else []}
+             for scope, path in (("user", settings_path("user", cwd)), ("project", settings_path("project", cwd)))
+             for flags in [installed_hooks(path)] if flags]
+    opts = audit.options({"all": True}, session)
+    stats = audit.build(list(audit.records()), opts, "all", 1000000)
+    gains = {row["name"]: row for row in stats["by"]["server"]}
+    found, notes = discover(cwd, {**config, "disabled_servers": []})
+    moved = moved_servers()
+    index = read_json(home() / "index.json", {})
+    index = index if isinstance(index, dict) else {}
+    running = brokers()
+    connected = {item["server"] for item in running if item.get("connected")}
+
+    def figures(row: dict) -> dict:
+        return {"saved_tokens": row["saved"], "share": row["share"], "calls": row["all_calls"]}
+
+    servers = []
+    for name in sorted(set(found) | set(moved)):
+        item = moved.get(name)
+        source = found[name]["source"] if name in found else "codemode"
+        origin = str(item.get("origin") or "codemode") if item else source
+        listed = index.get(name) if isinstance(index.get(name), dict) else {}
+        hidden = source == "codemode"
+        servers.append({"name": name,
+                        "state": "disabled" if name in config.get("disabled_servers", []) else "hidden" if hidden else "direct",
+                        "source": source, "origin": origin, "restorable": hidden and origin in CLIENTS,
+                        "moved_at": item.get("moved") if item else None,
+                        "transport": transport(found[name]["config"] if name in found else item.get("config") if item else None),
+                        "index": "never" if not listed else "failed" if listed.get("error") else "ok",
+                        "tools": None if not listed or listed.get("error") else len(listed.get("tools") or []),
+                        "shared_connection": name in connected,
+                        "gain": figures(gains[name]) if name in gains else None})
+    value, origin = priority_of(session)
+    return {"version": STATUS_VERSION, "codemode": VERSION, "data": str(home()), "registered": registered, "hooks": hooks,
+            "sandbox": {"on": bool(config.get("sandbox")), "mechanism": sandbox.describe()},
+            "priority": {"value": value, "from": origin},
+            "gain": {**figures(stats["total"]), "period": "all", "usd": stats["total"]["usd"]},
+            "servers": servers, "notes": notes,
+            "engines": [{"session": item["session"], "kind": item.get("kind"), "pid": item.get("pid")} for item in engines()],
+            "shared": [{"server": item["server"], "pid": item["pid"], "connected": bool(item.get("connected"))} for item in running]}
 
 def desktop(enable: bool, move: list[str], report: list[str]) -> None:
     """Declare (or remove) codemode in Claude Desktop, optionally taking some of its servers behind it."""

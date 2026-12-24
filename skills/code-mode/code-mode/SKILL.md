@@ -39,6 +39,8 @@ Given with `/code-mode`: $ARGUMENTS
 |`update` (+ `session`, `pc`)|`reference/setup.md`, `update`|
 |`uninstall`|`reference/setup.md`, `cm uninstall`|
 
+`restore <server>...`: `cm restore <server>...` gives these moved servers back to their client.
+
 ## 2. Which entry in this session
 - Tools `mcp__codemode__search` / `call` / `execute` / `job` exist in session (codemode registered) -> use them. Args = those of command line below.
 - Else command line via Bash. Nothing installed: 1st command starts session engine (small local daemon), stops w/ session. Both entries drive same engine: same vars, same jobs.

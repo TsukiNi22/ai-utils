@@ -11,7 +11,7 @@
 #   remove     remove what was installed (restore the backups of the replaced files, unmerge the hooks and the
 #              denied tools it added, the code-mode hooks as they were before)
 #   update     pull the last version (the symlinks follow)
-#   status     show what is installed
+#   status     show what is installed (--json)
 #   list       list the files (repo file:installed path)
 #
 # Options:
@@ -19,6 +19,8 @@
 #   --no-rtk     don't install rtk (the RTK.md instructions and the rtk hook need it)
 #   --no-hooks   don't merge the hooks in ~/.claude/settings.json (nor the code-mode ones)
 #   --no-deny    don't merge the denied tools (permissions.deny) in ~/.claude/settings.json
+#   --dry-run    install / remove: write nothing, list every file that would be touched (<stamp>: the date of the run)
+#   --json       status and --dry-run: one JSON object with "version": 1 (needs python3); fields: ../readme/json-output.md
 #   -h, --help   show this help
 #
 # Replaced files are saved in ~/.claude/backups/context/ and restored by remove.
@@ -35,6 +37,9 @@ CODEMODE="$HOME/.claude/skills/code-mode/scripts/codemode.py"
 CODEMODE_HOOKS="remind,compress,cap,images" # MCP reminder and compressor, Bash pass (lossless, TSV, cap), images downscaled
 MODE="link"; RTK=true; HOOKS=true; DENY=true
 COMMAND=""
+DRY=false; JSON=false
+PLAN=""             # the records of a --dry-run --json
+PLANNED=" "         # the folders a dry run already creates
 
 # repo file -> installed path
 FILES=(
@@ -54,12 +59,21 @@ while [[ $# -gt 0 ]]; do
         --no-rtk) RTK=false ;;
         --no-hooks) HOOKS=false ;;
         --no-deny) DENY=false ;;
+        --dry-run) DRY=true ;;
+        --json) JSON=true ;;
         -h|--help) usage 0 ;;
         *) echo "Error: unknown argument '$1'" >&2; usage 1 ;;
     esac
     shift
 done
 [[ -z "$COMMAND" ]] && usage 1
+if $DRY && [[ "$COMMAND" != "install" ]] && [[ "$COMMAND" != "remove" ]]; then
+    echo "Error: --dry-run is for install and remove" >&2; exit 1
+fi
+if $JSON; then
+    $DRY || [[ "$COMMAND" = "status" ]] || { echo "Error: --json is for status and --dry-run" >&2; exit 1; }
+    command -v python3 > /dev/null 2>&1 || { echo "Error: --json needs python3" >&2; exit 1; }
+fi
 
 # =========================
 # Helpers
@@ -112,6 +126,8 @@ settings() { # merge|unmerge|check <fragment file>
     python3 - "$1" "$REPO/claude/$2" "$SETTINGS" "$BACKUP/settings-added.json" <<'PY'
 import json, os, sys
 action, frag_path, path, record_path = sys.argv[1:5]
+dry = action.startswith("plan-")  # plan-merge / plan-unmerge: what would be written, nothing written
+action = action.replace("plan-", "")
 frag = json.load(open(frag_path))
 data = json.load(open(path, encoding="utf-8")) if os.path.exists(path) and os.path.getsize(path) else {}
 record = json.load(open(record_path)) if os.path.exists(record_path) else {}
@@ -149,6 +165,13 @@ if not perms: data.pop("permissions", None)
 label = " + ".join(what) or "nothing"
 if action == "check":
     print("merged" if not missing else f"{missing} missing"); sys.exit(0)
+if dry:
+    def plan(file, detail): print("modify" if os.path.exists(file) else "write", file, detail, sep="\t")
+    if changed: plan(path, f"{action} {label}")
+    if "permissions" in frag:
+        if record: plan(record_path, "the denied tools added by this script")
+        elif os.path.exists(record_path): print("remove", record_path, "no entry left", sep="\t")
+    sys.exit(0)
 if changed:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(data, open(path, "w", encoding="utf-8"), indent=2, ensure_ascii=False); open(path, "a").write("\n")
@@ -160,9 +183,176 @@ print(f"{label} {done}" if changed else f"{label} already " + ("merged" if actio
 PY
 }
 
+# One record of scripts/setup_json.py: a section and its key=value fields, tab separated
+record() {
+    local field line="$1"
+    shift
+    for field in "$@"; do
+        field="${field//$'\t'/ }"
+        line="$line"$'\t'"${field//$'\n'/ }"
+    done
+    printf '%s\n' "$line"
+}
+
+to_json() { python3 "$REPO/../scripts/setup_json.py"; }
+
+# =========================
+# Dry run: what install / remove would touch, nothing written
+# =========================
+# <action> <path> [source=.. | to=.. | detail=..]
+plan() {
+    local action="$1" path="$2" field suffix=""
+    shift 2
+    if $JSON; then
+        PLAN="$PLAN$(record actions "action=$action" "path=$path" "$@")"$'\n'
+        return
+    fi
+    for field in "$@"; do
+        case "$field" in
+            source=*) suffix="$suffix <- ${field#source=}" ;;
+            to=*) suffix="$suffix -> ${field#to=}" ;;
+            detail=*) suffix="$suffix (${field#detail=})" ;;
+        esac
+    done
+    printf '  %-7s %s%s\n' "$action" "$path" "$suffix"
+}
+
+plan_mkdir() {
+    [[ -d "$1" ]] || [[ "$PLANNED" == *" $1 "* ]] && return 0
+    PLANNED="$PLANNED$1 "
+    plan mkdir "$1"
+}
+
+plan_settings() { # plan-merge|plan-unmerge <fragment file>
+    local action path detail lines
+    lines="$(settings "$1" "$2")"
+    while IFS=$'\t' read -r action path detail; do
+        [[ -z "$action" ]] || plan "$action" "$path" "detail=$detail"
+    done <<< "$lines"
+}
+
+# The code-mode hooks: the files the skill says it would write (the script of the repository: an installed copy may be older)
+plan_codemode() { # set|restore
+    local script="$REPO/../skills/code-mode/code-mode/scripts/codemode.py" before="$BACKUP/codemode-hooks.before"
+    local flags action path lines args
+    [[ "$1" = "set" ]] || [[ -f "$before" ]] || return 0
+    case "${SETUP_PLAN_CODEMODE:-}" in
+        installed) ;;
+        removed) plan skip "$SETTINGS" "detail=code-mode hooks left as they are: the skill is removed first"; return 0 ;;
+        *) [[ -f "$CODEMODE" ]] || return 0 ;;
+    esac
+    if [[ "$1" = "set" ]]; then
+        [[ -f "$before" ]] || { plan_mkdir "$BACKUP"; plan write "$before"; }
+        args=(--set "$CODEMODE_HOOKS")
+    else
+        flags="$(cat "$before")"
+        if [[ "$flags" = "no codemode hook" ]]; then args=(--off)
+        else args=(--set "$(echo "$flags" | sed 's/sizes only//; s/ /,/g')"); fi
+    fi
+    lines="$(PYTHONDONTWRITEBYTECODE=1 python3 "$script" hooks --scope user "${args[@]}" --dry-run)"
+    while read -r action path; do
+        case "$action" in
+            mkdir|write|modify|remove) plan "$action" "$path" "detail=code-mode hooks" ;;
+        esac
+    done <<< "$lines"
+    [[ "$1" = "set" ]] || plan remove "$before"
+}
+
+plan_install() {
+    local f src dst
+    for f in "${FILES[@]}"; do
+        src="${f%%:*}"; dst="${f#*:}"
+        plan_mkdir "$(dirname "$dst")"
+        if is_ours "$src" "$dst"; then
+            plan remove "$dst"
+            [[ -f "$dst.context-installed" ]] && plan remove "$dst.context-installed"
+        elif [[ -e "$dst" ]] || [[ -L "$dst" ]]; then
+            plan_mkdir "$BACKUP"
+            plan move "$dst" "to=$BACKUP/$(basename "$dst").<stamp>"
+        fi
+        if [[ "$MODE" = "link" ]]; then plan symlink "$dst" "source=$REPO/$src"
+        else plan copy "$dst" "source=$REPO/$src"; plan write "$dst.context-installed"; fi
+    done
+    if { $HOOKS || $DENY; } && [[ -f "$SETTINGS" ]]; then
+        plan_mkdir "$BACKUP"
+        plan copy "$BACKUP/settings.json.<stamp>" "source=$SETTINGS"
+    fi
+    if $HOOKS; then plan_settings plan-merge settings.hooks.json; fi
+    if $DENY; then plan_settings plan-merge settings.deny.json; fi
+    if $HOOKS; then plan_codemode set; fi
+    if $RTK && ! command -v rtk > /dev/null 2>&1; then
+        plan run "$HOME/.local/bin/rtk" "source=$RTK_INSTALL" "detail=downloads and runs the rtk installer"
+    fi
+}
+
+plan_uninstall() {
+    local f src dst last
+    for f in "${FILES[@]}"; do
+        src="${f%%:*}"; dst="${f#*:}"
+        is_ours "$src" "$dst" || continue
+        plan remove "$dst"
+        [[ -f "$dst.context-installed" ]] && plan remove "$dst.context-installed"
+        last="$(ls -1 "$BACKUP/$(basename "$dst")."* 2>/dev/null | sort | tail -1 || true)"
+        [[ -n "$last" ]] && plan move "$last" "to=$dst" "detail=restores the replaced file"
+    done
+    if $HOOKS; then plan_settings plan-unmerge settings.hooks.json; fi
+    if $DENY; then plan_settings plan-unmerge settings.deny.json; fi
+    if $HOOKS; then plan_codemode restore; fi
+}
+
+status_json() {
+    local f src dst kind state missing flags installed=false active=false
+    {
+        record . version:json=1 "repository=$REPO" "commit=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?')" \
+            "files:json=[]" "settings.path=$SETTINGS"
+        for f in "${FILES[@]}"; do
+            src="${f%%:*}"; dst="${f#*:}"
+            if is_ours "$src" "$dst"; then
+                if [[ -L "$dst" ]]; then kind=symlink; else kind=copy; fi
+                set -- state=installed "mode=$kind"
+            elif [[ -e "$dst" ]]; then set -- state=other_file mode:json=null
+            else set -- state=not_installed mode:json=null; fi
+            record files "source=$src" "path=$dst" "$@"
+        done
+        for kind in hooks deny; do
+            state="$(settings check "settings.$kind.json")"
+            missing=0
+            if [[ "$state" != "merged" ]]; then missing="${state%% *}"; state=missing; fi
+            record . "settings.$kind.state=$state" "settings.$kind.missing:json=$missing"
+        done
+        flags=""
+        if [[ -f "$CODEMODE" ]]; then
+            installed=true
+            flags="$(codemode_hooks check)"
+            if [[ "$flags" != "no codemode hook" ]]; then active=true; fi
+            case "$flags" in "no codemode hook"|"sizes only") flags="" ;; esac
+        fi
+        record . "code_mode_hooks.skill_installed:json=$installed" "code_mode_hooks.active:json=$active" \
+            "code_mode_hooks.flags:words=$flags"
+        if command -v rtk > /dev/null 2>&1; then record . rtk.installed:json=true "rtk.version=$(rtk --version)"
+        else record . rtk.installed:json=false rtk.version:json=null; fi
+    } | to_json
+}
+
 # =========================
 # Commands
 # =========================
+if $DRY; then
+    if ! $JSON && [[ -z "${SETUP_NESTED:-}" ]]; then echo "Dry run: nothing is written"; fi
+    if [[ "$COMMAND" = "install" ]]; then plan_install; else plan_uninstall; fi
+    if $JSON; then
+        {
+            record . version:json=1 "command=$COMMAND" dry_run:json=true "actions:json=[]"
+            printf '%s' "$PLAN"
+        } | to_json
+    fi
+    exit 0
+fi
+if $JSON; then
+    status_json
+    exit 0
+fi
+
 case "$COMMAND" in
     update)
         git -C "$REPO" pull --ff-only

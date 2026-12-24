@@ -7,6 +7,7 @@ plugin marketplace and the claude.ai chat.
  - [setup.sh](#setupsh)
  - [Selections](#selections)
  - [Every command](#every-command)
+ - [Machine-readable output](#machine-readable-output)
  - [Moved skills](#moved-skills)
  - [Plugin marketplace (Claude Code)](#plugin-marketplace-claude-code)
  - [claude.ai](#claudeai)
@@ -63,6 +64,19 @@ or left it, copies (`--copy`) of a skill removed or changed since, and skills re
 missing (installed the same way: link or copy).
 
 It also warns when this marketplace's plugins sit next to `setup.sh` skills (`--fix` leaves that choice to you).
+
+## Machine-readable output
+`--dry-run` lists the files `install` or `remove` would touch, writing nothing. `--json` needs `python3`.
+
+```bash
+./setup.sh list --json
+./setup.sh status --json
+./setup.sh context status --json
+./setup.sh install --dry-run
+./setup.sh remove --dry-run --json
+```
+
+Every field and value: [readme/json-output.md](readme/json-output.md).
 
 ## Moved skills
 > [!IMPORTANT]

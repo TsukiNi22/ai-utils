@@ -12,6 +12,10 @@ Followed when user asks code mode setup|status|update|removal|stats. `cm` = cmd 
 
 Then `cm setup --scope user --priority tokens --move ffmpeg,kdenlive --hooks remind,compress,cap,images --sandbox off [--desktop] [--dry-run]`, show its report, say: open sessions keep tools until restarted; Claude Desktop must be quit & reopened. `cm status` shows what's installed & running; `cm uninstall [--scope project|user|all] [--purge]` gives moved servers back & removes registration + hooks (ask which scope first).
 
+`cm restore SERVER...`: only these moved servers go back to their client (exit 1 when one could not), codemode stays.
+For program: `cm status --format json` (`version`, server states, tokens saved, never command, address or variable
+of server; fields: `cm status --help`) and `cm hooks --set ...|--off --dry-run` (files touched, nothing written).
+
 **`update`** puts code on disk in place of running one (after skill changed). `cm update` (or `cm update --scope session|pc` when given) finds what exists: **one found** -> updates it, no question; **both found** (set up on computer & engine in this session: exit 3, nothing done) -> ask w/ `interactive-questions`: **"Mettre à jour quoi ?"** - `Cette session (Recommended)` (only its engine: other sessions keep their variables) · `Tout le PC` (every session, Claude Desktop, registrations & hooks rewritten, brokers of shared servers), then `cm update --scope session|pc`. Effects: MCP entry reloads **in place** once idle (same process & pipes, no `/mcp` needed, tools relisted), daemon stops & its next cmd starts new code, broker ends once idle. Show report & say: vars of reloaded session start empty; running job delays its engine until it ends; line "too old to reload in place" -> `/mcp` -> codemode -> Reconnect in that session (once, for engine started before 1.2.0).
 
 **`stats`**: what code mode kept out of context, from local audit journal. `cm stats` (this session; `--all`, `--period 1d|7d|30d|all`), `--by kind|server|tool|profile|failure|day|session` for one table. Show it:

@@ -9,14 +9,17 @@
     codemode.py recipe [list | show NAME | rm NAME | prune]
     codemode.py stats [--all | --period session|1d|7d|30d|all] [--by kind|server|tool|profile|failure|day|session]
                       [--format text|md|json|html] [--out FILE] [--top N]   what code mode saved and cost (default: this session)
-    codemode.py status | doctor | off                  what is installed and running / check every server / stop this session's engine
+    codemode.py status [--format text|json]            what is installed and running (json: servers, state, tokens saved, no secret)
+    codemode.py doctor | off                           check every server / stop this session's engine
+    codemode.py restore SERVER...                      give moved servers back to their client (exit 1 when one could not be)
     codemode.py priority [tokens | cost] [--global]    what to save first: tokens (subscription) or $ (API); this session or all
     codemode.py setup --scope session|project|user [--shared] [--move a,b] [--hooks remind,compress,cap,images|none] [--sandbox on|off]
                       [--priority tokens|cost] [--desktop] [--desktop-move a,b] [--dry-run]
     codemode.py uninstall [--scope project|user|all] [--purge]
     codemode.py update [--scope session|pc]           the new code everywhere it runs (no scope: the one found; both found: exit 3)
     codemode.py serve                                  the MCP server (stdio) a client starts: tools search, call, execute, job
-    codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project]   only the hooks (no flag: what is there)
+    codemode.py hooks [--set remind,compress,cap,images | --off] [--scope user|project] [--dry-run]
+                                                       only the hooks (no flag: what is there; dry run: the files touched)
     codemode.py hook [remind] [compress] [cap] [images]   the Claude Code hook (event JSON on stdin; cap: Bash, images: Read)
 
 The servers are the ones already declared: Claude Code (user, local, approved .mcp.json), Claude Desktop, and the ones
@@ -56,6 +59,18 @@ def read_code(source: str | None) -> str:
         return sys.stdin.read()
     with open(source, "r", encoding="utf-8") as file:
         return file.read()
+
+STATUS_FIELDS = """fields of --format json ("version": 1, raised when one is renamed or removed):
+  codemode, data                  version of the skill, data folder
+  registered                      user, local, project_file, desktop (null: no Claude Desktop)
+  hooks[]                         scope, path, flags[]
+  sandbox, priority               on, mechanism / value, from
+  gain                            saved_tokens, share (0 to 1), calls, usd, period
+  servers[]                       name, state (hidden | direct | disabled), source, origin, restorable, moved_at,
+                                  transport (stdio | http | sse), index (ok | failed | never), tools, shared_connection,
+                                  gain {saved_tokens, share, calls} or null
+  notes[], engines[], shared[]    servers left out and why, engines running, shared connections
+"""
 
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="codemode.py", description="Code mode for the local MCP servers", epilog="Full help: the top of this file")
@@ -97,8 +112,14 @@ def parser() -> argparse.ArgumentParser:
     stats.add_argument("--format", default="text", choices=["text", "md", "json", "html"])
     stats.add_argument("--out", default="", help="write to this file (html: default <data>/stats/stats.html)")
     stats.add_argument("--top", type=int, default=8, help="rows per table")
-    for name, text in (("status", "what is installed and running"), ("doctor", "check every server"), ("off", "stop the engine of this session")):
+    status = sub.add_parser("status", help="what is installed and running", formatter_class=argparse.RawDescriptionHelpFormatter,
+                            epilog=STATUS_FIELDS)
+    status.add_argument("--format", default="text", choices=["text", "json"],
+                        help='json: {"version", servers with their state, tokens saved...}, never a secret value')
+    for name, text in (("doctor", "check every server"), ("off", "stop the engine of this session")):
         sub.add_parser(name, help=text)
+    restore = sub.add_parser("restore", help="give moved servers back to their client")
+    restore.add_argument("servers", nargs="+", metavar="SERVER")
     setup = sub.add_parser("setup", help="install for a project or the whole computer")
     setup.add_argument("--scope", default="session", choices=["session", "project", "user"])
     setup.add_argument("--shared", action="store_true", help="project scope: write .mcp.json (shared) instead of the private local scope")
@@ -116,6 +137,7 @@ def parser() -> argparse.ArgumentParser:
     hooks.add_argument("--set", default=None, help="remind,compress,cap,images | any of them (sizes are always learned)")
     hooks.add_argument("--off", action="store_true", help="remove the codemode hooks of the scope")
     hooks.add_argument("--scope", default="user", choices=["user", "project"])
+    hooks.add_argument("--dry-run", action="store_true", help="with --set or --off: the files that would be touched, nothing written")
     update = sub.add_parser("update", help="put the code on disk in place of the running one: this session or the whole computer")
     update.add_argument("--scope", default="", choices=["", "session", "pc"])
     uninstall = sub.add_parser("uninstall", help="remove what setup installed")
@@ -139,6 +161,8 @@ def install(args: argparse.Namespace, cwd: str, key: str) -> str:
         return setup.uninstall(args.scope, cwd, args.purge)
     if args.command == "hooks":
         flags = None if args.off else [flag for flag in names(args.set or "") if flag in setup.HOOK_FLAGS]
+        if args.dry_run and (args.off or args.set is not None):
+            return setup.plan_hooks(args.scope, cwd, flags)
         return setup.hooks_only(args.scope, cwd, flags, args.set is None and not args.off)
     move = sorted(setup.movable()) if args.move == "all" else names(args.move)
     hooks = None if args.hooks is None else [flag for flag in names(args.hooks) if flag in setup.HOOK_FLAGS]
@@ -236,8 +260,16 @@ def main(argv: list[str]) -> int:
             from cm import setup
             sys.stdout.write(setup.doctor(cwd) + "\n")
             return 0
+        if args.command == "restore":
+            from cm import setup
+            text, code = setup.restore(args.servers, cwd)
+            sys.stdout.write(text + "\n")
+            return code
         if args.command == "status":
             from cm import setup
+            if args.format == "json":
+                sys.stdout.write(json.dumps(setup.status_data(cwd, key), ensure_ascii=False) + "\n")
+                return 0
             sys.stdout.write(setup.status(cwd, key) + "\n")
             if daemon.locate(key) is not None:
                 sys.stdout.write(daemon.request(key, "status", {}, cwd, autostart=False)["text"] + "\n")

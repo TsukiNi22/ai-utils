@@ -73,6 +73,12 @@ DEFAULTS: dict = {
 
 def home() -> Path:
     """The data folder of codemode (config, index, recipes, audit, jobs), made on first use."""
+    base = home_path()
+    base.mkdir(parents=True, exist_ok=True)
+    return base
+
+def home_path() -> Path:
+    """Where the data folder is, without making it (dry runs)."""
     given = os.environ.get("CODEMODE_HOME")
     if given:
         base = Path(given).expanduser()
@@ -82,7 +88,6 @@ def home() -> Path:
         base = Path.home() / "Library" / "Application Support" / "codemode"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "codemode"
-    base.mkdir(parents=True, exist_ok=True)
     return base
 
 def sub(*parts: str) -> Path:

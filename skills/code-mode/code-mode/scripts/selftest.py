@@ -719,6 +719,62 @@ def test_setup() -> None:
     left = sorted(str(path.relative_to(HOME)) for path in HOME.rglob("*.codemode.bak"))
     check("setup: no backup copy is left once the files are back", not left, left)
 
+def cli_here(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([*CODEMODE, *args], capture_output=True, text=True, cwd=str(PROJECT), timeout=60, check=False)
+
+def files_of(*roots: Path) -> dict:
+    return {str(path): path.read_bytes() for root in roots for path in root.rglob("*") if path.is_file()}
+
+def test_app_commands() -> None:
+    """What a program drives codemode with: status --format json, restore, hooks --dry-run."""
+    (HOME / ".claude" / "settings.json").unlink(missing_ok=True)
+    (ROOT / "data" / "install.json").unlink(missing_ok=True)
+    before = files_of(HOME, ROOT / "data")
+    planned = cli_here("hooks", "--set", "remind,cap", "--dry-run").stdout
+    check("dry run: hooks --set writes nothing", files_of(HOME, ROOT / "data") == before, planned)
+    named = {line.split(None, 1)[1] for line in planned.splitlines()}
+    cli_here("hooks", "--set", "remind,cap")
+    after = files_of(HOME, ROOT / "data")
+    changed = {path for path in set(before) | set(after) if before.get(path) != after.get(path)}
+    check("dry run: hooks --set names the files the real run touches", changed == named, (sorted(changed), planned))
+    planned = cli_here("hooks", "--off", "--dry-run").stdout
+    check("dry run: hooks --off writes nothing", files_of(HOME, ROOT / "data") == after, planned)
+    cli_here("hooks", "--off")
+
+    kept = read_json(home() / "servers.json", {})
+    alpha = {"command": "alpha-server", "args": ["--key", "s3cr3t-arg"], "env": {"TOKEN": "s3cr3t-env-alpha"}}
+    web = {"type": "http", "url": "https://web.invalid/s3cr3t-url", "headers": {"Authorization": "s3cr3t-header"}}
+    write_json(home() / "servers.json", {**kept, "alpha": {"config": alpha, "origin": "claude-code user", "moved": 1},
+                                         "web": {"config": web, "origin": "claude-code user", "moved": 2}})
+    write_json(HOME / ".claude.json", {"mcpServers": {"beta": {"command": "beta-server", "env": {"K": "s3cr3t-beta"}}}})
+    saved = read_json(home() / "config.json", {})
+    write_json(home() / "config.json", {**saved, "sources": {"claude_code": True, "claude_desktop": False}})
+    done = cli_here("status", "--format", "json")
+    write_json(home() / "config.json", saved)
+    data = json.loads(done.stdout or "{}")
+    listed = {item["name"]: item for item in data.get("servers") or []}
+    check("status json: a format version and the tokens saved", data.get("version") == 1 and isinstance(data["gain"]["saved_tokens"], int), done.stdout + done.stderr)
+    check("status json: the state of each server", (listed["alpha"]["state"], listed["alpha"]["restorable"], listed["beta"]["state"], listed["web"]["transport"])
+          == ("hidden", True, "direct", "http"), listed)
+    check("status json: no secret value", "s3cr3t" not in done.stdout, done.stdout)
+
+    unknown = cli_here("restore", "nosuch", "beta")
+    check("restore: a server that is not behind codemode is refused", unknown.returncode == 1 and "nosuch" in unknown.stdout and "beta" in unknown.stdout, unknown.stdout)
+    done = cli_here("restore", "alpha")
+    config = read_json(HOME / ".claude.json", {})
+    check("restore: the server is back in its client", done.returncode == 0 and config["mcpServers"].get("alpha") == alpha
+          and "alpha" not in read_json(home() / "servers.json", {}) and "web" in read_json(home() / "servers.json", {}), done.stdout + done.stderr)
+    config["mcpServers"]["web"] = {"command": "another"}
+    write_json(HOME / ".claude.json", config)
+    taken = cli_here("restore", "web")
+    check("restore: another server of the same name is never replaced", taken.returncode == 1
+          and read_json(HOME / ".claude.json", {})["mcpServers"]["web"] == {"command": "another"} and "web" in read_json(home() / "servers.json", {}), taken.stdout)
+    config["mcpServers"]["web"] = web
+    write_json(HOME / ".claude.json", config)
+    same = cli_here("restore", "web")
+    check("restore: given back by hand already, only the copy goes", same.returncode == 0 and "web" not in read_json(home() / "servers.json", {}), same.stdout)
+    write_json(home() / "servers.json", kept)
+
 def test_transports() -> None:
     servers = json.loads((home() / "servers.json").read_text(encoding="utf-8"))
     started = []
@@ -815,7 +871,7 @@ def main(argv: list[str]) -> int:
     write_json(home() / "config.json", {"sources": {"claude_code": False, "claude_desktop": False}, "inline_wait_s": 20, "retry_max_wait_s": 3})
     engine = new_engine()
     with_engine = [test_search, test_call, test_execute, test_rules, test_failures, test_jobs, test_recipes]
-    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_shared, test_shared_single_client, test_update]
+    alone = [test_profiles, test_sizes, test_mcp_entry, test_cli, test_hook, test_bash_cap, test_lossless, test_tsv, test_images, test_transports, test_sandbox, test_discovery, test_priority, test_setup, test_app_commands, test_shared, test_shared_single_client, test_update]
     try:
         for test in with_engine + alone:
             if only and only not in test.__name__:

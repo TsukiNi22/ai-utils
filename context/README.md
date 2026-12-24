@@ -48,7 +48,7 @@ cd ai-utils
 
 ### Commands
 ```bash
-./setup.sh context status                 # what is installed (files, hooks, rtk)
+./setup.sh context status                 # what is installed (files, hooks, rtk); --json for a program
 ./setup.sh context install                # symlinks + hooks merge + rtk if missing
 ./setup.sh context install --copy         # copies instead of symlinks
 ./setup.sh context install --no-rtk       # don't install rtk
@@ -56,7 +56,10 @@ cd ai-utils
 ./setup.sh context install --no-deny      # don't merge the denied tools
 ./setup.sh context update                 # git pull (the symlinks follow)
 ./setup.sh context remove                 # remove, restore the replaced files, unmerge the hooks and denials
+./setup.sh context install --dry-run      # install / remove: the files touched, nothing written
 ```
+
+The JSON formats: [machine-readable output](../readme/json-output.md).
 
 > [!NOTE]
 > The files replaced by `install` are saved in `~/.claude/backups/context/` and restored by `remove`.
