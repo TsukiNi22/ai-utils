@@ -1,7 +1,23 @@
 # API reference (gameplay-mockups, `templates/`)
 
 Read this while writing `game.js` / `scenes.js`. Worlds, water, VFX and loaded assets: `world.md`; looks and post
-passes: `styles.md`.
+passes: `styles.md`; media: `media_paint.md`, `media_draw.md`, `media_print.md`; output formats: `formats.md`.
+
+## A scene
+`SCENES['01'] = () => { ...; return {S, P, name, subject, focal, theme, hud}; }` (may be `async`)
+
+| Field | Content |
+|---|---|
+| `S`, `P` | The builder and the render parameters (below). |
+| `name` | File name with `--name`. |
+| `subject` | `{at: [x, y, z], r}`: sphere around the subject, in world metres. The formats frame it, the media give it more detail. |
+| `focal` | `{at, r}`: where the eye must land (a face, a lit window). The finest strokes go there. |
+| `theme`, `hud(r)` | HUD (last section). |
+
+Without `subject` / `focal` the camera target is used: give them for a banner, an icon, a poster or a medium.
+
+The game folder holds **all** of `templates/*.js` (`scenes_art.js` needs `keyAt` and `paintSurf` of `models.js`): copy them with
+the one command of `SKILL.md`, never file by file.
 
 ## Scene builder (`engine.js`)
 `const S = new Builder();` (set `S.eye = cam.pos` once: LOD, effects facing the camera, the ocean grid)
@@ -21,6 +37,7 @@ passes: `styles.md`.
 | `S.proto(name,fn,{lod})`, `S.inst(name,pos,rot,scl)` | Instancing with LOD. |
 | `S.voxelize(size, {c, r})` | Rebuilds the opaque batches as cubes, only within `r` of the centre `c` when given (the `voxel` look does it around the camera target). |
 | `S.smoothNormals(crease 70, only, inflate 0)` | Averages the normals of shared vertices under the crease angle: every opaque batch, or the batches named in `only`; `inflate` (m) pushes the vertices along the new normals (the `clay` look: 180 degrees and a slight inflate). |
+| `S.id(name, fn)` | Groups what `fn` draws as one object for the outlines and the strokes (else: one object per outermost `S.at`). |
 | `S.wp(p)` | Local point -> world. |
 
 Smooth shapes (realistic style):
@@ -65,6 +82,12 @@ Smooth shapes (realistic style):
 - Technical: `panelGrid`, `truss`, `lamp`, `cable`, `sparks`, `gridLines`, `ghost`, `conveyor`.
 - Nature: `pineTree`, `roundTree`, `bush`, `rockPile`, `cloudPuff(S, r, col)` (soft puffs),
   `water(S, w, d, n, col, a, {round, rim, wave})` (calm pond with a bank).
+- Organic, close up (examples `portrait`, `stilllife`):
+  - `portraitHead(S, {skin, lips, brow, blush, iris})` and `portraitHair(S, {col, hi, n, length, wave})`: a head to be seen
+    near, finer than the one of `figure`;
+  - `fruit(S, 'apple'|'pear'|'lemon'|'orange'|'plum'|'fig', r, {leaf})` (stands on y = 0), `leafBlade(S, p, L, yaw, col)`;
+  - `strand(S, path(s), up(p), w, th, mat, {n, seg, taper, col})`: a tapered lock, ribbon, stem or blade along a path;
+  - `paintSurf(S, nu, nv, fn(u, v), colFn(p), mat)`: a free surface with one colour per vertex.
 - Objects: `crate`, `barrel`, `gem`, `coin`, `house`, `lampPost`, `fence`, `car` (with `{hover}`).
 - Character: `humanoid(S, {body, legs, skin, accent, helmet, pack, armL:[rx,rz], armR, legL, legR, toolL, toolR})`
   (`toolR: fn(S)` drawn in the fist, -Y along the arm, +Z ahead).
@@ -103,14 +126,15 @@ Smooth shapes (realistic style):
 - Weather: `wet`, `snow`, `wind`; water: `caustics`; `t` (time in s: waves, particles, flicker)
 - `shadow: {c, r}` (sun shadow zone; a far cascade covers the rest)
 - `style: 'real' | 'flat' | 'toon' | 'pixel'`, `look` (see `styles.md`)
+- `medium: 'oil' | {name, ...settings}`; `media: {oil: {...}}` = settings of this scene for each medium, used when the run asks for it
 - `post: [...]` (see `styles.md`)
 - `dof: {focus, range, max, sky, nearSharp}` (focus on the target by default; off with an orthographic camera and in the
   pixel style)
 - `grade: {tint, lift, sat, con, vig, expo (0.92), bloom, bloomTh, bloomWide, ca, frost, heat, blurAll, grain, pixel,
-  poster, outline, outlineTh, outlineCol}`
+  poster, outline, outlineTh, outlineCol, tone}` (`tone: 'agx'`: softer highlights than the default)
 - Realistic style:
   - `ao: {r, rk, pow, k} | false` (ambient occlusion, on by default), `rim`, `bump`, `shadowSoft`;
-  - `ssr` (screen-space reflections on glossy surfaces, on), `contact` (contact shadows, 0.6), `gi` (bounce light, off);
+  - `ssr` (screen-space reflections on glossy surfaces, on), `contact` (contact shadows, 0 to 1, 0.6), `gi` (bounce light, off);
   - `greeble: {k, density, c1, c2}` (the tiny lights of the `greeble` pattern);
   - `shafts: {pos, k, th, decay, len, col}` (light shafts from a bright point), `vol`, `volSky` (the volumetric lights);
   - space: `space` (color), `sunDisc`, `galaxy: {k, n, core, w, col, dust, galaxies}`.

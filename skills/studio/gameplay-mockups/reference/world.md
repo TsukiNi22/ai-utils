@@ -1,5 +1,8 @@
 # Worlds, water, VFX and outside assets (gameplay-mockups)
 
+Ready scenes to start from: `vista`, `valley`, `storm`, `under`, `city`, `campfire`, `battle`, `magic`
+(`scenes_example.js`), `landscape`, `interior`, `creature` (`scenes_art.js`).
+
 Read this for a landscape, a sea, a city, a crowd, an effect (fire, explosion, magic...) or a model / image / sky
 loaded from a file. `world.js` and `assets.js` are loaded by `render.html` after `engine.js` and `models.js`; everything
 goes through the Builder: same lights, shadows, fog, bloom, DOF, post passes and looks as the rest of the scene.
@@ -48,9 +51,9 @@ All the effects are custom code of the engine (no outside VFX tool).
   `size` / `color` / `alpha` / `temp` are a value or a curve over life `[v0, v1, ...]`.
 - Ready effects (positions local, the effects light the scene):
   - `fire(S, pos, {h, r, smoke, embers, light, flicker, heat, shadow})`, `smoke(S, pos, {h, r, c, wind})`;
-  - `explosion(S, pos, {r, t 0..1, hot 1, arcs 0, debris, sparks, ring, scorch, smoke})`: fireball, shockwave, debris, sparks, smoke;
-    `hot` < 1 cools the core (the flame shapes read instead of a white blob), `arcs` = burning chunks on ballistic paths with smoke trails
-    column, flash light, heat haze, scorch decal (`t`: from the flash to the smoke);
+  - `explosion(S, pos, {r, t 0..1, hot 1, arcs 0, debris, sparks, ring, scorch, smoke})`: fireball, shockwave, debris,
+    sparks, smoke column, flash light, heat haze, scorch decal (`t`: from the flash to the smoke); `hot` < 1 cools the core (the
+    flame shapes read instead of a white blob), `arcs` = burning chunks on ballistic paths with smoke trails;
   - `muzzleFlash(S, pos, dir, {s, eye})`, `lightning(S, a, b, {eye, branches})`, `laser(S, a, b, {eye, col, w})`;
   - `shield(S, pos, {r, col, hits, half})` (fresnel hex dome with impact ripples);
   - `magicCircle(S, pos, {r, col, motes, trail})`, `trail(S, path, {col, w, eye})` (ribbons, glows, runes).
