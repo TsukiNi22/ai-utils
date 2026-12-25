@@ -23,12 +23,14 @@ Running this skill **is** the explicit request to commit, **not** to push, tag, 
 - Nothing to commit: say it, stop.
 
 ## 2. Group
-- **One logical change per commit**, split by purpose: fix, feature, docs, tests, pure rename / reformat apart when they
-  stand alone; what only makes sense together stays together.
-- **The CHANGELOG commit is the LAST one**: alone (`docs(CHANGELOG): ...`), after every other commit.
-- File with two purposes: `\git add -p` if the hunks are clean, else the dominant purpose.
-- Order so that each commit builds (dependencies first, docs, then CHANGELOG).
-- Large or ambiguous diff: list the planned commits (title + files) and go on; ask once only if the split is ambiguous.
+- **One logical change per commit** (`git-conventions`): split by purpose, not by file count - a fix, a feature,
+  its docs, the tests, a pure rename / reformat are separate commits when they can stand alone.
+- The CHANGELOG update is its own commit (`docs(CHANGELOG): ...`) and comes last.
+- A change that only makes sense together stays together. When a file mixes two purposes, split it with
+  `\git add -p` only if the hunks are clean; otherwise commit it with the dominant purpose.
+- Order the commits so each one builds (dependencies first, docs / changelog last).
+- A very large or ambiguous diff: show the planned commits (title + files) in one short list and go on unless the
+  split is really ambiguous (then ask once).
 
 ## 3. Commit
 Per group: stage **by path** (never `\git add -A` / `.`), check what is staged, commit:

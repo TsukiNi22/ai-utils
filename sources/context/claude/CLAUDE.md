@@ -18,10 +18,12 @@
 
 # Shell aliases
 
-- `git`, `curl`, `mkdir`, `sudo`, `sh`, `vi`, `vim`, `nvim`, `nano` are aliased to a screen lock: prefix each with `command`.
-- Any other aliased name of the user's zsh gets the same prefix (`command` preferred; `\<cmd>` accepted).
-- The `SessionStart` alias list shows the useful ones to use on purpose (build shortcuts `cm`, `cmd`, `cma`, `cmR`,
-  `buildD`...).
+- The Bash tool runs with the user's zsh aliases loaded (some names are aliased to
+  unexpected commands). Run real binaries with `command <cmd>` or `\<cmd>` (ex:
+  `\git status`, `command mkdir -p x`, `command sudo -A ...`) so that no alias is triggered.
+- Check the alias list given at the start of the session (SessionStart hook): some aliases
+  are useful and are meant to be used as they are (build shortcuts like `cm`, `cmd`, `cma`,
+  `cmR`, `buildD`...); use those on purpose when they fit, bypass all the others.
 
 # Subagents — token cost
 
