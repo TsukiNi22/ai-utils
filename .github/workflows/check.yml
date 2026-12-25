@@ -2,7 +2,8 @@ name: Check - repository (CI)
 
 # The repository holds together (scripts/check.py): every skill (frontmatter, summary, requires.txt, the files it
 # names), the routers, the marketplace, the generated tables of the READMEs, the links of the READMEs, setup.sh; every
-# script answers --help (scripts/smoke.py), the self tests of code-mode and erase pass, shellcheck finds no warning.
+# script answers --help (scripts/smoke.py), the self tests (code-mode, erase, the Bash hook...) pass, shellcheck finds
+# no warning.
 # Run on every push / pull request and by hand.
 
 on:
@@ -57,13 +58,14 @@ jobs:
           apt-get install -y -qq --no-install-recommends git shellcheck > /dev/null
         timeout-minutes: 5
 
-      - name: Self tests (code-mode, compress, erase)
+      - name: Self tests (code-mode, compress, erase, Bash hook)
         run: |
           set -euo pipefail
           python3 skills/code-mode/code-mode/scripts/selftest.py
           python3 scripts/compress/selftest.py
           python3 skills/system/erase/scripts/selftest.py --no-ext4
           python3 skills/docs/html-style/scripts/selftest.py
+          python3 context/claude/hooks/selftest.py
         timeout-minutes: 10
 
       - name: Shellcheck of the shell scripts

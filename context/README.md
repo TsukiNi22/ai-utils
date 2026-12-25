@@ -14,11 +14,27 @@ Global / default context of Claude Code (not skills): what every session loads o
 | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` | Global instructions: git rules, root access without TTY (graphical sudo) |
 | `claude/RTK.md` | `~/.claude/RTK.md` | How to read the command output condensed by [rtk](https://github.com/rtk-ai/rtk) (imported by `CLAUDE.md`) |
 | `claude/hooks/session-aliases.sh` | `~/.claude/hooks/session-aliases.sh` | `SessionStart` hook: gives the zsh aliases to Claude (and the ones that lock the session) |
-| `claude/hooks/rtk-rewrite.py` | `~/.claude/hooks/rtk-rewrite.py` | Bash hook: rtk, `\cmd` forms included |
+| `claude/hooks/rtk-rewrite.py` | `~/.claude/hooks/rtk-rewrite.py` | Bash hook: [alias guard](#alias-guard), then rtk |
 | `claude/settings.hooks.json` | merged in `~/.claude/settings.json` | `SessionStart` aliases, `PreToolUse` `rtk-rewrite.py` |
 | `claude/settings.deny.json` | merged in `~/.claude/settings.json` | `permissions.deny`: 5 unused built-in tools denied |
 | (code-mode skill) | hooks in `~/.claude/settings.json` | `codemode.py hooks --set remind,compress,cap,images` when the skill is installed |
 | `bin/sudo-askpass` | `~/.local/bin/sudo-askpass` | Graphical password prompt (zenity) for `sudo -A` when there is no terminal |
+
+## Alias guard
+
+A shell of the agent loads your aliases, some of them harmful (`git` -> `lock`). Before rtk, the Bash hook gives each
+bare aliased name at a command position one decision:
+
+| Decision | The command | Default for |
+| -------- | ----------- | ----------- |
+| `bypass` | rewritten to `command name` (`builtin name`) | dangerous, or hides a real command |
+| `refuse` | stopped with a reason | `vi` `vim` `nvim` `nano` when aliased |
+| `keep` | runs as written | a name that only exists as an alias |
+
+- Quotes, comments and heredoc bodies are left alone.
+- Decisions set in `~/.config/xcluster/aliases.json` win over the defaults; the hook only reads it.
+- Alias list: `~/.cache/ai-utils/shell-aliases.txt`, written at session start.
+- Not caught: a name given to `eval`, or after `A=$(...)` on the same command.
 
 ## Installation
 
@@ -70,4 +86,4 @@ The JSON formats: [machine-readable output](../readme/json-output.md).
 
 > [!WARNING]
 > `rtk` is installed with its official installer (`rtk-ai/rtk`, into `~/.local/bin`). Without it the
-> `PreToolUse` hook changes nothing.
+> `PreToolUse` hook only guards the aliased names.
