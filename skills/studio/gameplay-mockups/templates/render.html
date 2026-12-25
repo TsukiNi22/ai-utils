@@ -1,29 +1,54 @@
 <!doctype html><html><head><meta charset="utf-8">
-<style>html,body{margin:0;overflow:hidden;background:#000}canvas,#hud{position:absolute;left:0;top:0}#live{position:fixed;right:8px;bottom:6px;font:12px sans-serif;color:#fff8;pointer-events:none}</style>
-<script src="engine.js"></script><script src="models.js"></script><script src="world.js"></script><script src="assets.js"></script><script src="hud.js"></script><script src="game.js"></script><script src="scenes.js"></script>
+<style>html,body{margin:0;overflow:hidden;background:#000}canvas,#hud{position:absolute;left:0;top:0}#hud{z-index:1}canvas.over{z-index:2}#live{position:fixed;right:8px;bottom:6px;font:12px sans-serif;color:#fff8;pointer-events:none}</style>
+<script src="engine.js"></script><script src="noise.js"></script><script src="materials.js"></script><script src="build.js"></script><script src="voxel.js"></script><script src="models.js"></script><script src="world.js"></script><script src="assets.js"></script><script src="hud.js"></script><script src="text.js"></script><script src="ui.js"></script><script src="juice.js"></script><script src="inspect.js"></script><script src="flat2d.js"></script><script src="media.js"></script><script src="media_draw.js"></script><script src="media_print.js"></script><script src="formats.js"></script><script src="game.js"></script><script src="scenes.js"></script>
 </head><body><div id="hud"></div>
 <script>
-// One page renders any number of scenes: __run(name, opts) builds the scene (a scene function may be async: assets), renders it into a
-// fresh canvas (the WebGL context of the previous render is released), fills the HUD, then sets __done once the fonts are loaded and two
-// frames are drawn. ?s=name renders one scene at load; ?live=1 adds the live preview (orbit with the mouse, reload when a file changes).
-// opts: {look: a LOOKS name, ss: supersample factor (2 = 4x pixels, 0.5 = a fast half-size draft), accum: jittered frames averaged
-//   (anti-aliasing), t: time in s, frame: {i, n} (FRAME for the scene), orbit: degrees around the target,
-//   layer: [near, far, sky] (alpha cut by distance), hud: false to hide it, metrics: true for the image numbers (__info.metrics)}
-const q=new URLSearchParams(location.search); const W=+(q.get('w')||1920), H=+(q.get('h')||1080);
-document.body.style.width=W+'px'; document.body.style.height=H+'px';
-const hud=document.getElementById('hud'); hud.style.width='1920px'; hud.style.height=Math.round(1920*H/W)+'px'; hud.style.transform=`scale(${W/1920})`; hud.style.transformOrigin='0 0';
-let cv=null; window.FRAME={i:0, n:1, t:0, u:0};
+// One page renders any number of scenes: __run(name, opts) builds the scene (a scene function may be async: assets), renders it into the
+// WebGL canvas of the page (its programs and textures are kept for the next render), fills the HUD, then sets __done once the fonts are
+// loaded and two frames are drawn. Optional files (a missing one is no error): noise, materials, build, voxel, text, ui, juice, inspect, flat2d, media*, formats. ?s=name renders one scene at load; ?live=1 adds the live preview (orbit with the mouse, reload when a file changes).
+// opts: {look: a LOOKS name, quality: a QUALITY level, ss: supersample factor (2 = 4x pixels, 0.5 = half size), accum: jittered frames averaged
+//   (anti-aliasing, soft sun, clean noise), tiles: true draws the picture in parts, t: time in s, frame: {i, n} (FRAME for the scene), orbit: degrees around the target,
+//   layer: [near, far, sky] (alpha cut by distance), hud: false to hide it, metrics: true for the image numbers (__info.metrics),
+//   w, h: size of the picture, format: a FORMATS name (size, crop, safe zones), transparent: alpha instead of the sky, safe: true draws the safe zones,
+//   medium: a MEDIA name, set: {its settings, 'u' = position in the animation 0..1}, buffer: a debug view (DEBUG_VIEWS)}
+const q=new URLSearchParams(location.search), W0=+(q.get('w')||1920), H0=+(q.get('h')||1080); let W=W0, H=H0;
+const hud=document.getElementById('hud'); hud.style.width='1920px'; hud.style.transformOrigin='0 0';
+function setSize(w, h){ W=w; H=h; document.body.style.width=W+'px'; document.body.style.height=H+'px'; hud.style.height=Math.round(1920*H/W)+'px'; hud.style.transform=`scale(${W/1920})`; }
+setSize(W0, H0);
+// size of the picture of a run, read by shoot.py before it (the window takes the same size)
+function __size(o={}){ const f=o.format&&FORMATS[o.format]; return [Math.round(o.w||(f&&f.w)||W0), Math.round(o.h||(f&&f.h)||H0)]; }
+let cv=null, glc=null, over=null; window.FRAME={i:0, n:1, t:0, u:0};
 const HALTON=i=>{ const h=(b, n)=>{ let f=1, r=0; while(n>0){ f/=b; r+=f*(n%b); n=Math.floor(n/b); } return r; }; return [h(2, i+1)-0.5, h(3, i+1)-0.5]; };
-const freeGL=c=>{ const g=c.getContext('webgl2'); const lose=g&&g.getExtension('WEBGL_lose_context'); if(lose) lose.loseContext(); c.remove(); };
 
-// one render of the scene into a new WebGL canvas (the caller frees it)
-function shot(sc, P, w, h){ const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.width=W+'px'; c.style.height=H+'px'; return {c, r:render(sc.S, P, c)}; }
+// quality levels: ss, accum, smap / lmap = size of the shadow maps of the sun / of a light; ss / accum of the run win over them
+const QUALITY={draft:{ss:0.5, accum:1, smap:2048}, standard:{ss:1, accum:1}, high:{ss:1, accum:8, lmap:1024},
+  final:{ss:1, accum:64, lmap:1024, final:true}}; QUALITY.normal=QUALITY.standard; // final: every frame is another point of the lens, the lamps, the shutter (P.fx turns each off)
+const TILE=2048, MARGIN=256, BIG=10e6; // parts of a big picture: size, border drawn then cut (blooms and reflections go through the seams), pixels above which it is cut
+// the scene of the last run, kept for its other looks, media and formats while nothing changed it
+let kept=null; const sign=S=>[S.triCount(), S.parts.length, S.lights.length, S.decals.length, S.heats.length, S.order.join(), !!S._vox, !!S._smooth].join('|');
+async function sceneOf(n, still){ const key=JSON.stringify([n, window.FRAME, VARIANT, globalThis.QUALITY_LEVEL]); if(still&&kept&&kept.key===key&&kept.sign===sign(kept.sc.S)){ LINTS.push(...kept.lints); return kept.sc; }
+  const sc=await SCENES[n](VARIANT); kept=still?{key, sc, sign:sign(sc.S), lints:LINTS.slice()}:null; return sc; } // its lints come back with it
+
+// one render of the scene into the WebGL canvas of the page (a new one when its context was lost)
+function shot(sc, P, w, h){ if(!glc||(glc._gpu&&glc._gpu.gl.isContextLost())) glc=document.createElement('canvas');
+  if(glc.width!==w||glc.height!==h){ glc.width=w; glc.height=h; } glc.style.width=W+'px'; glc.style.height=H+'px'; return {c:glc, r:render(sc.S, P, glc)}; }
+// n frames averaged in the canvas of the page; the last one is not moved, so the HUD points at the right pixels
+function shots(sc, P, w, h, ss, n){ let s; for(let i=0;i<n;i++) s=shot(sc, n>1?{...P, acc:{i, n}, jitter:i<n-1?HALTON(i).map(v=>v*ss):[0, 0]}:P, w, h); return s; }
+// a big picture in tiles, each with a margin that is cut; what needs the whole frame (medium, post passes, light shafts, flares) cannot be cut
+function tiled(sc, P, w, h, ss, n){ const out=document.createElement('canvas'); out.width=W; out.height=H; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; let r=null;
+  for(let y=0;y<h;y+=TILE) for(let x=0;x<w;x+=TILE){ const x0=Math.max(x-MARGIN, 0), y0=Math.max(y-MARGIN, 0), x1=Math.min(x+TILE+MARGIN, w), y1=Math.min(y+TILE+MARGIN, h), tw=x1-x0, th=y1-y0;
+      const s=shots(sc, {...P, tile:[x0/w, y0/h, tw/w, th/h]}, tw, th, ss, n), cw=Math.min(TILE, w-x), ch=Math.min(TILE, h-y); g.drawImage(s.c, x-x0, y-y0, cw, ch, x/ss, y/ss, cw/ss, ch/ss);
+      if(!r){ const pr=s.r.project; r={...s.r, project:p=>{ const v=pr(p); return [v[0]+x0, v[1]+y0, v[2]]; }}; } }
+  return {c:out, r}; }
 // a camera turned by deg degrees around its target (turntables)
 function orbitCam(cam, deg){ const a=deg*Math.PI/180, t=cam.target, d=sub(cam.pos, t), c=Math.cos(a), s=Math.sin(a);
   return {...cam, pos:[t[0]+d[0]*c+d[2]*s, cam.pos[1], t[2]-d[0]*s+d[2]*c]}; }
 
 // numbers of the final image, for the cheap checks (no need to look at a render that is black, blown out or flat)
-function metrics(src){ const w=160, h=Math.round(160*src.height/src.width), c=document.createElement('canvas'); c.width=w; c.height=h;
+// a medium on paper: a light picture is the bare sheet, not a washed out one. From its setting `support`, or `paper: true / false` of registerMedium
+function onPaper(P){ const lk=lookOf(P.look)||{}, g=P.medium||lk.medium; if(!g) return !!lk.paper; const k=g.name||g, d=MEDIA[k]; if(!d) return false; if(d.paper!==undefined) return !!d.paper;
+  const s={...d.params,...(g.name?g:{}),...((P.media||{})[k]||{}),...(P.mediumOver||{})}.support; return !!s&&!['canvas','linen','panel','concrete'].includes(s); }
+function metrics(src,paper){ const w=160, h=Math.round(160*src.height/src.width), c=document.createElement('canvas'); c.width=w; c.height=h;
   const g=c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d=g.getImageData(0, 0, w, h).data, L=[];
   let sat=0, clip=0, crush=0; for(let i=0;i<d.length;i+=4){ const r=d[i]/255, gg=d[i+1]/255, b=d[i+2]/255, l=0.2126*r+0.7152*gg+0.0722*b, mx=Math.max(r, gg, b), mn=Math.min(r, gg, b);
     L.push(l); sat+=mx>0?(mx-mn)/mx:0; if(mx>0.985) clip++; if(mx<0.02) crush++; }
@@ -31,38 +56,53 @@ function metrics(src){ const w=160, h=Math.round(160*src.height/src.width), c=do
   const m={luma:+mean.toFixed(3), p2:+L[Math.floor(n*0.02)].toFixed(3), p98:+L[Math.floor(n*0.98)].toFixed(3), sd:+sd.toFixed(3), sat:+(sat/n).toFixed(3),
     clip:+(clip/n*100).toFixed(1), crush:+(crush/n*100).toFixed(1)}, warn=[];
   if(sd<0.015) warn.push('empty (one flat colour: broken scene or camera inside an object?)');
-  else { if(m.luma<0.08) warn.push('dark'); if(m.luma>0.78) warn.push('washed out'); if(m.clip>10) warn.push(`clipped ${m.clip}%`); if(m.crush>40) warn.push(`crushed blacks ${m.crush}%`);
+  else { if(m.luma<0.08) warn.push('dark'); if(m.luma>0.78&&!paper) warn.push('washed out'); if(m.clip>10) warn.push(`clipped ${m.clip}%`); if(m.crush>40) warn.push(`crushed blacks ${m.crush}%`);
     if(m.p98-m.p2<0.2) warn.push('flat contrast'); }
   m.warn=warn; return m; }
 
+// canvas 2D over the picture: the overlay of the format, then its safe zones (--safe)
+function overlay(f, sc, r, o){ const k=document.createElement('canvas'); k.width=W; k.height=H; k.className='over'; const g=k.getContext('2d');
+  const info={w:W, h:H, P:r.P, project:r.project, sc, safe:zones(f)}; if(f.overlay){ g.save(); f.overlay(g, info); g.restore(); }
+  if(o.safe){ const u=Math.max(1, Math.min(W, H)/540); g.font=`${Math.round(12*u)}px sans-serif`; g.textBaseline='top'; g.lineWidth=u;
+    info.safe.forEach((z, i)=>{ g.strokeStyle=g.fillStyle=`hsl(${(i*97+150)%360} 100% 60%)`; g.setLineDash([8*u, 5*u]); g.strokeRect(z.x+u/2, z.y+u/2, z.w-u, z.h-u); g.fillText(z.name||'', z.x+5*u, z.y+5*u); }); }
+  document.body.appendChild(k); return k; }
+// safe zones in pixels (fractions in the format)
+const zones=f=>((f&&f.safe)||[]).map(z=>({name:z.name, x:Math.round(z.x*W), y:Math.round(z.y*H), w:Math.round(z.w*W), h:Math.round(z.h*H)}));
+
 async function __run(n, o={}){
-  window.__done=false; window.__err=null; window.__info=null; hud.innerHTML='';
-  document.documentElement.style.background=document.body.style.background=o.layer&&!o.layer[2]?'transparent':''; // alpha layers: no black page behind
-  if(cv){ if(cv.getContext('webgl2')) freeGL(cv); else cv.remove(); cv=null; }
+  window.__done=false; window.__err=null; window.__info=null; window.__lints=[]; LINTS.length=0; hud.innerHTML='';
+  if(cv){ cv.remove(); cv=null; } if(over){ over.remove(); over=null; }
   try{ if(!SCENES[n]) throw new Error(`no scene '${n}' in scenes.js`);
-    const fr=o.frame||{i:0, n:1}; window.FRAME={i:fr.i, n:fr.n, u:fr.n>1?fr.i/fr.n:0, t:o.t||0};
-    const t0=performance.now(), sc=await SCENES[n](); const P0={...sc.P};
+    const F=o.format?FORMATS[o.format]:null; if(o.format&&!F) throw new Error(`no format '${o.format}' (${Object.keys(FORMATS).join(' ')||'no formats.js'})`);
+    setSize(...__size(o)); const clear=!!(o.transparent||(F&&F.transparent)), see=clear||!!(o.layer&&!o.layer[2]);
+    document.documentElement.style.background=document.body.style.background=see?'transparent':''; // alpha: no black page behind
+    const fr=o.frame||{i:0, n:1}; window.FRAME={i:fr.i, n:fr.n, u:fr.n>1?fr.i/fr.n:0, t:o.t||0}; VARIANT=o.variant||0; window.SEED=VARIANT||undefined; // SEED: read by variantOf() of noise.js, undefined = the scene as written
+   
+    globalThis.QUALITY_LEVEL=o.quality||'standard'; const t0=performance.now(), sc=await sceneOf(n, !o.frame&&!q.get('live')); let P0={focal:sc.focal, subject:sc.subject, ...sc.P, cam:{...sc.P.cam}}; const t1=performance.now(); lintP(sc.P);
     if(o.look) P0.look=o.look; if(o.t!==undefined&&P0.t===undefined) P0.t=o.t;
     if(o.orbit) P0.cam=orbitCam(P0.cam, o.orbit);
-    if(o.layer){ P0.clip=[o.layer[0], o.layer[1]]; if(!o.layer[2]){ P0.alpha=true; P0.skyOn=false; } } // the back layer keeps its sky, opaque
-    const ss=Math.min(Math.max(o.ss||1, 0.25), 4), N=Math.max(o.accum||1, 1), rw=Math.round(W*ss), rh=Math.round(H*ss);
-    let r=null;
-    if(ss===1&&N===1){ const s=shot(sc, P0, rw, rh); cv=s.c; r=s.r; document.body.insertBefore(cv, hud); }
-    else { // supersampled, draft or accumulated: averaged in float, shown in a 2D canvas
-      const out=document.createElement('canvas'); out.width=W; out.height=H; const og=out.getContext('2d', {willReadFrequently:true}); og.imageSmoothingQuality='high';
-      const acc=N>1?new Float32Array(W*H*4):null;
-      for(let i=0;i<N;i++){ const s=shot(sc, N>1?{...P0, jitter:HALTON(i).map(v=>v*ss)}:P0, rw, rh); if(!r) r=s.r;
-        let src=s.c; // halve step by step: a clean box filter for any ss
-        for(let k=ss;k>2.01;k/=2){ const t=document.createElement('canvas'); t.width=Math.round(W*k/2); t.height=Math.round(H*k/2);
-          const tg=t.getContext('2d'); tg.imageSmoothingQuality='high'; tg.drawImage(src, 0, 0, t.width, t.height); if(src!==s.c) src.width=0; src=t; }
-        og.clearRect(0, 0, W, H); og.drawImage(src, 0, 0, W, H); if(src!==s.c) src.width=0; freeGL(s.c);
-        if(acc){ const d=og.getImageData(0, 0, W, H).data; for(let j=0;j<d.length;j++) acc[j]+=d[j]; } }
-      if(acc){ const img=og.createImageData(W, H); for(let j=0;j<acc.length;j++) img.data[j]=acc[j]/N; og.putImageData(img, 0, 0); }
-      cv=out; document.body.insertBefore(cv, hud); }
+    if(o.layer){ P0.clip=[o.layer[0], o.layer[1], P0.skyOn!==false&&!clear]; if(!o.layer[2]){ P0.alpha=true; P0.skyOn=false; } } // the back layer keeps its sky, opaque
+    if(o.medium) P0.medium=o.medium; if(o.set){ const u=fr.n>1?fr.i/(fr.n-1):1; P0.mediumOver={...P0.mediumOver}; for(const k in o.set) P0.mediumOver[k]=o.set[k]==='u'?u:o.set[k]; }
+    if(clear){ P0.alpha=true; P0.skyOn=false; } if(o.buffer) P0.debug=o.buffer;
+    if(F&&F.setup) P0=(await F.setup({P:P0, S:sc.S, sc, w:W, h:H, f:F}))||P0;
+    const med=!!(P0.medium||(P0.look&&(lookOf(P0.look)||{}).medium)); // drawn once, on the averaged picture
+    const Q=QUALITY[o.quality||'standard']; if(!Q) throw new Error(`no quality '${o.quality}' (${Object.keys(QUALITY).join(' ')})`); if(Q.smap&&!P0.smap) P0.smap=Q.smap; if(Q.lmap&&!P0.lmap) P0.lmap=Q.lmap; if(Q.final) P0.final=true;
+    const ss=Math.min(Math.max(o.ss||Q.ss, 0.25), 4), N=o.buffer?1:Math.max(o.accum||Q.accum, 1), rw=Math.round(W*ss), rh=Math.round(H*ss);
+    const whole=med||o.buffer||typeof (P0.grade||{}).expo==='object'||(P0.grade||{}).expo==='auto'||(P0.post||[]).length||P0.shafts||P0.lens||P0.look||sc.S.lights.some(l=>l.shafts>0||l.lens>0)||(P0.grade||{}).pixel>1;
+    const cut=(o.tiles||rw*rh>BIG)&&!whole&&(rw>TILE||rh>TILE); if(whole&&(o.tiles||rw*rh>BIG)) console.warn('this picture needs its whole frame (look, medium, post pass, shafts or lens flare): not cut in tiles');
+    let s=cut?tiled(sc, P0, rw, rh, ss, N):shots(sc, P0, rw, rh, ss, N), r=s.r; cv=s.c;
+    if(!cut&&ss!==1){ let src=s.c; // halved step by step: a clean box filter for any ss
+      for(let k=ss;k>1.01;k/=2){ const t=document.createElement('canvas'), z=Math.max(k/2, 1); t.width=Math.round(W*z); t.height=Math.round(H*z);
+        const tg=t.getContext('2d'); tg.imageSmoothingQuality='high'; tg.drawImage(src, 0, 0, t.width, t.height); if(src!==s.c) src.width=0; src=t; }
+      cv=src; cv.style.width=W+'px'; cv.style.height=H+'px'; }
+    document.body.insertBefore(cv, hud);
+    { const g=document.createElement('canvas').getContext('2d'); g.canvas.width=g.canvas.height=1; g.drawImage(cv,0,0,1,1,0,0,1,1); g.getImageData(0,0,1,1); } // waits for the end of the drawing: its time is not taken from the one of the PNG
     const k=rw/1920; if(k!==1){ const pr=r.project; r.project=p=>{ const v=pr(p); return [v[0]/k, v[1]/k, v[2]]; }; }
-    if(o.hud!==false&&!o.layer) hud.innerHTML=hudTheme(sc.theme||'flat', sc.themeOver||{})+(sc.hud?sc.hud(r):'');
-    window.__info={tris:sc.S.triCount(), ms:(performance.now()-t0)|0, name:sc.name||null, metrics:o.metrics&&!P0.alpha?metrics(cv):null};
-    await document.fonts.ready; requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__done=true; })); }
+    if(o.hud!==false&&!o.layer&&!o.buffer&&(F?F.hud:!clear)) hud.innerHTML=hudTheme(sc.theme||'flat', sc.themeOver||{})+(sc.hud?sc.hud(r):'');
+    if(F&&(F.overlay||o.safe)) over=overlay(F, sc, r, o);
+    window.__info={w:W, h:H, safe:zones(F), build:(t1-t0)|0, tris:sc.S.triCount(), ms:(performance.now()-t0)|0, name:sc.name||null, metrics:o.metrics&&!P0.alpha?metrics(cv,onPaper(P0)):null};
+    await document.fonts.ready; for(const f of LINT_CHECKS) try{ f({hud, r, sc, P:P0, w:W, h:H, safe:zones(F)}); }catch(e){ console.warn('lint check failed: '+e.message); }
+    window.__lints=LINTS.slice(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ window.__done=true; })); }
   catch(e){ window.__err=(e.stack||String(e)); window.__done=true; }
 }
 
@@ -73,17 +113,17 @@ function live(n){
   SCENES[n]=async()=>{ const sc=await keep(); base=base||sc.P.cam; const c=orbitCam(base, yaw), d=sub(c.pos, c.target);
     sc.P={...sc.P, cam:{...c, pos:add(c.target, mul(d, zoom))}}; return sc; };
   const draw=async(fast)=>{ if(busy){ again=fast; return; } busy=true; const t=performance.now();
-    await __run(n, {ss:fast?0.5:1}); tag.textContent=window.__err?window.__err.split('\n')[0]:`${n} - ${(performance.now()-t)|0} ms - drag: orbit, wheel: zoom, R: reset`;
+    await __run(n, {quality:fast?'draft':'standard', look:q.get('look')||undefined, medium:q.get('medium')||undefined, format:q.get('format')||undefined}); tag.textContent=window.__err?window.__err.split('\n')[0]:`${n} - ${(performance.now()-t)|0} ms - drag: orbit, wheel: zoom, R: reset`;
     busy=false; if(again!==null){ const f=again; again=null; draw(f); } };
   let drag=null; addEventListener('mousedown', e=>{ drag=e.clientX; }); addEventListener('mouseup', ()=>{ drag=null; draw(false); });
   addEventListener('mousemove', e=>{ if(drag===null) return; yaw+=(e.clientX-drag)*0.3; drag=e.clientX; draw(true); });
   addEventListener('wheel', e=>{ zoom*=e.deltaY>0?1.1:1/1.1; draw(false); });
   addEventListener('keydown', e=>{ if(e.key==='r'||e.key==='R'){ yaw=0; zoom=1; draw(false); } });
   // reload when a file of the game changes (http only: a file:// page cannot read its files)
-  const files=['scenes.js', 'game.js', 'engine.js', 'models.js', 'world.js', 'assets.js', 'hud.js']; let seen=null;
+  const files=['scenes.js', 'game.js', 'noise.js', 'materials.js', 'build.js', 'voxel.js', 'text.js', 'ui.js', 'juice.js', 'flat2d.js', 'media.js', 'media_draw.js', 'media_print.js', 'formats.js', 'engine.js', 'models.js', 'world.js', 'assets.js', 'hud.js']; let seen=null;
   const poll=async()=>{ try{ const all=(await Promise.all(files.map(f=>fetch(f, {cache:'no-store'}).then(x=>x.ok?x.text():'')))).join('\n');
     if(seen!==null&&all!==seen) location.reload(); seen=all; }catch(e){ /* not served over http: no auto-reload */ } setTimeout(poll, 1000); };
   draw(false); if(location.protocol.startsWith('http')) poll();
 }
-if(q.get('s')){ if(q.get('live')) live(q.get('s')); else __run(q.get('s'), {look:q.get('look')||undefined, ss:+(q.get('ss')||1), accum:+(q.get('accum')||1)}); }
+if(q.get('s')){ if(q.get('live')) live(q.get('s')); else __run(q.get('s'), {look:q.get('look')||undefined, medium:q.get('medium')||undefined, format:q.get('format')||undefined, buffer:q.get('buffer')||undefined, quality:q.get('quality')||undefined, ss:+q.get('ss')||0, accum:+q.get('accum')||0}); }
 </script></body></html>

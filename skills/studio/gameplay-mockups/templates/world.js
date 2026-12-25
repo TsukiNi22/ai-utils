@@ -5,9 +5,9 @@
 // same lights, shadows, fog, bloom, DOF, post passes and styles as the rest of the scene.
 
 // ========== noise ==========
-// seeded 2D simplex noise (-1..1); noiseSeed(s) changes the permutation for every helper below
+// seeded 2D simplex noise (-1..1); noiseSeed(s) changes the permutation for every helper below, a variant moves it (vseed)
 let _PERM=null;
-function noiseSeed(s=1){ const r=mulberry32(s), p=[...Array(256).keys()];
+function noiseSeed(s=1){ const r=mulberry32(typeof vseed==='function'?vseed(s):s), p=[...Array(256).keys()];
   for(let i=255;i>0;i--){ const j=Math.floor(r()*(i+1)); [p[i],p[j]]=[p[j],p[i]]; } _PERM=new Uint8Array(512); for(let i=0;i<512;i++) _PERM[i]=p[i&255]; }
 function simplex2(x,y){ if(!_PERM) noiseSeed(1); const F=0.366025404, G=0.211324865, P=_PERM;
   const s=(x+y)*F, i=Math.floor(x+s), j=Math.floor(y+s), t=(i+j)*G, x0=x-i+t, y0=y-j+t; const i1=x0>y0?1:0, j1=1-i1;
@@ -361,13 +361,17 @@ function cityBlock(S,o={}){ const r=mulberry32(o.seed||61), nx=o.nx||3, nz=o.nz|
       for(let k=-3;k<=3;k++) S.at([ix+dx+(ax?0:k*1.7),0.012,iz+dz+(ax?k*1.7:0)],[-90,ax?90:0,0],1,()=>S.quad(0.8,2.4,zebra)); }
     for(const [sx,sz] of [[1,1],[-1,-1]]){ const x=ix+sx*(Wd/2+0.5), z=iz+sz*(Wd/2+0.5); if(Math.abs(x)<nx*T/2&&Math.abs(z)<nz*T/2) S.at([x,0.2,z],[0,sx>0?0:180,0],1,()=>trafficLight(S,{on:r()<0.5?0:2})); } }
   const cols=['#b3362d','#2e5f9a','#d9d6cf','#202326','#6c7a85','#d1a23a'];
+  // a car that would stand in another one is left out (its random draws are still taken: the others do not move)
+  const taken=[], car1=(p,yaw,alongX)=>{ const body=cols[Math.floor(r()*cols.length)], w=alongX?4.6:2.1, d=alongX?2.1:4.6;
+    if(taken.some(t=>Math.abs(t[0]-p[0])<(t[2]+w)/2&&Math.abs(t[1]-p[2])<(t[3]+d)/2)) return;
+    taken.push([p[0],p[2],w,d]); S.at(p,[0,yaw,0],1,()=>car(S,{body})); };
   for(let c=0;c<(o.cars===undefined?20:o.cars);c++){ const alongX=r()<0.5, lane=(r()<0.5?-1:1)*Wd*0.22; const i=Math.floor(r()*(alongX?nz+1:nx+1));
     const p=alongX?[X0+r()*nx*T,0,Z0+i*T+lane]:[X0+i*T+lane,0,Z0+r()*nz*T];
-    S.at(p,[0,alongX?(lane>0?90:-90):(lane>0?180:0),0],1,()=>car(S,{body:cols[Math.floor(r()*cols.length)]})); }
+    car1(p,alongX?(lane>0?90:-90):(lane>0?180:0),alongX); }
   // cars parked along the curbs, out of the crossings
   for(let c=0;c<(o.parked===undefined?Math.floor((o.cars===undefined?20:o.cars)*0.8):o.parked);c++){ const alongX=r()<0.5, lane=(r()<0.5?-1:1)*(Wd/2-1.2), i=Math.floor(r()*(alongX?nz+1:nx+1)), u=Wd/2+4+r()*(B-8);
     const k=Math.floor(r()*(alongX?nx:nz)), p=alongX?[X0+k*T+u,0,Z0+i*T+lane]:[X0+i*T+lane,0,Z0+k*T+u];
-    S.at(p,[0,alongX?90:0,0],1,()=>car(S,{body:cols[Math.floor(r()*cols.length)]})); }
+    car1(p,alongX?90:0,alongX); }
   if(o.people) crowd(S,{area:[X0,Z0,X0+nx*T,Z0+nz*T],n:o.people,y:0.2,eye:o.eye,seed:(o.seed||61)+5,keep:(x,z)=>lots.every(l=>Math.abs(l[0]-x)>B/2-3||Math.abs(l[1]-z)>B/2-3)});
   return {lots}; }
 // interior room (open towards +Z for the camera): o: {w 6, d 5, h 2.8, wall, floor, window: true (light from it), furniture: true, lamp: true, night}
@@ -392,13 +396,24 @@ function chair(S,col='#6b4a33'){ const m={c:col,r:0.6}; S.at([0,0.45,0],[0,0,0],
   for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) S.at([x*0.19,0.225,z*0.19],[0,0,0],1,()=>S.box(0.04,0.45,0.04,m)); }
 function shelf(S,w=1.2,h=1.8,col='#5b4330'){ const m={c:col,r:0.6}; S.at([0,h/2,0],[0,0,0],1,()=>{ S.at([-w/2,0,0],[0,0,0],1,()=>S.box(0.03,h,0.35,m)); S.at([w/2,0,0],[0,0,0],1,()=>S.box(0.03,h,0.35,m)); });
   for(let i=0;i<5;i++){ S.at([0,0.05+i*h/4.5,0],[0,0,0],1,()=>S.box(w,0.03,0.35,m)); if(i<4) for(let b=0;b<7;b++) S.at([-w/2+0.1+b*0.14,0.2+i*h/4.5,0],[0,0,rnd(-6,6)],1,()=>S.box(0.1,0.28,0.24,{c:['#7a2f2a','#2f4a6e','#c9a35a','#3c5a3a'][b%4],r:0.7})); } }
+// true within w/2 of the line through pts [[x,z]..]: the colour of a path in a terrain
+function onPath(x,z,pts,w){ return pts.slice(1).some(([bx,bz],i)=>{ const [ax,az]=pts[i], dx=bx-ax, dz=bz-az, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
+    return Math.hypot(x-ax-dx*t,z-az-dz*t)<w/2; }); }
+// small things that break a flat ground: tufts, flowers and pebbles (own random draws: the scene around does not move)
+// o: {area [x0,z0,x1,z1], n 200, y (x,z)=>height, keep (x,z)=>bool, seed, scale 1, flowers true}
+function groundDetail(S,o={}){ const r=mulberry32(o.seed||7), [x0,z0,x1,z1]=o.area||[-20,-20,20,20], k=o.scale||1;
+  for(let i=0,t=0;i<(o.n||200)&&t<(o.n||200)*5;t++){ const x=x0+r()*(x1-x0), z=z0+r()*(z1-z0); if(o.keep&&!o.keep(x,z)) continue; i++; const kind=r(), y=o.y?o.y(x,z):0;
+    S.at([x,y,z],[0,r()*360,0],k,()=>{ if(kind<0.62) for(const [dx,a] of [[-0.09,18],[0,0],[0.09,-18]]) S.at([dx,0.11,0],[0,0,a],1,()=>S.cyl(0,0.05,0.26,4,{c:'#4f8a38',r:0.9}));
+      else if(kind<0.82&&o.flowers!==false) S.at([0,0.1,0],[0,0,0],1,()=>S.ssphere(0.09,{c:['#f4e9a0','#f2f2f2','#e5807a'][i%3],r:0.8},6));
+      else S.at([0,0.04,0],[0,0,0],1,()=>S.ssphere([0.17,0.08,0.13],{c:'#9a968c',r:0.95},8)); }); } }
 function bench(S,col='#6b4a33'){ const m={c:col,r:0.65,p:'stripes',s:0.2}, iron={c:'#2a2c2f',r:0.4,m:0.7}; S.at([0,0.45,0],[0,0,0],1,()=>S.box(1.6,0.06,0.45,m)); S.at([0,0.75,-0.2],[-12,0,0],1,()=>S.box(1.6,0.3,0.05,m));
-  for(const x of [-0.7,0.7]) S.at([x,0.22,0],[0,0,0],1,()=>S.box(0.06,0.45,0.42,iron)); }
+  for(const x of [-0.7,0.7]){ S.at([x,0.22,0],[0,0,0],1,()=>S.box(0.06,0.45,0.42,iron));
+    S.at([x,0.66,-0.21],[-12,0,0],1,()=>S.box(0.05,0.42,0.04,iron)); } }   // the irons that hold the back
 function trashBin(S){ S.at([0,0.45,0],[0,0,0],1,()=>S.cyl(0.25,0.22,0.9,12,{c:'#3b4a3a',r:0.5,m:0.4,p:'grate',s:0.3})); }
 function hydrant(S){ const m={c:'#b8322a',r:0.45,m:0.3}; S.at([0,0.3,0],[0,0,0],1,()=>S.cyl(0.11,0.13,0.6,10,m)); S.at([0,0.65,0],[0,0,0],1,()=>S.ssphere(0.12,m,10));
   S.at([0,0.4,0],[0,0,90],1,()=>S.cyl(0.05,0.05,0.4,8,m)); }
 function crateStack(S,n=5,s=0.9){ for(let i=0;i<n;i++){ const lvl=i<3?0:i<5?1:2, x=lvl===0?(i-1)*s*1.05:lvl===1?(i-3.5)*s*1.05:0; S.at([x,lvl*s,rnd(-0.08,0.08)],[0,rnd(-8,8),0],1,()=>crate(S,s)); } }
-function signPost(S,text='EXIT',col='#2f6e3a'){ S.at([0,1.2,0],[0,0,0],1,()=>S.cyl(0.04,0.04,2.4,6,{c:'#777',m:0.7,r:0.4})); S.at([0,2.2,0.05],[0,0,0],1,()=>{ S.box(1.2,0.45,0.04,{c:col,r:0.5}); S.at([-0.48,-0.12,0.03],[0,0,0],1,()=>S.blockText(text,0.06,0.01,{c:'#ffffff',e:0.2})); }); }
+function signPost(S,text='EXIT',col='#2f6e3a'){ S.at([0,1.2,0],[0,0,0],1,()=>S.cyl(0.04,0.04,2.4,6,{c:'#777',m:0.7,r:0.4})); S.at([0,2.2,0.05],[0,0,0],1,()=>{ S.box(1.2,0.45,0.04,{c:col,r:0.5}); S.at([0,0,0.024],[0,0,0],1,()=>S.blockText(text,Math.min(0.045,1.05/(text.length*6-1)),0.01,{c:'#ffffff',e:0.2})); }); }
 
 // ========== vehicles ==========
 // boat / small ship hull (bow towards +Z, waterline at y=0): o: {L 8, beam 2.6, hull, deck, cabin: true, mast: false}
@@ -448,7 +463,9 @@ function fish(S,o={}){ const L=o.L||0.4, c={c:o.col||'#8fa9b8',r:0.3,m:0.5,p:'he
 function crowd(S,o={}){ const r=mulberry32(o.seed||71), A=o.area||[-10,-10,10,10], N=o.n||40, near=o.near||25, eye=o.eye||S.eye;
   const shirts=['#a33b2f','#2e5f9a','#d9d6cf','#3c6e47','#c9a35a','#5a4a7a','#202326','#d07a3a'], pants=['#2a2f3a','#3d3a35','#55606e','#1b1d22'];
   const ps=o.poses||['walk','idle','walk','talk'];
-  for(let i=0,t=0;i<N&&t<N*20;t++){ const x=A[0]+r()*(A[2]-A[0]), z=A[1]+r()*(A[3]-A[1]); if(o.keep&&!o.keep(x,z)) continue; i++;
+  const spots=[];   // nobody stands in somebody else
+  for(let i=0,t=0;i<N&&t<N*20;t++){ const x=A[0]+r()*(A[2]-A[0]), z=A[1]+r()*(A[3]-A[1]); if(o.keep&&!o.keep(x,z)) continue;
+    if(spots.some(([a,b])=>Math.hypot(a-x,b-z)<0.7)) continue; spots.push([x,z]); i++;
     const y=o.ground?o.ground(x,z):(o.y||0), sh=shirts[Math.floor(r()*shirts.length)], pa=pants[Math.floor(r()*pants.length)], yaw=r()*360;
     const close=eye&&Math.hypot(eye[0]-x,eye[2]-z)<near;
     if(close&&typeof figure==='function'){ const P=pose(ps[Math.floor(r()*ps.length)],{phase:r()});

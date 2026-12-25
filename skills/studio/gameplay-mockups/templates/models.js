@@ -48,12 +48,26 @@ function conveyor(S,a,b,o={}){ // conveyor belt between two points on the ground
 // ---------- nature ----------
 function pineTree(S,h=6,leaf='#3f7a45',trunk='#6b4a33'){ S.at([0,h*0.12,0],[0,0,0],1,()=>S.cyl(h*0.04,h*0.055,h*0.24,6,trunk));
   for(let i=0;i<3;i++){ const r=h*(0.3-i*0.07), y=h*(0.3+i*0.2); S.at([0,y+h*0.12,0],[0,rnd(0,60),0],1,()=>S.cyl(0,r,h*0.36,7,{c:shade(leaf,1+i*0.08).c,j:0.06})); } }
-function roundTree(S,h=5,leaf='#5d9a48',trunk='#6b4a33'){ S.at([0,h*0.25,0],[0,0,0],1,()=>S.cyl(h*0.05,h*0.07,h*0.5,6,trunk));
-  S.at([0,h*0.68,0],[0,rnd(0,90),0],1,()=>S.rock(h*0.33,14,{c:leaf,j:0.08},[1,0.85,1],0.2));
-  S.at([h*0.15,h*0.8,h*0.05],[0,0,0],1,()=>S.rock(h*0.2,10,{c:shade(leaf,1.1).c,j:0.08},[1,0.9,1],0.2)); }
-function bush(S,r=0.6,col='#4f8a40'){ S.at([0,r*0.6,0],[0,rnd(0,90),0],1,()=>S.rock(r,10,{c:col,j:0.1},[1,0.7,1],0.25)); }
-function rockPile(S,r=1,col='#8a8580'){ S.at([0,r*0.4,0],[0,rnd(0,90),0],1,()=>S.rock(r,10,{c:col,j:0.06},[1,0.65,1],0.3));
-  S.at([r*0.9,r*0.2,r*0.3],[0,rnd(0,90),0],1,()=>S.rock(r*0.45,8,{c:col,j:0.06},[1,0.7,1],0.3)); }
+// detail drawn from its own generator: the scene's random sequence is drawn exactly as the plain model did (n values), so what a scene places after it stays put
+// The reworked models draw from their own sequence: the scene's one advances exactly as with the first shapes (run on a
+// throwaway builder - the number of draws depends on the hulls), so what is scattered after them stays in place
+function keepSeq(old,fn){ const R=RNG; let first; RNG=()=>{ const v=R(); if(first===undefined) first=v; return v; };
+  old(new Builder()); RNG=mulberry32(first*4294967295|0); try{ fn(); } finally{ RNG=R; } }
+function clump(S,p,r,col,sq,v=0.22,n=18){ S.at(p,[0,rnd(0,360),0],1,()=>S.rock(r,n,{c:col,j:0.07},sq,v)); }
+function roundTree(S,h=5,leaf='#5d9a48',trunk='#6b4a33'){ keepSeq(T=>{ const u=rnd(0,90); T.rock(h*0.33,14,{c:leaf,j:0.08},[1,0.85,1],0.2); T.rock(h*0.2,10,{c:leaf,j:0.08},[1,0.9,1],0.2); },()=>{ // a forked trunk and a crown of leaf clumps, darker below, lighter towards the top
+  S.at([0,h*0.25,0],[0,0,0],1,()=>S.cyl(h*0.045,h*0.072,h*0.5,7,trunk));
+  for(const [a,t] of [[20,32],[150,38],[265,28]]) S.at([0,h*0.43,0],[0,a,t],1,()=>S.at([0,h*0.11,0],[0,0,0],1,()=>S.cyl(h*0.014,h*0.030,h*0.24,5,trunk)));
+  clump(S,[0,h*0.66,0],h*0.25,shade(leaf,0.86).c,[1.05,0.85,1.05],0.18,24);
+  for(let i=0;i<6;i++){ const a=i*1.047+rnd(-0.3,0.3), y=rnd(0.55,0.74); clump(S,[Math.cos(a)*h*0.22,h*y,Math.sin(a)*h*0.22],h*rnd(0.13,0.17),shade(leaf,0.72+(y-0.55)*1.7+rnd(-0.04,0.04)).c,[1,0.82,1]); }
+  for(let i=0;i<3;i++){ const a=i*2.1+rnd(-0.4,0.4); clump(S,[Math.cos(a)*h*0.12,h*rnd(0.80,0.87),Math.sin(a)*h*0.12],h*rnd(0.12,0.15),shade(leaf,1.1+rnd(0,0.08)).c,[1,0.85,1]); } }); }
+function bush(S,r=0.6,col='#4f8a40'){ keepSeq(T=>{ const u=rnd(0,90); T.rock(r,10,{c:col,j:0.1},[1,0.7,1],0.25); },()=>{ // a mound of small clumps
+  clump(S,[0,r*0.52,0],r*0.82,shade(col,0.85).c,[1,0.72,1]);
+  for(let i=0;i<5;i++){ const a=i*1.256+rnd(-0.3,0.3); clump(S,[Math.cos(a)*r*0.58,r*rnd(0.30,0.55),Math.sin(a)*r*0.58],r*rnd(0.40,0.52),shade(col,rnd(0.9,1.08)).c,[1,0.8,1],0.25,14); }
+  clump(S,[r*rnd(-0.2,0.2),r*0.98,r*rnd(-0.2,0.2)],r*0.45,shade(col,1.16).c,[1,0.75,1],0.25,14); }); }
+function rockPile(S,r=1,col='#8a8580'){ keepSeq(T=>{ const u=rnd(0,90); T.rock(r,10,{c:col,j:0.06},[1,0.65,1],0.3); const v=rnd(0,90); T.rock(r*0.45,8,{c:col,j:0.06},[1,0.7,1],0.3); },()=>{ // angular blocks sunk in the ground, a few chips around
+  clump(S,[0,r*0.38,0],r,col,[1,0.68,0.9],0.36,15); clump(S,[r*0.88,r*0.20,r*0.30],r*0.50,shade(col,0.88).c,[1,0.75,1],0.38,12);
+  clump(S,[-r*0.72,r*0.14,r*0.52],r*0.34,shade(col,1.10).c,[1.1,0.7,1],0.4,11);
+  for(let i=0;i<5;i++){ const a=rnd(0,6.28), d=r*rnd(0.95,1.45); clump(S,[Math.cos(a)*d,r*0.05,Math.sin(a)*d],r*rnd(0.08,0.16),shade(col,rnd(0.85,1.15)).c,[1,0.65,1],0.4,9); } }); }
 function cloudPuff(S,r=4,col='#f4f6fa'){ // soft cloud: smooth flattened puffs, the biggest in the middle
   for(let i=0;i<7;i++){ const x=(i/6-0.5)*r*1.7, k=1-Math.abs(i/6-0.5)*1.1, rr=r*rnd(0.42,0.55)*k;
     S.at([x,rr*0.25+rnd(-0.05,0.1)*r,rnd(-0.25,0.25)*r],[0,rnd(0,90),0],1,()=>S.ssphere([rr*1.15,rr*0.78,rr],{c:col,e:0.12,r:1},14)); }
@@ -84,11 +98,21 @@ function lampPost(S,h=4,col='#383c43',light='#ffd27a'){ S.at([0,h/2,0],[0,0,0],1
 function fence(S,L=4,col='#8a6a4a'){ for(const x of[-L/2,0,L/2]) S.at([x,0.5,0],[0,0,0],1,()=>S.box(0.12,1,0.12,col)); for(const y of[0.35,0.75]) S.at([0,y,0],[0,0,0],1,()=>S.box(L,0.1,0.06,col)); }
 
 // ---------- generic vehicle ----------
-function car(S,o={}){ const body=o.body||'#c94a3a', dark='#22252a', hover=!!o.hover;
-  S.at([0,0.75,0],[0,0,0],1,()=>{ S.box(2,0.6,4.2,body,0.12); S.at([0,0.55,-0.2],[0,0,0],1,()=>{ S.box(1.7,0.55,2.1,shade(body,0.9),0.12); S.at([0,0.05,1.06],[0,0,0],1,()=>S.box(1.5,0.4,0.05,{c:'#8fb8d8',e:0.15})); });
-    for(const x of[-0.7,0.7]) S.at([x,0,2.11],[0,0,0],1,()=>S.box(0.4,0.15,0.04,EM('#fff3d8',1))); for(const x of[-0.7,0.7]) S.at([x,0.05,-2.11],[0,0,0],1,()=>S.box(0.4,0.12,0.04,EM('#ff4a3a',1))); });
+function car(S,o={}){ const body=o.body||'#c94a3a', dark='#22252a', glass={c:'#33485c',r:0.08,m:0.5}, chrome={c:'#b9bfc6',r:0.25,m:0.9}, hover=!!o.hover;
+  const at=(x,y,z,fn)=>S.at([x,y,z],[0,0,0],1,fn), solid=(pts,m)=>S.hull(pts,m), both=(z0,y0,w0,z1,y1,w1)=>[[-w0,y0,z0],[w0,y0,z0],[-w1,y1,z1],[w1,y1,z1]];
+  at(0,0.75,0,()=>{ solid([...both(-2.1,-0.28,0.92,-2.06,0.22,0.90),...both(-1.2,-0.30,1.0,-1.2,0.34,0.98),...both(1.0,-0.30,1.0,1.0,0.30,0.98),...both(2.1,-0.28,0.88,2.02,0.14,0.86)],body);
+    // cabin: sloped glass all round under a smaller roof
+    solid([...both(-1.45,0.30,0.88,-0.98,0.84,0.74),...both(1.00,0.28,0.88,0.34,0.84,0.74)],glass);
+    solid([...both(-1.02,0.83,0.76,-0.96,0.93,0.70),...both(0.38,0.83,0.76,0.24,0.93,0.70)],shade(body,0.9).c);
+    for(const x of [-0.82,0.82]){ solid([-0.38,-0.28].flatMap(z=>[[x*1.04-0.03,0.30,z],[x*1.04+0.03,0.30,z],[x*0.91-0.03,0.86,z],[x*0.91+0.03,0.86,z]]),body);
+      at(x*1.22,0.40,0.82,()=>S.box(0.22,0.13,0.14,body,0.04)); }
+    for(const z of [-2.12,2.12]) at(0,-0.17,z,()=>S.box(1.82,0.20,0.14,dark,0.05));
+    at(0,0.0,2.11,()=>S.box(0.72,0.17,0.05,dark,0.02));
+    for(const x of[-0.62,0.62]) at(x,0.02,2.095,()=>S.box(0.36,0.14,0.05,EM('#fff3d8',1),0.02)); for(const x of[-0.64,0.64]) at(x,0.06,-2.11,()=>S.box(0.38,0.11,0.05,EM('#ff4a3a',1),0.02)); });
   if(hover){ for(const sx of[-1,1])for(const sz of[-1.3,1.3]) S.at([sx*0.9,0.35,sz],[0,0,0],1,()=>{ S.cyl(0.35,0.4,0.2,10,dark); S.at([0,-0.11,0],[0,0,0],1,()=>S.cyl(0.3,0.3,0.02,10,EM('#a9e4ff',1.5))); }); }
-  else for(const sx of[-1,1])for(const sz of[-1.35,1.35]) S.at([sx*1.0,0.38,sz],[0,0,90],1,()=>{ S.cyl(0.38,0.38,0.3,12,dark); S.cyl(0.2,0.2,0.32,8,'#8a9099'); }); }
+  else for(const sx of[-1,1])for(const sz of[-1.35,1.35]){ at(sx*0.93,0.42,sz,()=>S.box(0.20,0.34,0.98,dark,0.10));   // the arch shadow over the wheel
+      S.at([sx*0.98,0.38,sz],[0,0,90],1,()=>{ S.cyl(0.38,0.38,0.28,20,dark); S.cyl(0.24,0.24,0.30,20,chrome); S.cyl(0.19,0.19,0.31,20,dark);
+        for(let k=0;k<5;k++) S.at([0,0,0],[0,k*72,0],1,()=>S.at([0.10,0,0],[0,0,0],1,()=>S.box(0.20,0.33,0.06,chrome,0.015))); S.cyl(0.06,0.06,0.35,10,chrome); }); } }
 
 // ---------- low-poly character ----------
 // o: {body, legs, skin, accent, helmet:bool, visor, pack:bool, armL:[rx,rz], armR:[rx,rz], toolL / toolR: fn(S) in the fist (-Y along the arm, +Z ahead of the fist), legL:rx, legR:rx, lean, head:'hair'|'helmet'|'hood'}
@@ -102,7 +126,7 @@ function humanoid(S,o={}){ const body=o.body||'#d8dde3', legs=o.legs||shade(body
     if(o.pack) S.at([0,1.32,-0.24],[0,0,0],1,()=>{ S.box(0.44,0.5,0.2,acc,0.05); for(const sx of[-1,1]) S.at([sx*0.12,-0.33,-0.02],[0,0,0],1,()=>S.cyl(0.06,0.08,0.14,6,'#383c43')); });
     for(const [sx,a] of [[-1,aL],[1,aR]]) S.at([sx*0.33,1.52,0],[a[0],0,a[1]],1,()=>{ S.at([0,-0.28,0],[0,0,0],1,()=>S.box(0.15,0.56,0.16,body,0.04)); S.at([0,-0.6,0],[0,0,0],1,()=>S.box(0.13,0.13,0.14,o.helmet?acc:skin,0.03));
       const tool=sx>0?o.toolR:o.toolL; if(tool) S.at([0,-0.62,0],[0,0,0],1,()=>tool(S)); });
-    S.at([0,1.7,0],[0,0,0],1,()=>S.box(0.16,0.08,0.16,skin));
+    S.at([0,1.655,0],[0,0,0],1,()=>S.box(0.16,0.19,0.16,skin));   // neck: into the torso and the head
     if(o.helmet){ S.at([0,1.88,0],[0,0,0],1,()=>{ S.sphere(0.22,1,{c:body}); S.at([0,0.0,0.12],[0,0,0],1,()=>S.box(0.3,0.16,0.12,o.visor||{c:'#2a3a4a',e:0.1},0.04)); }); }
     else { S.at([0,1.88,0],[0,0,0],1,()=>S.box(0.28,0.3,0.28,skin,0.05)); S.at([0,2.0,-0.02],[0,0,0],1,()=>S.box(0.3,0.1,0.3,o.hair||'#4a3020',0.03));
       for(const x of[-0.06,0.06]) S.at([x,1.9,0.141],[0,0,0],1,()=>S.box(0.04,0.05,0.01,'#22252a')); }
@@ -376,3 +400,147 @@ function ik2(d,a,b,sx,bend,grip){ const deg=180/Math.PI, side=sx*d[0], down=Math
   const abd=Math.atan2(side,down)*deg, D=Math.min(Math.max(Math.hypot(d[0],d[1],d[2]),Math.abs(a-b)+1e-4),a+b-1e-4);
   const phi=Math.atan2(d[2],-d[1])*deg, inner=Math.acos((a*a+b*b-D*D)/(2*a*b))*deg, al=Math.acos((a*a+D*D-b*b)/(2*a*D))*deg;
   const r={fwd:phi-bend*al,abd,el:180-inner}; if(grip!==undefined) r.grip=grip; return r; }
+
+// =====================================================================
+//  Art subjects: finely tessellated curved forms with clean normals, for the pictures where strokes follow the form
+//  (portrait head and hair, cloth, fruit)
+// =====================================================================
+const ramp01=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+const gauss2=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
+const mixC=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+// value of a table [[key, a, b, ...]] (keys rising) at k, Catmull-Rom between the rows
+function keyAt(T,k){
+  if(k<=T[0][0]) return T[0].slice(1);
+  if(k>=T[T.length-1][0]) return T[T.length-1].slice(1);
+  let i=0; while(T[i+1][0]<k) i++;
+  const p0=T[Math.max(0,i-1)], p1=T[i], p2=T[i+1], p3=T[Math.min(T.length-1,i+2)], h=p2[0]-p1[0], t=(k-p1[0])/h;
+  return p1.slice(1).map((v,j)=>{ const m1=(p2[j+1]-p0[j+1])/(p2[0]-p0[0])*h, m2=(p3[j+1]-p1[j+1])/(p3[0]-p1[0])*h, t2=t*t, t3=t2*t;
+    return (2*t3-3*t2+1)*v+(t3-2*t2+t)*m1+(-2*t3+3*t2)*p2[j+1]+(t3-t2)*m2; }); }
+// surface fn(u,v) -> local point, with a colour per vertex: colFn(point) -> [r,g,b] (0-1), one smooth piece
+function paintSurf(S,nu,nv,fn,colFn,m,o={}){
+  const pts=[]; S.surf(nu,nv,(u,v)=>{ const p=fn(u,v); pts.push(p); return p; },m,o);
+  const B=S.cur, base=B.nv-pts.length;
+  if(base<0) return S;
+  pts.forEach((p,k)=>{ const c=colFn(p), at=(base+k)*VF+6; B.v[at]=c[0]; B.v[at+1]=c[1]; B.v[at+2]=c[2]; });
+  return S; }
+// tapered strand along a path (flat oval section, the width lying on the form): hair locks, ribbons, stems, grass
+// path: fn(s) -> local point (s 0..1), up: fn(point) -> direction away from the form, w / th: half width / thickness at the root
+function strand(S,path,up,w,th,m,o={}){ // o.col(s): colour along the strand (hex array)
+  const n=o.n||24, seg=o.seg||10, rings=[];
+  for(let i=0;i<=n;i++){ const s=i/n, p=path(s), d=norm(sub(path(Math.min(1,s+0.02)),path(Math.max(0,s-0.02))));
+    const side=norm(cross(d,up(p))), out=norm(cross(side,d)), k=Math.max(0.06,(o.taper||((x)=>Math.min(1,0.45+x*4)*(1-x**2.2)))(s));
+    const R=[]; for(let j=0;j<seg;j++){ const a=j/seg*Math.PI*2; R.push(add(p,add(mul(side,Math.cos(a)*w*k),mul(out,Math.sin(a)*th*k)))); }
+    rings.push(R); }
+  if(!o.col) return S.loft(rings,m,{caps:true});
+  for(let i=0;i<n;i++) for(let j=0;j<seg;j++){ const k=(j+1)%seg, c={...m,c:o.col((i+0.5)/n,rings[i][j])}; S.tri(rings[i][j],rings[i+1][j],rings[i+1][k],c); S.tri(rings[i][j],rings[i+1][k],rings[i][k],c); }
+  return S; }
+
+// ---------- portrait head: one continuous sculpted surface with painted lips, brows and blush, real eyes under lids ----------
+// head space: origin between the eyes' height at the skull axis, face towards +Z, chin y=-0.115, crown y=0.122 (life size)
+// rows: [y, half width, front z, back z]
+const HEAD_PROF=[[-0.118,0.004,0.070,0.062],[-0.113,0.013,0.078,0.046],[-0.104,0.023,0.082,0.022],[-0.090,0.035,0.083,0.002],[-0.072,0.046,0.085,-0.030],
+  [-0.052,0.057,0.086,-0.055],[-0.030,0.066,0.086,-0.074],[-0.006,0.0705,0.086,-0.088],[0.018,0.072,0.090,-0.097],[0.042,0.0735,0.089,-0.100],
+  [0.066,0.072,0.083,-0.099],[0.090,0.065,0.069,-0.090],[0.106,0.052,0.051,-0.075],[0.117,0.033,0.026,-0.052],[0.122,0.003,-0.010,-0.018]];
+function headRing(t,y,off=0){ const [w,zf,zb]=keyAt(HEAD_PROF,y), c=Math.cos(t), s=Math.sin(t), zc=(zf+zb)/2, d=(zf-zb)/2;
+  return [Math.sign(s)*Math.abs(s)**0.86*(w+off),y,zc+Math.sign(c)*Math.abs(c)**0.82*(d+off)]; }
+function headRelief(x,y){ const a=Math.abs(x);
+  const ridge=ramp01(-0.040,-0.028,y)*(1-ramp01(0.006,0.028,y)), rise=0.0045+0.0165*(1-ramp01(-0.031,0.008,y));
+  const open=1-ramp01(0.75,1.15,Math.hypot((a-0.030)/0.0136,(y-0.001)/0.0072));
+  return -0.0085*gauss2(a,y,0.030,0.002,0.017,0.012) + 0.0042*gauss2(a,y,0.027,0.021,0.024,0.007)
+    + ridge*rise*Math.exp(-((x/(0.0062+0.003*(1-ramp01(-0.03,0.01,y))))**2)) + 0.0085*gauss2(a,y,0.0105,-0.031,0.0058,0.0055)
+    - 0.0014*gauss2(x,y,0,-0.0435,0.0026,0.006) + 0.0045*gauss2(x,y,0,-0.0525,0.0165,0.0046) - 0.0034*gauss2(x,y,0,-0.0586,0.0135,0.0021)
+    + 0.0052*gauss2(x,y,0,-0.0650,0.0145,0.0052) - 0.0030*gauss2(x,y,0,-0.0755,0.015,0.0055) + 0.0040*gauss2(x,y,0,-0.093,0.017,0.012)
+    + 0.0048*gauss2(a,y,0.046,-0.016,0.015,0.011) - 0.0036*gauss2(a,y,0.040,-0.055,0.015,0.017) + 0.0026*gauss2(a,y,0.030,0.024,0.022,0.006)
+    + 0.0024*gauss2(a,y,0.050,-0.080,0.012,0.010) - 0.013*open; }
+// o: {skin, lips, brow, blush, iris (colors), seg}
+function portraitHead(S,o={}){
+  const skin=hex(o.skin||'#d9a287'), lips=hex(o.lips||'#b4524e'), brow=hex(o.brow||'#3a2318'), blush=hex(o.blush||'#cf7a68'), dark=hex('#5a2c26');
+  const nu=o.seg||240, nv=nu+20, m={c:skin,r:0.55,p:0};
+  const at=(u,v)=>{ const a=(u*2-1)*Math.PI, t=a-0.62*Math.sin(a), y=-0.118+0.240*v, p=headRing(t,y);
+    if(p[2]>0) p[2]+=headRelief(p[0],y)*ramp01(0,0.045,p[2]);
+    if(y<-0.045) p[1]=-0.045+(y+0.045)*0.79;                                                // a shorter chin
+    return p; };
+  paintSurf(S,nu,nv,at,p=>{ const [x,y,z]=p, a=Math.abs(x); if(z<0.02) return skin;
+    let c=mixC(skin,blush,0.55*gauss2(a,y,0.043,-0.027,0.019,0.015)+0.4*gauss2(x,y,0,-0.030,0.008,0.008));
+    c=mixC(c,[skin[0]*0.86,skin[1]*0.74,skin[2]*0.72],0.55*gauss2(a,y,0.030,0.006,0.017,0.010));                        // eyelid and socket tone
+    const lipX=1-ramp01(0.012,0.0225,a), up=-0.0508+0.0022*gauss2(a,y,0.0055,y,0.005,1)-0.010*(x/0.023)**2, low=-0.0710+0.012*(x/0.022)**2;
+    c=mixC(c,lips,ramp01(low-0.0030,low+0.0022,y)*(1-ramp01(up-0.0022,up+0.0026,y))*lipX*(0.68+0.16*ramp01(-0.062,-0.056,y)));
+    c=mixC(c,dark,0.66*gauss2(x,y,0,-0.0584+0.0007*(x/0.02)**2+0.0005*(x/0.02),0.018,0.0012)*(1-ramp01(0.013,0.024,a)));                                          // the line of the mouth
+    c=mixC(c,dark,0.75*gauss2(a,y,0.0066,-0.0368,0.0032,0.0017));                                                       // nostrils
+    const by=0.0215+0.0052*Math.sin(Math.PI*Math.min(1,Math.max(0,(a-0.009)/0.050))), bw=0.0042*(1-0.50*ramp01(0.036,0.056,a));
+    c=mixC(c,brow,0.64*Math.exp(-(((y-by)/bw)**2))*ramp01(0.006,0.020,a)*(1-ramp01(0.044,0.060,a))*(0.86+0.28*vnoise(x*900,y*260,0)));
+    return c; },m,{out:true});
+  const iris=hex(o.iris||'#4a5a3c'), white=hex('#cfc6bd'), R=0.0140;
+  for(const sx of [-1,1]) S.at([sx*0.030,0.001,0.0589],[0,sx*3,0],1,()=>{
+    paintSurf(S,48,64,(u,v)=>{ const a=u*Math.PI*2, b=v*Math.PI; return [R*Math.sin(b)*Math.cos(a),R*Math.sin(b)*Math.sin(a),R*Math.cos(b)]; },
+      p=>{ const q=Math.acos(Math.min(1,p[2]/R))*180/Math.PI;
+        if(q<12) return [0.012,0.008,0.008];
+        if(q<29) return mixC(mixC(iris,[0.55,0.36,0.16],1-ramp01(13,21,q)),[0.04,0.05,0.05],ramp01(23,29,q));
+        return mixC(white,[0.66,0.5,0.46],ramp01(35,75,q)); },{c:white,r:0.12},{out:true});
+    S.at([0.0030,0.0027,R*0.990],[0,0,0],1,()=>S.ssphere(0.0016,{c:'#ffffff',e:0.92},10));
+    // lids: shells around the eye ball, their edge an almond
+    const lid=(edge,end,r)=>paintSurf(S,48,12,(u,v)=>{ const f=(u*2-1)*84*Math.PI/180, k=1-(u*2-1)**2, e0=edge*k, e=(e0+(end-e0)*v)*Math.PI/180, rr=r*(1-0.10*v*v);
+      return [rr*Math.cos(e)*Math.sin(f),rr*Math.sin(e),rr*Math.cos(e)*Math.cos(f)]; },()=>mixC(skin,dark,0.10),{c:skin,r:0.55},{out:true});
+    lid(19.5,66,R+0.0019); lid(-20,-55,R+0.0010);
+    const rim=(edge,r,th,col)=>strand(S,s=>{ const f=(s*2-1)*80*Math.PI/180, e=edge*(1-(s*2-1)**2)*Math.PI/180;
+      return [r*Math.cos(e)*Math.sin(f),r*Math.sin(e),r*Math.cos(e)*Math.cos(f)]; },p=>norm(p),th,th*0.8,{c:col,r:0.6},{n:24,seg:8,taper:s=>0.35+0.65*Math.sin(Math.PI*s)});
+    rim(21.5,R+0.0017,0.0012,'#b0745c'); rim(19,R+0.0025,0.0014,'#170905');                                     // lid margin, then the lashes
+    rim(-20,R+0.0010,0.0011,'#b9806a'); rim(31,R+0.0018,0.0006,'#9a6452'); });
+}
+
+// ---------- long wavy hair for portraitHead: locks from a side parting, the face kept clear ----------
+// o: {col, hi (highlight colour), n (locks), length (lowest y), wave}
+function portraitHair(S,o={}){
+  const col=hex(o.col||'#4a2417'), hi=hex(o.hi||'#8a4a26'), len_=o.length===undefined?-0.215:o.length, wave=o.wave===undefined?1:o.wave;
+  const up=p=>norm([p[0],0.15*p[1],p[2]+0.012]), mat=k=>({c:mixC(col,hi,k),r:0.78,p:'hair',s:0.008});
+  const sheen=k=>(s,p)=>mixC(col,hi,Math.min(1,k+0.75*Math.exp(-(((p[1]-0.078-0.008*Math.sin(p[0]*110+p[2]*70))/0.017)**2))));
+  const line=t=>{ const a=Math.abs(t); return a<0.9?0.074-0.020*(a/0.9)**2:a<1.6?0.054-(a-0.9)*0.075:-0.055; };  // hair line height by azimuth
+  paintSurf(S,120,40,(u,v)=>{ const t=(u*2-1)*Math.PI, y0=line(t), y=y0+(0.1225-y0)*Math.sin(v*Math.PI/2); return headRing(t,y,0.0045*ramp01(0,0.2,v)+0.0008); },
+    p=>mixC(col,hi,0.25*ramp01(0.05,0.12,p[1])),mat(0),{out:true});
+  const lock=(t0,y0,t1,y1,w,off,k,ph)=>{ const path=s=>{
+      const t=t0+(t1-t0)*ramp01(0,0.62,s), fall=s**1.25, y=y0+(y1-y0)*fall+0.012*Math.sin(Math.PI*Math.min(1,s*2))*(y0>0.1?1:0.3);
+      const below=ramp01(0.005,-0.11,y), r=off*(0.55+0.45*Math.sin(Math.PI*Math.min(1,s*1.5)))+0.020*below+wave*0.0105*Math.sin(s*11+ph)*below;
+      const p=headRing(t+wave*0.10*Math.sin(s*13+ph*1.7)*below,Math.min(0.1222,Math.max(y,-0.012)),r); p[1]=Math.min(y,0.129);
+      return p; };
+    strand(S,path,up,w,w<0.0009?w:Math.min(w,0.0016),mat(k),{n:34,seg:4,col:sheen(k),taper:q=>1-0.9*q*q*q}); };
+  const n=o.n||900, parting=-0.42, locks=30;
+  const G=[]; for(let j=0;j<locks;j++){ const t1=((j+rnd(0.2,0.8))/locks*2-1)*Math.PI; G.push({t1,t0:t1>0?parting*0.6+rnd(-0.1,1.2):parting-rnd(0,1.2),y:len_+rnd(-0.015,0.05),off:rnd(0.006,0.021),k:rnd(0,0.22),ph:rnd(0,6.28)}); }
+  for(let i=0;i<n;i++){ const g=G[i%locks], t1=g.t1+rnd(-0.10,0.10), a=Math.abs(t1); if(a<1.18) continue;
+    lock(g.t0+rnd(-0.08,0.08),0.119+rnd(-0.004,0.003),t1,g.y+rnd(-0.012,0.012)+(a<1.6?0.02:0),rnd(0.0016,0.0034),g.off+rnd(-0.0025,0.0025),g.k+rnd(0,0.08),g.ph+rnd(-0.25,0.25)); }
+  // the swept fringe: from the parting across the forehead to the temple, then down with the rest
+  for(const [to,m] of [[1,96],[-1,56]]) for(let i=0;i<m;i++){ const f=i/(m-1), side=to>0?1.30+f*0.55:1.30+f*0.4;
+    const y1=len_+rnd(0,0.07), top=0.118-f*0.010, mid=0.068+0.040*f+rnd(-0.004,0.004), ph=rnd(0,6.28), tS=parting+to*f*0.05;
+    const T=[[0,tS,top],[0.22,parting+to*(to>0?0.55:0.30),mid+0.012],[0.45,to*(to>0?0.80:1.0),mid-0.016],[0.62,to*side,0.012+0.03*f],[0.8,to*(side+0.12),-0.075],[1,to*(side+0.1),y1]];
+    const path=s=>{ const [t,y]=keyAt(T,s), below=ramp01(0.0,-0.11,y), r=0.0075+0.008*f+0.024*below+wave*0.010*Math.sin(s*12+ph)*below;
+      const p=headRing(t,Math.min(0.1222,Math.max(y,-0.012)),r); p[1]=y+(y>0.1?0.006:0); return p; };
+    const k=rnd(0,0.2); strand(S,path,up,rnd(0.0018,0.0036),0.0010,mat(k),{n:40,seg:4,col:sheen(k),taper:q=>1-0.85*q*q}); }
+  // stray hairs: thin, a little off the mass, and short wisps that soften the hair line
+  for(let i=0;i<130;i++){ const t1=(rnd()<0.5?-1:1)*rnd(1.15,3.1); lock(parting+rnd(-1,1),0.12,t1,len_+rnd(-0.01,0.09),rnd(0.0005,0.0009),rnd(0.016,0.032),rnd(0.3,0.9),rnd(0,6.28)); }
+  for(let i=0;i<150;i++){ const t=rnd(-1.7,1.7), y=line(t)+rnd(0.001,0.010), dir=t<parting?-1:1, L=rnd(0.012,0.030);
+    strand(S,q=>{ const p=headRing(t+dir*q*L*11,Math.min(0.1222,y+0.012*q-0.016*q*q),0.0016+0.004*q*q); return p; },up,0.0006,0.0005,mat(rnd(0,0.5)),{n:8,seg:4,taper:q=>1-0.9*q}); }
+}
+
+// ---------- fruit (stands on y=0); kind: 'apple'|'pear'|'lemon'|'orange'|'plum'|'fig' ----------
+function fruit(S,kind,r,o={}){
+  const K={apple:{a:'#b3261e',b:'#e0b23a',prof:[[0,0.16],[0.06,0.42],[0.2,0.78],[0.45,0.98],[0.68,1],[0.86,0.82],[0.95,0.55],[0.93,0.3],[0.86,0.04]],h:1.75,rough:0.28},
+    pear:{a:'#c9b23c',b:'#7f9a2e',prof:[[0,0.1],[0.04,0.55],[0.16,0.9],[0.34,1],[0.5,0.86],[0.66,0.56],[0.82,0.42],[0.94,0.3],[1,0.04]],h:2.5,rough:0.4},
+    lemon:{a:'#f0c81e',b:'#d9a411',prof:[[0,0.03],[0.04,0.2],[0.12,0.55],[0.3,0.92],[0.5,1],[0.72,0.9],[0.88,0.55],[0.95,0.22],[1,0.03]],h:2.6,rough:0.45},
+    orange:{a:'#e7781a',b:'#c9540f',prof:[[0,0.05],[0.04,0.4],[0.18,0.78],[0.4,0.98],[0.6,0.99],[0.82,0.8],[0.95,0.45],[0.98,0.2],[0.96,0.02]],h:1.9,rough:0.55},
+    plum:{a:'#3b2258',b:'#8a3252',prof:[[0,0.04],[0.06,0.45],[0.22,0.82],[0.46,1],[0.68,0.95],[0.86,0.72],[0.96,0.4],[0.95,0.16],[0.92,0.02]],h:2.15,rough:0.3},
+    fig:{a:'#4b2344',b:'#7d8a3a',prof:[[0,0.05],[0.05,0.6],[0.2,0.95],[0.38,1],[0.56,0.8],[0.74,0.45],[0.9,0.22],[1,0.04]],h:2.1,rough:0.6}}[kind];
+  const a=hex(o.col||K.a), b=hex(o.col2||K.b), H=K.h*r, T=K.prof.map((q,i)=>[i,q[0],q[1]]), ph=rnd(0,6.28), lobes=kind==='apple'?5:3;
+  const at=(u,v)=>{ const t=u*Math.PI*2, [y,w]=keyAt(T,v*(T.length-1)), k=r*w*(1+(kind==='apple'?0.025:0.012)*Math.cos(lobes*t+ph)*(1-v*0.5)+0.02*Math.sin(t+ph));
+    return [Math.cos(t)*k,y*H,-Math.sin(t)*k]; };
+  paintSurf(S,96,64,at,p=>{ const t=Math.atan2(-p[2],p[0]), n=fbm(p[0]/r*2.2+ph,p[1]/r*1.3,p[2]/r*2.2,4), streak=vnoise(t*9+ph,p[1]/r*1.6,0);
+      let c=mixC(a,b,ramp01(0.38,0.66,n+0.16*Math.sin(t*1.0+ph)+(kind==='apple'?(streak-0.5)*0.35:0)));
+      c=mixC(c,[0.33,0.22,0.08],0.7*ramp01(0.93,1.0,p[1]/H)*(kind==='lemon'?0:1));
+      return c.map(x=>x*(0.94+0.12*vnoise(p[0]/r*14,p[1]/r*14,p[2]/r*14))); },{c:a,r:K.rough},{out:false});
+  if(kind!=='orange'&&kind!=='lemon'){ const top=K.prof[K.prof.length-1][0]*H, bend=rnd(-0.4,0.4)*r;
+    strand(S,s=>[bend*s*s,top+s*r*0.55,0],()=>[0,0,1],r*0.055,r*0.055,{c:'#4a3018',r:0.7},{n:10,seg:8,taper:s=>1-0.35*s});
+    if(o.leaf) leafBlade(S,[bend*0.5,top+r*0.3,0],r*1.2,o.leaf===true?35:o.leaf); }
+}
+// curved leaf blade from p, length L, turned yaw degrees
+function leafBlade(S,p,L,yaw=0,col='#4f6d2c'){ const c=hex(col);
+  S.at(p,[0,yaw,0],1,()=>paintSurf(S,32,14,(u,v)=>{ const w=L*0.27*Math.sin(Math.PI*Math.min(0.97,u*0.92+0.04))*(1-0.3*u), q=v*2-1;
+    return [u*L,L*(0.28*u-0.30*u*u)+Math.abs(q)*w*0.35+Math.sin(u*9)*L*0.008,q*w]; },
+    q=>mixC(c,[c[0]*1.5,c[1]*1.35,c[2]*1.1],Math.exp(-((q[2]/(L*0.012))**2))),{c,r:0.45},{})); }

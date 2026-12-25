@@ -21,10 +21,12 @@ File Description:
 ##  One short line per image, the stack only on error; the images go to <game folder>/out/
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 from __future__ import annotations # Used for the Playwright type hints without importing it
+import base64 # Used for the PNG sent by Chrome
 import functools # Used for partial
 import hashlib # Used for sha1
 import http.server # Used for the live preview server
-import json # Used for the cache file
+import itertools # Used for product
+import json # Used for the cache file, the settings
 import os # Used for environ, path
 import pathlib # Used for Path
 import re # Used for compile, sub
@@ -45,26 +47,50 @@ CHROME_PATHS = [
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 ]
-# Software WebGL2, the same image on every computer; --gpu: the graphics card (faster, may differ a little)
+# The graphics card when there is one; else, or with --cpu, software WebGL2: slower, the same image on every computer
 GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
            "--allow-file-access-from-files"]
 GPU_ARGS = ["--use-gl=angle", "--use-angle=default", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader",
             "--allow-file-access-from-files"]
+SOFTWARE = "software (SwiftShader)"
+NVIDIA = pathlib.Path("/proc/driver/nvidia/version") # Linux laptop with two cards: ask for this one, not the processor's
+NVIDIA_ENV = {"__NV_PRIME_RENDER_OFFLOAD": "1", "__GLX_VENDOR_LIBRARY_NAME": "nvidia"}
+CARD_JS = """()=>{ const g=document.createElement('canvas').getContext('webgl2'), e=g&&g.getExtension('WEBGL_debug_renderer_info');
+    const name=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''; if(g) g.getExtension('WEBGL_lose_context')?.loseContext(); return name; }"""
+LEVEL_TIME = {"draft": 1, "normal": 1, "standard": 1, "high": 4, "final": 20} # time limit of a level, times the one of --timeout
 SCENE_KEY = re.compile(r"SCENES(?:\[['\"]?([\w-]+)['\"]?\]|\.(\w+))\s*=") # SCENES['01']= or SCENES.name=
 SCENE_LABEL = re.compile(r"return\s*\{[^;]*?\bname:\s*['\"]([^'\"]+)['\"]") # the name: of the returned scene
 NOISE = ("GPU stall", "Automatic fallback to software WebGL", "swiftshader") # console lines that say nothing
-SHARED = ("engine.js", "models.js", "world.js", "assets.js", "hud.js", "game.js", "render.html") # files every scene depends on
+SHARED = ("engine.js", "noise.js", "materials.js", "build.js", "voxel.js", "models.js", "world.js", "assets.js", "hud.js", "text.js", "ui.js", "juice.js",
+          "inspect.js", "flat2d.js", "media.js", "media_draw.js", "media_print.js", "formats.js", "game.js", "render.html") # files every scene depends on
+INSPECT_MS = 1000 # for one scene, before a draft
+OPTIONAL = ("/noise.js", "/materials.js", "/build.js", "/voxel.js", "/text.js", "/ui.js", "/juice.js", "/inspect.js", "/flat2d.js",
+            "/media.js", "/media_draw.js", "/media_print.js", "/formats.js", "/game.js") # may be missing: no warning
+QUALITIES = ("draft", "normal", "standard", "high", "final")
+FINAL_SOFTWARE = 16 # frames of `final` without a graphics card
 USAGE = """usage: shoot.py <game folder> [scene...] [options]
   --w 1920 --h 1080      size             --4k            3840x2160 (print, wallpaper)
-  --ss N                 supersample      --accum N       N jittered frames averaged (anti-aliasing)
+  --quality LEVEL        draft (half size), standard (= normal), high (8 frames averaged: anti-aliasing, soft sun, no
+                         noise), final (64 frames: lens blur, soft lamp shadows, bounce light, glossy reflections, motion blur; to deliver);
+                         without it: high on a graphics card, standard in software
+  --ss N                 supersample      --accum N       N jittered frames averaged (both win over the level)
+  --tiles                draws the picture in parts (by itself above 10 million pixels)
   --look a,b             each scene in each LOOKS style (style x scene batch: name_look.png)
+  --medium a,b           drawn by a MEDIA technique (media.js), --set key=value,...: its settings (value u: 0..1 over the frames)
+  --format a,b           size, crop and overlay of a FORMATS entry (formats.js)         --safe  draws its safe zones
+  --transparent          alpha instead of the sky (no HUD)
+  --buffer a,b           debug view of a buffer: depth normal albedo id light sun shadow cover
   --turntable [N]        N frames around the target (24)    --frames N   N frames over time (--fps 12)
   --gif / --mp4          assemble the frames (ffmpeg, else Pillow for the GIF)
   --sheet [COLS]         the frames tiled into one sprite sheet (no HUD)
+  --variants N           N versions of the scene (other seeds) on one numbered contact sheet, draft unless --quality
+  --variant K            the version K of the sheet, alone, at full quality (0: as written)
   --layers a-b,b-c,c-    parallax layers by distance (alpha PNG each, the last one with the sky)
-  --gpu                  render on the graphics card       --timeout S     per image (180)
+  --cpu                  software renderer, the same picture on every computer (else the graphics card when there is one)
+  --gpu                  warns when no card is found      --timeout S     per image at 1080p, standard (180; more for bigger or finer)
   --name                 NN_name file names                --preview [W]   small jpg in out/preview/ (640)
   --force                ignore the render cache           --no-hud        without the HUD
+  --no-inspect           renders without the check of the scene (inspect_scene.py), or a scene it stopped
   --watch                render again on every save        --serve [PORT]  live preview in the browser (8765)
 """
 
@@ -105,6 +131,19 @@ def take_flag(args: list[str], flag: str) -> bool:
         return False
     args.remove(flag)
     return True
+
+def parse_set(text: str) -> dict[str, object]:
+    """'progress=0.5,paper=laid' -> {"progress": 0.5, "paper": "laid"} (numbers, true / false, else text)."""
+    out: dict[str, object] = {}
+    for part in text.split(","):
+        key, equal, value = part.partition("=")
+        if not equal:
+            raise ValueError(f"--set: '{part}' is not key=value")
+        try:
+            out[key.strip()] = json.loads(value)
+        except ValueError:
+            out[key.strip()] = value.strip()
+    return out
 
 def file_name(key: str, label: str | None, pos: int, numbered: bool) -> str:
     """out/ name of a scene: the key, or NN_name with --name (NN: the key when it is a number, else the position)."""
@@ -174,6 +213,24 @@ def assemble(frames: list[pathlib.Path], base: pathlib.Path, opts: dict) -> list
         done.append(path.name)
     return done
 
+def contact_sheet(images: list[pathlib.Path], path: pathlib.Path) -> None:
+    """Numbered contact sheet of the variants, at most 2560 pixels wide; the numbers are the ones of --variant."""
+    from PIL import Image, ImageDraw, ImageFont
+    cols = next(n for n in range(1, len(images) + 1) if n * n >= len(images))
+    with Image.open(images[0]) as first:
+        cw = min(first.width, 2560 // cols)
+        ch = round(first.height * cw / first.width)
+    sheet = Image.new("RGB", (cw * cols, ch * -(-len(images) // cols)), (18, 18, 20))
+    draw, font = ImageDraw.Draw(sheet), ImageFont.load_default(max(16, cw // 26))
+    for i, file in enumerate(images):
+        x, y = (i % cols) * cw, (i // cols) * ch
+        with Image.open(file) as image:
+            sheet.paste(image.convert("RGB").resize((cw, ch), Image.Resampling.LANCZOS), (x, y))
+        box = draw.textbbox((x + 14, y + 10), str(i), font=font)
+        draw.rectangle((box[0] - 8, box[1] - 6, box[2] + 8, box[3] + 6), fill=(18, 18, 20))
+        draw.text((x + 14, y + 10), str(i), font=font, fill=(255, 255, 255))
+    sheet.save(path)
+
 # ========== cache ==========
 def scene_sources(text: str) -> dict[str, str]:
     """Source text of each scene of scenes.js (the head of the file + its own block up to the next SCENES key)."""
@@ -198,7 +255,8 @@ def cache_key(folder: pathlib.Path, source: str, job: dict) -> str:
 def new_page(browser: Browser, url: str, width: int, height: int, logs: list[str]) -> Page:
     """Opens the render page once; its console lines go to logs."""
     page = browser.new_page(viewport={"width": width, "height": height})
-    page.on("console", lambda msg: logs.append(msg.text) if msg.type in ("warning", "error") else None)
+    page.on("console", lambda msg: logs.append(msg.text) if msg.type in ("warning", "error") and not (
+        msg.text.startswith("Failed to load") and msg.location.get("url", "").endswith(OPTIONAL)) else None)
     page.on("pageerror", lambda err: logs.append(str(err)))
     page.goto(url)
     page.wait_for_function("typeof __run==='function'")
@@ -207,12 +265,19 @@ def new_page(browser: Browser, url: str, width: int, height: int, logs: list[str
 def jobs_of(opts: dict) -> list[dict]:
     """The images to make for each scene: [{suffix, frame (or None), run options of __run}]."""
     out = []
-    for look in opts["looks"] or [None]:
-        base = {"look": look, "ss": opts["ss"], "accum": opts["accum"], "metrics": True}
-        suffix = f"_{look}" if look else ""
+    kinds = itertools.product(opts["looks"] or [None], opts["media"] or [None], opts["formats"] or [None], opts["buffers"] or [None])
+    for look, medium, output, buffer in kinds:
+        base = {"look": look, "metrics": True}
+        extra = {"medium": medium, "format": output, "buffer": buffer, "set": opts["set"], "transparent": opts["transparent"], "safe": opts["safe"],
+                 "quality": opts["quality"], "ss": opts["ss"], "accum": opts["accum"], "tiles": opts["tiles"], "variant": opts["variant"], **opts["size"]}
+        base.update({key: value for key, value in extra.items() if value})
+        suffix = "".join(f"_{part}" for part in (look, medium, output, buffer, "alpha" if opts["transparent"] else None,
+                                                  f"v{opts['variant']}" if opts["variant"] else None) if part)
         if opts["layers"]:
             out += [{"suffix": f"{suffix}_layer{i}", "frame": None, "run": {**base, "layer": band, "hud": False}}
                     for i, band in enumerate(opts["layers"])]
+        elif opts["variants"]:
+            out += [{"suffix": f"{suffix}_variants", "frame": i, "run": {**base, "variant": i, "hud": not opts["no_hud"]}} for i in range(opts["variants"])]
         elif opts["count"]:
             n = opts["count"]
             for i in range(n):
@@ -224,42 +289,119 @@ def jobs_of(opts: dict) -> list[dict]:
             out.append({"suffix": suffix, "frame": None, "run": {**base, "hud": not opts["no_hud"]}})
     return out
 
+def card_name(renderer: str) -> str:
+    """'ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3050/PCIe/SSE2, OpenGL ES 3.2)' -> 'NVIDIA GeForce RTX 3050'."""
+    if not renderer or any(n in renderer for n in ("SwiftShader", "llvmpipe", "softpipe", "Basic Render")):
+        return SOFTWARE
+    parts = renderer.split(", ")
+    return parts[1].split("/")[0] if len(parts) > 1 else renderer
+
+def lint_lines(scene: str, lints: list[dict]) -> list[str]:
+    """What the page found wrong in a scene: 'lint: <scene> <code>: <what> -> <fix>'."""
+    return [f"lint: {scene} {entry['code']}: {entry['what']}" + (f" -> {entry['fix']}" if entry["fix"] else "") for entry in lints]
+
 class Shooter:
     """One browser and one page for the whole batch, opened at the first image that is not in the cache."""
 
     def __init__(self, pw: Playwright, folder: pathlib.Path, opts: dict) -> None:
         self.opts, self.logs = opts, []
+        self.lints: list[dict] = [] # of the last image
         self.url = (folder / "render.html").as_uri() + f"?w={opts['w']}&h={opts['h']}"
-        self.browser = pw.chromium.launch(executable_path=chrome(), args=GPU_ARGS if opts["gpu"] else GL_ARGS)
-        self.page = new_page(self.browser, self.url, opts["w"], opts["h"], self.logs)
+        self.card = SOFTWARE
+        for args in ([] if opts["cpu"] else [GPU_ARGS]) + [GL_ARGS]: # no card: the software renderer, the same on every computer
+            env = {**os.environ, **(NVIDIA_ENV if args is GPU_ARGS and NVIDIA.exists() else {})}
+            self.browser = pw.chromium.launch(executable_path=chrome(), args=args, env=env)
+            self.page = new_page(self.browser, self.url, opts["w"], opts["h"], self.logs)
+            self.card = card_name(self.page.evaluate(CARD_JS))
+            if self.card != SOFTWARE or args is GL_ARGS:
+                break
+            self.browser.close()
+        self.level = opts["quality"] or ("standard" if self.card == SOFTWARE else "high")
+        self.size, self.cdp = (opts["w"], opts["h"]), None
+
+    def save(self, png: pathlib.Path) -> None:
+        """PNG of the page with its alpha; the fast compression of Chrome (a little bigger, several times quicker to write)."""
+        if self.cdp is None:
+            self.cdp = self.page.context.new_cdp_session(self.page)
+            self.cdp.send("Emulation.setDefaultBackgroundColorOverride", {"color": {"r": 0, "g": 0, "b": 0, "a": 0}})
+        shot = self.cdp.send("Page.captureScreenshot", {"format": "png", "optimizeForSpeed": True})
+        png.write_bytes(base64.b64decode(shot["data"]))
 
     def image(self, scene: str, run: dict, png: pathlib.Path) -> tuple[str | None, dict | None, list[str]]:
         """Renders one image to png; returns (error, info, console warnings)."""
         from playwright.sync_api import Error as PwError # pylint: disable=import-outside-toplevel
-        self.logs.clear()
-        self.page.evaluate("([n,o])=>setTimeout(()=>__run(n,o),0)", [scene, run])
+        run, self.lints = {**run, "quality": self.level}, []
+        if self.level == "final" and self.card == SOFTWARE:
+            run.setdefault("accum", FINAL_SOFTWARE)
+        width, height = self.page.evaluate("o=>__size(o)", run)
+        if self.size != (width, height):
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.size = (width, height)
+        self.page.evaluate("([n,o])=>{ window.__done=false; setTimeout(()=>__run(n,o),0); }", [scene, run])
+        limit = round(self.opts["timeout"] * max(1, width * height / (1920 * 1080)) * LEVEL_TIME[self.level])
+        what = f"{width}x{height}, {self.level}, {self.card}"
         try:
-            self.page.wait_for_function("window.__done===true", timeout=self.opts["timeout"] * 1000, polling=100)
-        except PwError:
+            self.page.wait_for_function("window.__done===true", timeout=limit * 1000, polling=25)
+        except PwError as err:
+            cause = f"not drawn after {limit}s" if "Timeout" in str(err) else "the page stopped: " + str(err).splitlines()[0]
             self.page.close(run_before_unload=False)
-            self.page = new_page(self.browser, self.url, self.opts["w"], self.opts["h"], self.logs)
-            return f"no image after {self.opts['timeout']}s (an endless loop or too many triangles?)", None, []
+            self.logs.clear()
+            self.page, self.cdp = new_page(self.browser, self.url, *self.size, self.logs), None
+            return f"{cause} ({what}): endless loop, too many triangles, or a lower --quality / a longer --timeout", None, []
         error = self.page.evaluate("window.__err")
+        self.lints = self.page.evaluate("window.__lints||[]")
         warns = [line[:200] for line in dict.fromkeys(self.logs) if not any(n in line for n in NOISE)]
+        self.logs.clear() # cleared here, not before the image: the first one also tells the errors of the page load (a broken file)
         if error:
             return error, None, warns
         info = self.page.evaluate("window.__info")
-        self.page.screenshot(path=str(png), omit_background=bool(run.get("layer")))
+        try:
+            self.save(png)
+        except PwError as err:
+            return f"drawn, but its PNG was not written ({what}): {str(err).splitlines()[0]}", None, warns
         return None, info, warns
+
+def tell(lines: list[str], told: set[str]) -> None:
+    """Prints the lint lines not printed yet."""
+    for line in lines:
+        if line not in told:
+            told.add(line)
+            print(line)
+
+def inspect(folder: pathlib.Path, scenes: list[str], opts: dict) -> dict[str, dict]:
+    """Checks the scenes before their render (inspect_scene.py, in node); without node, says it once and checks nothing.
+    A draft waits INSPECT_MS for each scene at most: what is left out is said, and checked before the next better render."""
+    import inspect_scene # pylint: disable=import-outside-toplevel,cyclic-import
+    try:
+        return inspect_scene.check(folder, scenes, budget=INSPECT_MS if opts["quality"] == "draft" else 0, media=[*opts["media"], *opts["looks"]])
+    except (OSError, RuntimeError, ValueError) as err:
+        print(f"  warn: scenes not checked before the render: {str(err)[:200]}")
+        return {}
+
+def stopped(scene: str, entry: dict | None) -> bool:
+    """Prints the problems found in a scene, the worst 5; True when one is an error: not rendered."""
+    lines = [find["line"] for find in (entry or {}).get("finds", []) if find["level"] != "info"]
+    for line in lines[:5]:
+        print(line[:300])
+    if len(lines) > 5:
+        print(f"  {len(lines) - 5} more: inspect_scene.py")
+    if (entry or {}).get("left"):
+        print(f"  {scene}: not checked in the time of a draft: {', '.join(entry['left'])} (inspect_scene.py does all)")
+    if not any(line.startswith("error") for line in lines):
+        return False
+    print(f"FAIL {scene}: not rendered, errors above (--no-inspect renders it as it is)")
+    return True
 
 def shoot(folder: pathlib.Path, scenes: list[tuple[int, str]], opts: dict) -> int:
     """Renders every job of every scene, one line per image (one per animation); returns the number of failed images."""
-    failed, count, skipped, total = 0, 0, 0, time.time()
+    failed, count, skipped, total, card = 0, 0, 0, time.time(), ""
     out_dir = folder / "out"
     out_dir.mkdir(exist_ok=True)
     cache_path = out_dir / ".cache.json"
     cache = json.loads(cache_path.read_text()) if cache_path.exists() and not opts["force"] else {}
     sources = scene_sources((folder / "scenes.js").read_text(encoding="utf-8"))
+    checked: dict[str, dict] | None = {} if opts["no_inspect"] else None # filled at the first image that is not in the cache
+    told: set[str] = set() # a lint line is printed once for a scene, whatever its looks and frames
     from playwright.sync_api import sync_playwright # pylint: disable=import-outside-toplevel
     with sync_playwright() as pw:
         shooter = None
@@ -267,6 +409,7 @@ def shoot(folder: pathlib.Path, scenes: list[tuple[int, str]], opts: dict) -> in
             source = sources.get(scene, "")
             labels = SCENE_LABEL.findall(source)
             groups: dict[str, list[pathlib.Path]] = {}
+            seen = False # the scene was checked in this run
             for job in jobs_of(opts):
                 stem = file_name(scene, labels[-1] if labels else None, pos, opts["name"]) + job["suffix"]
                 frame = job["frame"]
@@ -274,10 +417,19 @@ def shoot(folder: pathlib.Path, scenes: list[tuple[int, str]], opts: dict) -> in
                 png.parent.mkdir(exist_ok=True)
                 if frame is not None:
                     groups.setdefault(stem, []).append(png)
-                key = cache_key(folder, source, {**job["run"], "w": opts["w"], "h": opts["h"], "gpu": opts["gpu"]})
+                key = cache_key(folder, source, {**job["run"], "w": opts["w"], "h": opts["h"], "cpu": opts["cpu"]})
                 if cache.get(str(png)) == key and png.exists():
                     skipped += 1
+                    tell(cache.get(f"lint {png}", []), told)
                     continue
+                if checked is None:
+                    checked = inspect(folder, [name for _, name in scenes[[key for _, key in scenes].index(scene):]], opts)
+                if not seen:
+                    seen = True
+                    if stopped(scene, checked.get(scene)):
+                        failed, count = failed + 1, count + 1
+                        groups.clear()
+                        break
                 if shooter is None:
                     shooter = Shooter(pw, folder, opts)
                 start = time.time()
@@ -299,15 +451,26 @@ def shoot(folder: pathlib.Path, scenes: list[tuple[int, str]], opts: dict) -> in
                         print(f"ok {scene}{job['suffix']} {time.time() - start:.1f}s {info.get('tris', 0) // 1000}k tris -> {png.relative_to(folder)}{flags}")
                 for line in warns[:4]:
                     print("  warn:", line)
+                lines = lint_lines(scene, shooter.lints)
+                cache.pop(f"lint {png}", None)
+                if lines: # kept with the image: a cached one says it again
+                    cache[f"lint {png}"] = lines
+                tell(lines, told)
             for stem, frames in groups.items():
+                if opts["variants"] and all(f.exists() for f in frames):
+                    contact_sheet(frames, out_dir / f"{stem}.png")
+                    print(f"ok {stem}: {len(frames)} variants -> out/{stem}.png (--variant K draws one alone)")
                 if any(opts[k] for k in ("gif", "mp4", "sheet")) and all(f.exists() for f in frames):
                     made = assemble(frames, out_dir / stem, opts)
                     print(f"ok {stem}: {len(frames)} frames -> {', '.join(made)}")
         if shooter is not None:
+            card = f" on {shooter.card}, {shooter.level}"
+            if opts["gpu"] and "software" in card:
+                print("  warn: --gpu found no graphics card, drawn by the processor")
             shooter.browser.close()
     cache_path.write_text(json.dumps(cache))
     cached = f", {skipped} from the cache (--force to redo)" if skipped else ""
-    print(f"{count - failed}/{count} rendered in {time.time() - total:.1f}s{cached}")
+    print(f"{count - failed}/{count} rendered in {time.time() - total:.1f}s{card}{cached}")
     return failed
 
 # ========== watch / serve ==========
@@ -348,23 +511,37 @@ def main() -> int:
         return 0
     try:
         big = take_flag(args, "--4k")
+        size = [key for key, opt in (("w", "--w"), ("h", "--h")) if opt in args]
         opts = {"w": take_value(args, "--w", 3840 if big else 1920), "h": take_value(args, "--h", 2160 if big else 1080),
                 "timeout": take_value(args, "--timeout", 180), "preview": take_value(args, "--preview", 640, optional=True),
-                "name": take_flag(args, "--name"), "ss": take_value(args, "--ss", 1), "accum": take_value(args, "--accum", 1),
+                "name": take_flag(args, "--name"), "ss": take_value(args, "--ss", 0), "accum": take_value(args, "--accum", 0),
+                "variants": take_value(args, "--variants", 9, optional=True), "variant": take_value(args, "--variant", 0),
+                "tiles": take_flag(args, "--tiles"), "quality": take_text(args, "--quality") or "",
                 "turntable": take_value(args, "--turntable", 24, optional=True), "frames": take_value(args, "--frames", 0),
                 "fps": take_value(args, "--fps", 12), "gif": take_flag(args, "--gif"), "mp4": take_flag(args, "--mp4"),
-                "sheet": take_value(args, "--sheet", 1, optional=True), "gpu": take_flag(args, "--gpu"), "force": take_flag(args, "--force"),
-                "no_hud": take_flag(args, "--no-hud"), "watch": take_flag(args, "--watch"),
+                "sheet": take_value(args, "--sheet", 1, optional=True), "gpu": take_flag(args, "--gpu"), "cpu": take_flag(args, "--cpu"), "force": take_flag(args, "--force"),
+                "no_hud": take_flag(args, "--no-hud"), "no_inspect": take_flag(args, "--no-inspect"), "watch": take_flag(args, "--watch"),
                 "serve": take_value(args, "--serve", 8765, optional=True)}
-        looks = take_text(args, "--look")
+        for name, flag in (("looks", "--look"), ("media", "--medium"), ("formats", "--format"), ("buffers", "--buffer")):
+            text = take_text(args, flag)
+            opts[name] = text.split(",") if text else []
+        settings = take_text(args, "--set")
+        opts["set"] = parse_set(settings) if settings else {}
+        opts["transparent"], opts["safe"] = take_flag(args, "--transparent"), take_flag(args, "--safe")
+        if opts["quality"] and opts["quality"] not in QUALITIES:
+            raise ValueError(f"--quality: {' '.join(QUALITIES)}")
+        opts["size"] = {key: opts[key] for key in size}
         layers = take_text(args, "--layers")
+        if opts["variants"]:
+            if layers or opts["turntable"] or opts["frames"] or opts["variant"]:
+                raise ValueError("--variants: alone, without --variant, --layers, --turntable, --frames")
+            opts["quality"] = opts["quality"] or "draft"
     except ValueError as err:
         sys.stderr.write(f"{err}\n{USAGE}")
         return 2
     if not args or any(arg.startswith("--") for arg in args):
         sys.stderr.write(USAGE)
         return 2
-    opts["looks"] = looks.split(",") if looks else []
     opts["layers"] = parse_layers(layers) if layers else []
     opts["count"] = opts["turntable"] or opts["frames"]
     opts["no_hud"] = opts["no_hud"] or bool(opts["sheet"] or opts["turntable"])
