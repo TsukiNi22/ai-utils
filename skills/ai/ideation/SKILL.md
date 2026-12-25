@@ -7,44 +7,46 @@ metadata:
 
 # Ideation (ideas, recommendations, opinions, variants)
 
-User wants **ideas or opinion**, not code yet: think, propose, let them choose w/ `interactive-questions` (questions popup, French labels, never numbered list to answer in text), then act on what was chosen.
-
-**Subject given w/ skill:** text after `/ideation` if any, else user's latest request (project, feature, text or ideas it talks about).
-
-Seed to grow into whole coherent doc (game -> full GDD, app -> PRD, world bible...): `better-ideation`, deep variant.
+user wants ideas or opinion, not code yet: propose, let them choose with `interactive-questions` (popup, French
+labels, never numbered list to answer in text), then act. Subject: text after `/ideation`, else latest
+request. Seed to grow into whole document (GDD, PRD, world bible): `better-ideation`.
 
 ## 1. Ground it first
-- Read what ideas are about before inventing: project code / README / docs, its open tasks, conversation, memory (what user already asked for, refused or likes). Quick read-only look: no change yet.
-- Never propose what already exists or user already refused; say so in 1 line when user's idea already exists ("existe déjà : ...").
-- Unclear subject (which project, which part, what for): ask it first, 1 round (like `clarify`).
+- Read code / README / docs, open tasks, conversation, memory (asked, refused, liked) before inventing; read-only.
+- Never propose what exists or was refused; user's idea already there: "existe déjà : ...".
+- Unclear subject (which project, part, purpose): ask first, one round.
 
-## 2. Pick the mode from the request
-|User asks|Mode|Produce|
-|"des idées", "brainstorm", "qu'ajouterais-tu", "propose"|**New ideas**|8-16 ideas grouped by theme (3-4 themes), each 1 line: what it does + why it helps|
-|"recommandations", "que me conseilles-tu", "par quoi commencer"|**Recommendations**|best few, ranked by impact / effort / risk, each w/ reason|
-|"ton avis", "c'est une bonne idée ?", "qu'en penses-tu"|**Opinion**|per idea: strengths, weaknesses, risks, honest verdict (keep / change / drop) & better alternative when one exists|
-|"améliore", "modifie", "d'autres versions de", "mieux"|**Variants**|2-4 variants per idea (smaller, bolder, cheaper, different angle), compared w/ previews|
-|mix, or "et si tu as d'autres idées" at end of task|mix|matching parts, in that order|
+## 2. Pick the mode
+|User asks|Produce |
+|"des idées", "brainstorm", "qu'ajouterais-tu", "propose"|New ideas: 8-16 in 3-4 themes, one line each (what + why) |
+|"recommandations", "que me conseilles-tu", "par quoi commencer"|Recommendations: best few, ranked by impact / effort / risk, with reasons |
+|"ton avis", "c'est une bonne idée ?", "qu'en penses-tu"|Opinion per idea: strengths, weaknesses, risks, verdict (keep / change / drop), better alternative |
+|"améliore", "modifie", "d'autres versions de", "mieux"|Variants: 2-4 per idea (smaller, bolder, cheaper, other angle), with previews |
+|mix, or "et si tu as d'autres idées" after task|matching parts, in that order |
 
-Each idea **concrete** (what, where, how it'd look), sized (effort S/M/L, risk) & honest.
+Each idea is concrete (what, where, how it looks), with effort S/M/L and risk.
 
 ### Be critical: never agree by default
-All modes, not only *Opinion*: user's ideas, popup answers (*Other* text too) & changes made on the way judged like own proposals.
-- Actively look for what breaks: wrong premise, contradiction, cost > gain, risk, simpler/existing solution, conflict w/ project or earlier decision.
-- Problem stated first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask in popup: switch to alternative (recommended when really better), keep as is w/ risk known, or *Other*.
-- Only real counter-arguments: no invented objection, no contradiction for its own sake; weak idea said weak w/ reason, never praised to please; good one said good in 1 line w/ why; uncertainty stated ("à vérifier : ...").
-- User insists: don't give in to please (only new argument/fact changes verdict), but user decides: do it their way, risk noted once in recap, never repeated.
+All modes: judge user's ideas, answers (*Other* too) and later changes like your own proposals.
+- Look for: wrong premise, contradiction, cost above gain, risk, simpler or existing solution, conflict with project
+  or earlier decision.
+- State problem first: evidence (file, fact, number), consequence, better alternative; then popup: switch
+  (recommended when better) / keep, risk known / *Other*.
+- No invented objection, no praise to please: say weak ideas are weak, with why; uncertainty: "à vérifier : ...".
+- Only new argument changes your verdict, but user decides: do it, note risk once in recap.
 
-## 3. Ask (skill `interactive-questions`, load it)
-- Few lines of text first when ideas need explaining (themes, trade-offs), then popup.
-- **New ideas / recommendations**: 1 question per theme, `multiSelect: true` ("Lesquelles garder ?"), ideas as options within tool sizes (idea = label 1-5 words + description w/ effort & gain); more ideas than fit -> categories (xcluster) or several rounds, strongest first. Recommended ones marked `(Recommended)`.
-- **Opinion**: 1 question per idea: keep as is / keep w/ proposed change / replace by alternative / drop.
-- **Variants**: single choice per idea w/ `preview` per variant (ASCII mockup, code, config, text, name).
-- Then, for kept ones, round on **how deep / when**: do it now, plan it (tasks / backlog), mockup or POC first, later. Never 2 questions asking same thing.
-- "Explique plus" / "clarifie" as answer: detail options (example, cost, risk) & ask again; free text (*Other*) read exactly: often adds or changes an idea -> take it in next round.
+## 3. Ask (load `interactive-questions`)
+- Ideas needing explanation: few lines of text first.
+- New ideas / recommendations: one question per theme, `multiSelect: true` ("Lesquelles garder ?"), option = label of
+  1-5 words + description with effort and gain, `(Recommended)` marked; too many: categories or rounds, strongest first.
+- Opinion: one question per idea: keep / keep with change / replace by alternative / drop.
+- Variants: one single choice per idea, `preview` per variant (mockup, code, config, text, name).
+- Then for kept ones, when: now / tasks or backlog / mockup or POC first / later. Never two questions on one thing.
+- "Explique plus" / "clarifie": detail (example, cost, risk), ask again. Read *Other* exactly: new or changed idea
+  goes to next round.
 
 ## 4. Close
-- Recap in few lines (or small table): kept, changed, dropped, & chosen next step.
-- Kept ideas not done now go where they last: task list (TaskCreate) or file / backlog user names; ask only when place unclear.
-- "Do it now": start work at once w/ fitting skills (`/dev` routing); mockup / POC asked -> build it, then ask its validation (again via popup) before real work.
-- Answers remembered for rest of conversation: refused idea not proposed again.
+- Short recap: kept, changed, dropped, next step.
+- Kept but not now: TaskCreate, or file / backlog user names (ask only when unclear).
+- Now: start with fitting skills (`/dev`). Mockup / POC: build it, get it validated by popup before real work.
+- Never propose refused idea again.

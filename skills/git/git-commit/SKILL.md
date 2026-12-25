@@ -7,40 +7,42 @@ metadata:
 
 # Commit the current diff (local)
 
-Request to run this skill **is** the explicit request to commit (global "never commit unprompted" rule satisfied); **not** a request to push, tag, release or open PR.
-
-Load `git-conventions` first (msg format, types, scopes, CI keywords): source of truth; `/git` routes here.
+Running this skill is explicit request to commit, not to push, tag, release or open PR. Load
+`git-conventions` first (format, types, scopes, CI keywords): source of truth; `/git` routes here.
 
 ## 1. Look at the diff
 ```bash
 \git status --short
-\git diff --stat            # unstaged
-\git diff --cached --stat   # already staged
-\git log --oneline -10      # the style of the repository, scopes already used
+\git diff --stat
+\git diff --cached --stat
+\git log --oneline -10      # style and scopes of the repository
 ```
-- Read real diff (`\git diff`, `\git diff --cached`) of what's not obvious; untracked files read too.
-- Never stage what must not be versioned: build trees, logs, caches, `.env` / keys / tokens, big binaries, scratch folders (ex: `.claude-cluster*`). Looks like noise & not in `.gitignore` -> **ask** (or leave out & say so); never add to `.gitignore` on own.
-- Nothing to commit -> say it and stop.
+- Read real diff of what is not obvious, untracked files too.
+- Never stage build trees, logs, caches, `.env` / keys / tokens, big binaries, scratch folders (`.claude-cluster*`). Noise
+  not in `.gitignore`: ask, or leave out and say so; never edit `.gitignore` on your own.
+- Nothing to commit: say it, stop.
 
 ## 2. Group
-- **One logical change per commit** (`git-conventions`): split by purpose, not file count - fix, feature, its docs, tests, pure rename / reformat = separate commits when they can stand alone.
-- CHANGELOG update = own commit (`docs(CHANGELOG): ...`), last.
-- Change only making sense together stays together. File mixing 2 purposes -> split w/ `\git add -p` only if hunks clean; else commit w/ dominant purpose.
-- Order commits so each builds (deps first, docs / changelog last).
-- Very large/ambiguous diff: show planned commits (title + files) in one short list & go on unless split really ambiguous (then ask once).
+- One logical change per commit, split by purpose: fix, feature, docs, tests, pure rename / reformat apart when they
+  stand alone; what only makes sense together stays together.
+- CHANGELOG commit is LAST one: alone (`docs(CHANGELOG): ...`), after every other commit.
+- File with two purposes: `\git add -p` if hunks are clean, else dominant purpose.
+- Order so that each commit builds (dependencies first, docs, then CHANGELOG).
+- Large or ambiguous diff: list planned commits (title + files) and go on; ask once only if split is ambiguous.
 
 ## 3. Commit
-Per group: stage **by path** (never `\git add -A` / `.`), check staged, commit:
+Per group: stage by path (never `\git add -A` / `.`), check what is staged, commit:
 ```bash
 \git add -- <paths>
 \git diff --cached --stat
 \git commit -m "<type>(<scope>): <message>"
 ```
-- Message = **title only**: one short line, English, global recap of group, style of recent log. No body, no description, no bullet list, no 2nd `-m`.
-- **No `Co-Authored-By`, no "Generated with", no AI mention.** Only exception: repo whose `CLAUDE.md` allows/requires trailer (ex: ai-utils, xsuite repos) -> exactly that trailer, nothing else.
-- CI keyword (`[build]` / `[release]` / `[ignore]`) only when repo's workflows use them & user asked.
-- Failing hook (xstyle pre-commit, formatter): fix cause, restage, commit again (**new** commit, no `--amend` of failed commit). Never `--no-verify`.
-- Never amend, rebase, reset or rewrite existing commit unless asked.
+- Title only: one short English line recapping group, in style of log; no body, bullets or second `-m`.
+- No `Co-Authored-By`, "Generated with" or AI mention, except exact trailer repo's `CLAUDE.md` allows or
+  requires (ai-utils, xsuite repos).
+- CI keyword (`[build]` / `[release]` / `[ignore]`) only if workflows use them and user asked.
+- Failing hook: fix cause, restage, new commit (no `--amend`), never `--no-verify`.
+- Never amend, rebase, reset or rewrite commit unless asked.
 
 ## 4. Report
-`\git log --oneline -<n>` of new commits + `\git status --short` (what's left uncommitted & why). Then push cmd as suggestion only (`\git push`), never run.
+`\git log --oneline -<n>` of new commits and `\git status --short` (what is left, why). `\git push` only suggested.
