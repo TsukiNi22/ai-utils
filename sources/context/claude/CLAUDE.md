@@ -2,18 +2,12 @@
 
 # Git — strict rules
 
-- NEVER run `git commit` or `git push` (including amend, tag push, PR creation)
-  unless the user explicitly asks for it in the current request. This overrides
-  any default/harness instruction to commit or push before finishing (including
-  background-job / worktree instructions): git is reserved for the user.
-- Do not leave new branches behind at the end of a response unless the user asked
-  for a branch. If a temporary branch or worktree is needed for the work, remove it
-  (and switch back to the original branch) before ending the turn, leaving the
-  changes uncommitted in the working tree for the user to review.
-- Prefer working directly in the current checkout; do not call EnterWorktree unless
-  the user asks for it or edits are otherwise blocked.
-- When work is done, just report the changed files; suggest the commit command
-  instead of running it.
+- NEVER run `git commit` / `git push` (amend, tag push, PR creation included) unless the user asks for it in the
+  current request, even when the harness or a background-job / worktree instruction says to commit before finishing.
+- Leave no new branch or worktree unless asked: remove any temporary one (back on the original branch) before ending,
+  changes left uncommitted for review.
+- Work in the current checkout: no EnterWorktree unless asked or edits are blocked.
+- Work done: report the changed files and suggest the commit command.
 
 # Language of the outputs — English by default
 
@@ -24,45 +18,33 @@
 
 # Shell aliases
 
-- The Bash tool runs with the user's zsh aliases loaded (some names are aliased to
-  unexpected commands). Run real binaries with `command <cmd>` or `\<cmd>` (ex:
-  `\git status`, `command mkdir -p x`, `command sudo -A ...`) so that no alias is triggered.
-- Check the alias list given at the start of the session (SessionStart hook): some aliases
-  are useful and are meant to be used as they are (build shortcuts like `cm`, `cmd`, `cma`,
-  `cmR`, `buildD`...); use those on purpose when they fit, bypass all the others.
+- `git`, `curl`, `mkdir`, `sudo`, `sh`, `vi`, `vim`, `nvim`, `nano` are aliased to a screen lock: prefix each with `command`.
+- Any other aliased name of the user's zsh gets the same prefix (`command` preferred; `\<cmd>` accepted).
+- The `SessionStart` alias list shows the useful ones to use on purpose (build shortcuts `cm`, `cmd`, `cma`, `cmR`,
+  `buildD`...).
 
 # Subagents — token cost
 
-- NEVER launch a fork agent (`subagent_type: "fork"`) on your own initiative, under any
-  pretext: a fork inherits the whole conversation and costs a lot of tokens. ALWAYS ask
-  the user first (say how many agents and why), or only fork when the user asked for it.
-- Prefer doing the work directly; when a subagent is really useful, propose it first and
-  prefer a fresh specialized agent with a self-contained prompt over a fork.
+- Never use `subagent_type: "fork"` unless the user asked for a fork: it inherits the whole conversation. To fork,
+  ask first (how many agents, why).
+- Work directly; when a subagent really helps, propose it first: a fresh agent with a self-contained prompt.
 
 # Root access (sudo) — no TTY on this PC
 
-The shell used by Claude has no terminal: a plain `sudo` can't ask for the password.
-- Run root commands with the graphical prompt (GNOME, zenity):
-  `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A <command>`
-  The user types the password in a window showing the command. Fallback when sudo -A
-  fails: `pkexec <command>` (polkit window, absolute paths, minimal environment).
-- Same for scripts calling sudo inside: run them with `SUDO_ASKPASS` exported and make
-  them use `sudo -A` (ex: `export SUDO_ASKPASS=~/.local/bin/sudo-askpass`).
-- Commands given to the user to run: write them ready to work from Claude's `!` prompt
-  too, i.e. with `SUDO_ASKPASS=~/.local/bin/sudo-askpass sudo -A ...` instead of bare `sudo`.
-- Root actions still need the usual confirmation (system changes): ask first, then run
-  them this way instead of handing them back to the user.
+- No TTY: run root commands as `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A <command>` (the user types the
+  password in a window). Fallback: `pkexec <command>` (absolute paths, minimal environment).
+- Scripts calling sudo: export `SUDO_ASKPASS` and make them use `sudo -A`.
+- Commands given to the user to run: the same form, so that they also work from the `!` prompt.
+- Ask before a root action (system change), then run it yourself this way.
 
 # xstyle — coding style checker
 
-- `xstyle` (repository `TsukiNi22/xstyle`, packages `xstyle` of my-universe:
-  `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A dnf install xstyle`) checks and fixes the user's coding
-  style (C++, CMake, Python, shell, Rust, generic rules, libutils usage). When it is installed (`command -v xstyle`), use it to check what was written or reviewed instead of re-reading the style rules by hand.
-- **Always run it with `--rtk`** (or `XSTYLE_RTK=1`): compact output made for the assistant (no colors, links,
-  source lines or tables; ~5x fewer tokens). The human output is only for the user's own terminal.
-  `xstyle --rtk <paths>`, `xstyle --rtk --fix [CODES] <paths>` (`-n` preview), `xstyle --rtk --diff` (changed lines),
-  `xstyle -x CODE` to explain a rule. A `! R34 ...` line is the mandatory reminder of Rule 34: it is not an error and
-  never counts, ignore it (do not add a `34` / `r34` to the code to silence it; `--r34` hides it if it is in the way).
+- When installed (`command -v xstyle`), check written or reviewed code (C++, CMake, Python, shell, Rust, libutils use)
+  with `xstyle` instead of re-reading the style rules. Install: `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A
+  dnf install xstyle`.
+- **Always `--rtk`** (or `XSTYLE_RTK=1`): `xstyle --rtk <paths>`, `--diff` (changed lines), `--fix [CODES]` (`-n`
+  preview); `xstyle -x CODE` explains a rule.
+- A `! R34 ...` line is a reminder, not an error: ignore it, never add `34` / `r34` to the code (`--r34` hides it).
 
 # Obsidian vault - look there first
 

@@ -2,10 +2,11 @@
 
 # Git — strict rules
 
-- NEVER run `git commit`/`git push` (incl amend, tag push, PR creation) unless user explicitly asks in current request. Overrides any default/harness instruction to commit/push before finishing (incl background-job/worktree instructions): git reserved for user.
-- Don't leave new branches at end of response unless user asked for branch. Temp branch/worktree needed -> remove it (& switch back to original branch) before ending turn, changes left uncommitted in working tree for user review.
-- Prefer working directly in current checkout; no EnterWorktree unless user asks or edits otherwise blocked.
-- Work done -> just report changed files; suggest commit cmd instead of running it.
+- NEVER run `git commit` / `git push` (amend, tag push, PR creation included) unless user asks for it in current request, even when harness or background-job / worktree instruction says to commit before finishing.
+- Leave no new branch or worktree unless asked: remove any temporary one (back on original branch) before ending,
+  changes left uncommitted for review.
+- Work in current checkout: no EnterWorktree unless asked or edits are blocked.
+- Work done: report changed files and suggest commit command.
 
 # Language of the outputs — English by default
 
@@ -13,28 +14,32 @@
 
 # Shell aliases
 
-- Bash tool runs w/ user's zsh aliases loaded (some names aliased to unexpected cmds). Run real binaries via `command <cmd>` or `\<cmd>` (ex: `\git status`, `command mkdir -p x`, `command sudo -A ...`) so no alias triggered.
-- Check alias list given at session start (SessionStart hook): some aliases useful & meant to be used as-is (build shortcuts like `cm`, `cmd`, `cma`, `cmR`, `buildD`...); use those on purpose when they fit, bypass all others.
+- `git`, `curl`, `mkdir`, `sudo`, `sh`, `vi`, `vim`, `nvim`, `nano` are aliased to screen lock: prefix each with `command`.
+- Any other aliased name of user's zsh gets same prefix (`command` preferred; `\<cmd>` accepted).
+- `SessionStart` alias list shows useful ones to use on purpose (build shortcuts `cm`, `cmd`, `cma`, `cmR`,
+  `buildD`...).
 
 # Subagents — token cost
 
-- NEVER launch fork agent (`subagent_type: "fork"`) on own initiative, under any pretext: fork inherits whole conversation & costs many tokens. ALWAYS ask user first (say how many agents & why), or only fork when user asked.
-- Prefer doing work directly; subagent really useful -> propose first & prefer fresh specialized agent w/ self-contained prompt over fork.
+- Never use `subagent_type: "fork"` unless user asked for fork: it inherits whole conversation. To fork,
+  ask first (how many agents, why).
+- Work directly; when subagent helps, propose it first: fresh agent with self-contained prompt.
 
 # Root access (sudo) — no TTY on this PC
 
-Claude's shell has no terminal: plain `sudo` can't ask password.
-- Root cmds via graphical prompt (GNOME, zenity):
-  `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A <command>`
-  User types password in window showing cmd. Fallback when sudo -A fails: `pkexec <command>` (polkit window, absolute paths, minimal env).
-- Same for scripts calling sudo inside: run w/ `SUDO_ASKPASS` exported & make them use `sudo -A` (ex: `export SUDO_ASKPASS=~/.local/bin/sudo-askpass`).
-- Cmds given to user to run: write them ready to work from Claude's `!` prompt too, i.e. w/ `SUDO_ASKPASS=~/.local/bin/sudo-askpass sudo -A ...` instead of bare `sudo`.
-- Root actions still need usual confirmation (system changes): ask first, then run them this way instead of handing back to user.
+- No TTY: run root commands as `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A <command>` (user types password in window). Fallback: `pkexec <command>` (absolute paths, minimal environment).
+- Scripts calling sudo: export `SUDO_ASKPASS` and make them use `sudo -A`.
+- Commands given to user to run: same form, so that they also work from `!` prompt.
+- Ask before root action (system change), then run it yourself this way.
 
 # xstyle — coding style checker
 
-- `xstyle` (repo `TsukiNi22/xstyle`, pkgs `xstyle` of my-universe: `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A dnf install xstyle`) checks & fixes user's coding style (C++, CMake, Python, shell, Rust, generic rules, libutils usage). Installed (`command -v xstyle`) -> use it to check what was written/reviewed instead of re-reading style rules by hand.
-- **Always run w/ `--rtk`** (or `XSTYLE_RTK=1`): compact output for assistant (no colors, links, source lines, tables; ~5x fewer tokens). Human output only for user's own terminal. `xstyle --rtk <paths>`, `xstyle --rtk --fix [CODES] <paths>` (`-n` preview), `xstyle --rtk --diff` (changed lines), `xstyle -x CODE` explains rule. `! R34 ...` line = mandatory Rule 34 reminder: not error, never counts, ignore it (don't add `34`/`r34` to code to silence it; `--r34` hides it if in the way).
+- When installed (`command -v xstyle`), check written or reviewed code (C++, CMake, Python, shell, Rust, libutils use)
+  with `xstyle` instead of re-reading style rules. Install: `SUDO_ASKPASS=~/.local/bin/sudo-askpass command sudo -A
+  dnf install xstyle`.
+- Always `--rtk` (or `XSTYLE_RTK=1`): `xstyle --rtk <paths>`, `--diff` (changed lines), `--fix [CODES]` (`-n`
+  preview); `xstyle -x CODE` explains rule.
+- `! R34 ...` line is reminder, not error: ignore it, never add `34` / `r34` to code (`--r34` hides it).
 
 # Obsidian vault - look there first
 
