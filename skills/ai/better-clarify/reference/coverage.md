@@ -30,19 +30,20 @@ Add subject-specific dimensions when they matter (pricing for product, levels fo
 
 ## Problem hunt
 
-|Problem|Looks like|Ask |
-|Ambiguous word|"this", "it", "the repo", "clean", "update", "sync", "like before"|which one / which meaning, readings as options |
-|Several readings|sentence that two developers would build differently|readings side by side, `preview` of each result |
-|Vague quantity|"fast", "simple", "a few", "big", "often", "secure"|number or level, options with real values |
-|Open list|"etc.", "ou autre", "...", "and so on", "things like" (not one opened with `/ect`: extend it)|full list proposed (`multiSelect`), what else is in |
-|Undefined term|name of user's world, acronym, project you do not know|what it is, after looking in context first |
-|Hidden assumption|what you would otherwise decide silently (OS, version, language, default, who runs it)|assumption stated, confirm or change |
-|Missing piece|step, input, error path, permission prompt does not mention|how it should work, sensible default first |
-|Wrong premise|prompt takes as true what is not (feature, limit, cause)|fact with its source, then what is wanted given it |
-|Cost vs gain, risk|lot of work or danger for little effect|cheaper or safer alternative, or keep it knowing price |
-|Simpler or existing solution|project, tool or library already does it|reuse it, or why build it again |
-|Contradiction in prompt|two parts that cannot both hold|which wins, or reconciliation |
-|Prompt vs code|prompt assumes what code does not do (or reverse)|change code, follow code, or both, with cost |
-|Answer vs answer|later answer breaks earlier one|two named, which wins, or reconciliation |
-|Scope creep|answer that grows work far past prompt|keep it, cut it, or later step |
-|Irreversible step|delete, overwrite, publication, send|allowed? with backup? asked each time? |
+|Problem|Looks like|Ask|
+|---|---|---|
+|Ambiguous word|"this", "it", "the repo", "clean", "update", "sync", "like before"|which one / which meaning, readings as options|
+|Several readings|sentence 2 devs would build differently|readings side by side, `preview` of each result|
+|Vague quantity|"fast", "simple", "a few", "big", "often", "secure"|number or level, options w/ real values|
+|Open list|"etc.", "ou autre", "...", "and so on", "things like" (not one opened w/ `/ect`: extend it)|full list proposed (`multiSelect`), what else is in|
+|Undefined term|name from user's world, acronym, unknown project|what it is, after checking context first|
+|Hidden assumption|what you'd otherwise decide silently (OS, version, language, default, who runs it)|state assumption, confirm or change|
+|Missing piece|step/input/error path/permission prompt doesn't mention|how it should work, sensible default first|
+|Wrong premise|prompt takes as true what isn't (feature, limit, cause)|fact w/ source, then what's wanted given it|
+|Cost vs gain, risk|lots of work or danger for little effect|cheaper/safer alternative, or keep knowing the price|
+|Simpler or existing solution|project/tool/lib already does it|reuse, or why rebuild|
+|Contradiction in prompt|2 parts can't both hold|which wins, or reconciliation|
+|Prompt vs code|prompt assumes what code doesn't do (or reverse)|change code, follow code, or both, w/ cost|
+|Answer vs answer|later answer breaks earlier one|both named, which wins, or reconciliation|
+|Scope creep|answer grows work far past prompt|keep, cut, or later step|
+|Irreversible step|delete, overwrite, publication, send|allowed? w/ backup? asked each time?|

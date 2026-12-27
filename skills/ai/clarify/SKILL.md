@@ -33,7 +33,7 @@ Judge request, every answer (*Other* too) and every change made on way.
 - Look for: wrong premise, contradiction, cost above gain, risk, simpler or existing solution, conflict with project
   or earlier decision.
 - Problem = doubt, even when request is clear. State it first: evidence (file, fact, number), consequence,
-  better alternative; then popup: switch (recommended when better) / keep, risk known / *Other*.
+  better alternative; then popup: switch (recommended when really better) / keep, risk known / *Other*.
 - No invented objection; say doubt as doubt; good choice: one line with why.
 - Insistence without new fact does not change your verdict, but user decides: do it, note risk once in recap.
 

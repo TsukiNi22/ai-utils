@@ -7,7 +7,7 @@ metadata:
 
 # Repeat until perfect: pass after pass, seen by an outsider
 
-Work = what user names, else last one said finished (own | child session's | subagent's). Its scope only, not whole repo.
+Work = what user names, else last one said finished - own, child session's or subagent's. Its scope only, not whole repo. Called w/ task not done yet: do it first, then passes.
 
 ## 1. Outsider stance
 - Review as client/boss who never touched it: author = stranger, maybe incompetent (intern's work), even when it was you.

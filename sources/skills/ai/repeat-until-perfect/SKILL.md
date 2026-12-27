@@ -8,7 +8,7 @@ metadata:
 # Repeat until perfect: pass after pass, seen by an outsider
 
 The work: what the user names, else the last one said finished - your own, a child session's or a subagent's. Its scope
-only, not the whole repository.
+only, not the whole repository. Called with a task not done yet: do it first, then the passes.
 
 ## 1. Outsider stance
 - Review as the client or boss who never touched it: the author is a stranger, maybe not competent (an intern's work),

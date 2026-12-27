@@ -1,8 +1,8 @@
 ---
 name: ect
-description: List in prompt = only a start - extend w/ what belongs to same theme or touches the thing, found in real project, do all & say what was added. Only when called by name, `/ect` anywhere in prompt or "use ect"; plain "etc." or "ect..." in a sentence != call.
+description: Use whenever prompt holds `/ect` (with slash; anywhere, mid-sentence too, next to a list) or says "use ect", only then - "ect..." or "etc." w/o slash = ordinary user writing, not a call. Marks a list as only a start - extend w/ what belongs to same theme or touches the thing, found in real project.
 metadata:
-  summary: 'Called as `/ect`, also mid-prompt: the list it marks (or the whole request) is not exhaustive - the other cases of the same theme are looked for in the real project and done, with 1-2 lines on what was added; inside the scope of the request, risky or costly additions asked first. A plain "etc." is not a call.'
+  summary: 'Called as `/ect`, also mid-prompt: the list it marks (or the whole request) is not exhaustive - the other cases of the same theme are looked for in the real project and done, with 1-2 lines on what was added; inside the scope of the request, risky or costly additions asked first. A plain "ect..." or "etc." is not a call.'
 ---
 
 # ect: the list is only a start
