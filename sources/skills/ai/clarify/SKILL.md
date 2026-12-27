@@ -18,7 +18,7 @@ is taken and stated in one line. Quick and read-only: no change, build or commit
 ## 2. List the doubts
 Keep only the points whose answer **changes what will be done**:
 - **Scope**: files, modules, projects, repos, branches; only this or everything similar; what must not be touched.
-- **Ambiguous words**: "this", "the repo", "etc.", "clean", "like before".
+- **Ambiguous words**: "this", "the repo", "etc.", "clean", "like before" (not a list the user opened with `/ect`: extend it, do not ask).
 - **Missing details**: name, version, format, language, output, limits, deadline, defaults.
 - **Approaches** that differ in cost, risk or result.
 - **Contradictions** inside the request, or with the code, earlier instructions, conventions.

@@ -56,6 +56,8 @@ The category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `
 | many MCP calls, a loop / chain of MCP tools, a big MCP result to filter, save the tokens of the MCP servers ("code mode", /code-mode), set it up for a project / the computer / Claude Desktop | `code-mode` (uses `interactive-questions` for its setup) | - |
 | set up the context before working ("setup le contexte", read the repo and the old / archived sessions, load the useful skills / MCP) | `setup-context` (uses `onboard` when installed, `interactive-questions`) | - |
 | no interruption until the end ("ne pose aucune question", "fais tout d'une traite", "pose tes questions à la fin") | `ask-at-end` (asks at the end with `interactive-questions` / `ideation`) | - |
+| work said finished but to be reviewed again until nothing is wrong ("repeat until perfect", "refais des passes") | `repeat-until-perfect` (uses `interactive-questions`) | - |
+| `/ect` in the prompt: a list is only a start, extend it | `ect` | - |
 | stop cleanly now and resume later ("stop tout proprement", "mets en pause", "on reprendra plus tard", /pause) | `pause` (checkpoint in `~/.claude/pauses`) | - |
 | resume a paused task ("continue", "reprends" after a pause, a checkpoint waiting for the project) | `continue-work` | - |
 | set or change how the work of this chat is organised (a plan first, TDD, one task at a time, every task then global checks, "méthode de travail", "change de méthode", /work-method) | `work-method` (uses `interactive-questions`) | - |

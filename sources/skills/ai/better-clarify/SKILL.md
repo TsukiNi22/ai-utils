@@ -49,7 +49,7 @@ On a long run keep the ledger in a scratch file outside the project, so a contex
 Go through the prompt, the context and (after each round) the answers (the *Other* text and the changes made on the way
 too), looking for each kind of problem of
 `reference/coverage.md` § Problem hunt: ambiguous words and several readings, vague quantities ("fast", "simple", "a
-few"), open lists ("etc.", "ou autre", "..."), undefined terms, hidden assumptions, missing pieces, contradictions
+few"), open lists ("etc.", "ou autre", "..."; one opened with `/ect` is extended, not asked), undefined terms, hidden assumptions, missing pieces, contradictions
 **inside the prompt, between the prompt and the code, and between two answers**. Each one becomes a question whose
 options resolve it; none is resolved silently.
 

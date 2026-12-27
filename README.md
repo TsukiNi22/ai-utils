@@ -9,7 +9,7 @@ one teaches the assistant how I work (code style, file layout, tooling), so that
 One installer, [`setup.sh`](setup.sh), for the skills and the global [context](#context).
 
 <!-- generated:counts -->
-**73 skills** in 14 categories and **9 routers**.
+**75 skills** in 14 categories and **9 routers**.
 <!-- /generated:counts -->
 
 ### Table of Contents
@@ -88,6 +88,8 @@ Once installed, a skill is used **automatically** when the request matches it, o
 | plan and shoot a video | `/video-method` (classic, short, interview, tutorial, documentary, trailer, animation, AI video: steps and documents) |
 | be asked the doubts first, get ideas | `/clarify`, `/ideation` |
 | a full spec or idea document (a GDD) | `/better-clarify`, `/better-ideation` |
+| review finished work again until nothing is wrong | `/repeat-until-perfect` (your own work or a child session's) |
+| have a list extended, not taken as complete | `/ect`, anywhere in the prompt |
 | stop cleanly now, resume later | `/pause`, then *"continue"* (`continue-work`) |
 | hand the work to another session | *"export the session"* (`export`) |
 | link sessions on two computers (files, requests) | `/session-link` (host on one, join on the other) |
@@ -140,7 +142,7 @@ each skill does, what it installs with it) and examples. The style is checked by
 | [UX](skills/ux/README.md) | Several languages (multilingual-project, multilingual-website) and visual modes light / dark / system / high contrast (color-modes-project, color-modes-website), and the xsuite look for any target (xsuite-style) | `color-modes-project`, `color-modes-website`, `multilingual-project`, `multilingual-website`, `xsuite-style` |
 | [Studio](skills/studio/README.md) | Scans the audio, image, video, 3D and VFX tools of the computer (programs, MCP servers, connectors, GPU), installs free ones for what is missing, then generates a /studio router and one skill per domain (which tool, where, how, why); fake screenshots and 3D renders of any idea with an art direction brief; the method of a video shoot with its documents | `gameplay-mockups`, `setup-studio`, `video-method` |
 | [System](skills/system/README.md) | Free space on the computer and in the data of Claude Code / xcluster, chosen in a QCM, files / texts / devices erased for good (zeros where they were, read back, their traces, the free space, RAM and swap), heavy jobs kept inside a memory budget, long jobs in resumable slices merged at the end | `computer-clean`, `erase`, `memory-guard`, `sliced-work` |
-| [AI workflow](skills/ai/README.md) | Rtk outputs, QCM questions, clarify / ideation (quick or deep), questions at the end, pause / continue, the work method of a chat, context, onboarding, the user's voice, handover, slides, git permission, linked sessions, logs | `ask-at-end`, `better-clarify`, `better-ideation`, `clarify`, `continue-work`, `export`, `full-permission`, `ideation`, `interactive-questions`, `onboard`, `pause`, `presentation`, `rtk`, `session-link`, `session-log`, `setup-context`, `work-method`, `write-like-me` |
+| [AI workflow](skills/ai/README.md) | Rtk outputs, popup questions, clarify / ideation, pause / continue, work method, review until perfect, open lists, context, onboarding, voice, handover, slides, git permission, linked sessions, logs | `ask-at-end`, `better-clarify`, `better-ideation`, `clarify`, `continue-work`, `ect`, `export`, `full-permission`, `ideation`, `interactive-questions`, `onboard`, `pause`, `presentation`, `repeat-until-perfect`, `rtk`, `session-link`, `session-log`, `setup-context`, `work-method`, `write-like-me` |
 | [Code mode](skills/code-mode/README.md) | The local MCP servers driven by one Python script whose printed output alone enters the context (-50 to -90% tokens on batches, chains and big results), MCP tools and a command line on one engine, background jobs, usage limits and partial failures resumed, recipes, profiles for Blender and Roblox Studio, hooks, an optional sandbox | `code-mode` |
 <!-- /generated:categories -->
 

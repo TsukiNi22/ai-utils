@@ -41,7 +41,12 @@ Keep ledger of every dimension of [`reference/coverage.md`](reference/coverage.m
 Statuses: `open`, `answered Rn`, `from context`, `left to agent` (w/ default chosen), `n/a` (w/ why). Long run -> keep ledger in scratch file outside project, so context compaction doesn't lose it.
 
 ## 3. Hunt the problems on purpose: never accept by default
-Scan prompt, context & (after each round) answers (*Other* text + changes made on the way too) for each problem kind of `reference/coverage.md` § Problem hunt: ambiguous words & multiple readings, vague quantities ("fast", "simple", "a few"), open lists ("etc.", "ou autre", "..."), undefined terms, hidden assumptions, missing pieces, contradictions **inside prompt, prompt vs code, & between 2 answers**. Each -> question whose options resolve it; none resolved silently.
+Go through the prompt, the context and (after each round) the answers (the *Other* text and the changes made on the way
+too), looking for each kind of problem of
+`reference/coverage.md` § Problem hunt: ambiguous words and several readings, vague quantities ("fast", "simple", "a
+few"), open lists ("etc.", "ou autre", "..."; one opened with `/ect` is extended, not asked), undefined terms, hidden assumptions, missing pieces, contradictions
+**inside the prompt, between the prompt and the code, and between two answers**. Each one becomes a question whose
+options resolve it; none is resolved silently.
 
 Clear but **bad** point = problem too, `open` in ledger until settled:
 - State it first & plainly: problem, concrete reason/evidence (file, fact, number), consequence, better alternative. Then ask: switch to alternative (recommended when really better), keep it w/ risk known, or *Other*.

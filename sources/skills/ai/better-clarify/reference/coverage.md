@@ -38,7 +38,7 @@ event, the hardware of an embedded tool): one more line in the ledger each.
 | Ambiguous word | "this", "it", "the repo", "clean", "update", "sync", "like before" | which one / which meaning, the readings as options |
 | Several readings | a sentence that two developers would build differently | the readings side by side, a `preview` of each result |
 | Vague quantity | "fast", "simple", "a few", "big", "often", "secure" | a number or a level, options with real values |
-| Open list | "etc.", "ou autre", "...", "and so on", "things like" | the full list proposed (`multiSelect`), what else is in |
+| Open list | "etc.", "ou autre", "...", "and so on", "things like" (not one opened with `/ect`: extend it) | the full list proposed (`multiSelect`), what else is in |
 | Undefined term | a name of the user's world, an acronym, a project you do not know | what it is, after looking in the context first |
 | Hidden assumption | what you would otherwise decide silently (OS, version, language, default, who runs it) | the assumption stated, confirm or change |
 | Missing piece | a step, an input, an error path, a permission the prompt does not mention | how it should work, the sensible default first |
