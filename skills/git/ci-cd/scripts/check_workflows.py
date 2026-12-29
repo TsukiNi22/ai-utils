@@ -62,11 +62,15 @@ def check(path: Path) -> list[str]:
         if not isinstance(job, dict):
             problems.append(f"job {job_id}: not a mapping")
             continue
+        # A job calling a reusable workflow has no runner nor steps of its own
+        if "uses" in job:
+            continue
         runs_on = str(job.get("runs-on", ""))
         if "vars.RUNNER" not in runs_on:
             problems.append(f"job {job_id}: runs-on '{runs_on}' (convention: ${{{{ vars.RUNNER }}}})")
         image = (job.get("container") or {}).get("image", "") if isinstance(job.get("container"), dict) else str(job.get("container") or "")
-        if image and not IMAGES.match(image) and "slim" not in image and "alpine" not in image:
+        # A computed image (matrix, output of a plan job) is only known at run time
+        if image and not image.startswith("${{") and not IMAGES.match(image) and "slim" not in image and "alpine" not in image:
             problems.append(f"job {job_id}: image '{image}' (ghcr.io/tsukini22/* first, else a slim / alpine image)")
         for step in job.get("steps") or []:
             if not isinstance(step, dict):

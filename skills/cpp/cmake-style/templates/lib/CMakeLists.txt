@@ -191,7 +191,9 @@ set(CPACK_PACKAGE_CONTACT "contact@tsukini.studio")
 set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 
-set(CPACK_GENERATOR "RPM;DEB")
+# Each format is best built on its own distribution: the CI gives -D<NAME>_PACKAGE_FORMATS=RPM, then =DEB on Ubuntu
+set(<NAME>_PACKAGE_FORMATS "RPM;DEB" CACHE STRING "Package formats built by CPack")
+set(CPACK_GENERATOR ${<NAME>_PACKAGE_FORMATS})
 
 # Setup the channel name
 if(<NAME>_STABLE_RELEASE)
@@ -239,6 +241,10 @@ endif()
 # Dependencies
 set(CPACK_RPM_PACKAGE_REQUIRES "")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "")
+# Built on Debian / Ubuntu: libraries found by dpkg-shlibdeps (their names change between releases: no hand list)
+if(EXISTS "/etc/debian_version")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+endif()
 
 # RPM
 set(CPACK_RPM_PACKAGE_LICENSE "MIT")

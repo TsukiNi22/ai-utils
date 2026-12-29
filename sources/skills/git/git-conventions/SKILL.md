@@ -71,7 +71,7 @@ Title = the tag (`v2.13.2`). Body from `templates/release.md`:
 - `> [!NOTE]` summary of the release in 1-3 sentences (sections touched, main additions),
   ending with `See the changelog for more details.`
 - `> [!IMPORTANT]` for forced releases / user-side fixes, `**[FORCED RELEASE]**`, `**[FIX]**` labels.
-- `> [!WARNING]` for the build environment (`Library build with on \`fedora:44\``).
+- `> [!WARNING]` for the build environment (`Packages built on Ubuntu 24.04: older distributions are not supported`).
 - `**Full Changelog**:` link to the CHANGELOG, `---`, `**Compare**:` link `<prev-tag>...<tag>`.
 - Optional table of the shipped artifacts/packages `| Package Name | Content |`.
 

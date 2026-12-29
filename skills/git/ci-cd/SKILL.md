@@ -7,7 +7,14 @@ metadata:
 
 # CI / CD
 
-`SKILL_DIR` = dir of this file. Templates: CI `templates/style.yml` (xstyle), `templates/python.yml` (pytest); CD `templates/release.yml` (GitHub release from CHANGELOG section of tag), `templates/pypi.yml` (trusted publishing), `templates/container.yml` (image on ghcr.io, docker-image way), `templates/dispatch-repository.yml` (repository_dispatch to another repo); C/C++ build/tests/packages/dispatch/release/docs workflows = those of **cpp_project_template** (`.github/workflows/` of project made by `cpp-project`, already there; other C++ project: copied from local clone `~/personal_delivery/cpp/cpp_project_template` or its GitHub repo, then `template` / `TEMPLATE_` / `Core` renamed & `# Don't run on template repository` condition removed, like its `setup.sh`; section 5 of `cpp-project` says what each does).
+`SKILL_DIR` = directory of this file. Templates: CI `templates/style.yml` (xstyle), `templates/python.yml` (pytest);
+CD `templates/release.yml` (GitHub release from CHANGELOG section of tag), `templates/pypi.yml` (trusted
+publishing), `templates/container.yml` (image on ghcr.io, docker-image way), `templates/dispatch-repository.yml`
+(repository_dispatch to another repository); C/C++ build / tests / packages / dispatch / release / docs workflows are
+those of cpp_project_template (`.github/workflows/` + `ci/packages/` of project made by `cpp-project`, already there; for another
+C++ project: copied from local clone `~/personal_delivery/cpp/cpp_project_template` or its GitHub repository, then
+`template` / `TEMPLATE_` / `Core` renamed and `# Don't run on template repository` condition removed, like its
+`setup.sh`; section 5 of `cpp-project` says what each one does).
 
 **Called by project setup skills** (`cpp-project`, `python-project`) when project = GitHub repo (`\git remote -v` shows `github.com`, or user creates it w/ `\gh repo create`): they hand over CI/CD step here. Check: `\python3 SKILL_DIR/scripts/check_workflows.py [files]` (YAML, actionlint when installed, conventions below).
 
@@ -48,6 +55,10 @@ Propose (questions popup) adding it to image instead of installing it every run.
 - Every multi-line `run:` starts w/ `set -euo pipefail` (`set -e` at least), named steps, `timeout-minutes` on builds & tests, errors as annotations `echo "::error title=<Title>,file=<file>::<message>"` (no space after `,`, `::` before message: checked), `✓ <thing> ok` on success.
 - Lint: `lint.yml` (cpp_project_template, libutils) on every push of `main`: `shellcheck -S warning` on `\git ls-files '*.sh' '.githooks/*'`, `actionlint -shellcheck= -pyflakes=`, `\xstyle -F major`; tool not installable -> `::warning`, issue found -> error. Fits any repo (copy it, adapt `-e` exclusions).
 - C / C++ unit tests twice: Debug, then `-DCMAKE_BUILD_TYPE=Asan` in `build-asan/`; leaks made on purpose in `tests/lsan.supp` (`ENVIRONMENT "LSAN_OPTIONS=suppressions=..."` on tests), tests that can't run under ASan skipped (GPU drivers not instrumented, a failing `operator new`).
+- Distribution versions (Fedora, Debian, Ubuntu) are never written by hand in workflow, folder or list: `plan` job
+  computes them at run time (`ci/packages/releases.py` of cpp_project_template: build image, repository folders, install
+  matrix), weekly `schedule` picks up new release without tag, and each package is stored once
+  (`fedora/x86_64/` pool, `fedora/<ver>/x86_64/repodata/` only; one apt suite `stable`).
 - Packages: tag whose version != `project(... VERSION X.Y.Z)` refused before build; push on `gh-pages` (docs, packages, manual pushes share it) retried: `\git pull --rebase origin gh-pages`, 5 attempts.
 - `dispatch.yml` ignores pushes changing only `*.md`, `*.txt` or `docs/**` (`paths-ignore`): `docs.yml` publishes `docs/` on `gh-pages` (w/o its sources, ex: `docs/site/`).
 - Dispatch chain: `dispatch.yml` decides (`[build]` -> pre-release packages, tag `vX.Y.Z` -> stable, `[ignore]` -> nothing) & triggers other workflows w/ `workflow_dispatch` via API (`curl` + `secrets.GITHUB_TOKEN`); another repo: `repository_dispatch` w/ `secrets.GIT_TOKEN` (`templates/dispatch-repository.yml`, receiving workflow listens w/ `on: repository_dispatch: types: [<event>]`, like `build-image-ci.yml` w/ `libutils-released`).
@@ -61,7 +72,10 @@ Propose (questions popup) adding it to image instead of installing it every run.
 ## 5. CD (deployment)
 - **Versions**: 1 tag per release (`vX.Y.Z`, `vX.Y.Z-pre` for pre-release; `<image>/vX.Y.Z` for image of multi-image repo), version in sources bumped w/ CHANGELOG in same commit (`git-conventions`).
 - **GitHub release** (`release.yml`): on `v*` tag, notes = tag's section in `CHANGELOG.md` (`git-conventions` format: `## vX.Y.Z - date`, `## [vX.Y.Z-pre] - date`; job fails w/o it), tag w/ suffix (`vX.Y.Z-pre`, `-rc1`...) = pre-release, `{{ASSETS}}` = files to attach (binaries, `dist/*`, packages) or empty. C++ project of template already has own `release.yml` (run by `dispatch.yml` after packages, which it attaches).
-- **Packages RPM/DEB** (C/C++): `dispatch` / `build-packages` workflows of cpp_project_template (Linux & Windows `mingw64-*`, stable on `vX.Y.Z` tag, pre-release on `[build]` or `vX.Y.Z-<suffix>` tag), signed & published in gh-pages repo when project has one (GPG secrets, Pages: see `cpp-project`), else run artifacts.
+- **Packages RPM/DEB** (C/C++): the `dispatch` / `build-packages` / `packages-repo` workflows of cpp_project_template
+  and their `ci/packages/` (`.rpm` on Fedora, `.deb` on the oldest supported Ubuntu, Windows `mingw64-*`; stable on a
+  `vX.Y.Z` tag, pre-release on `[build]` or a `vX.Y.Z-<suffix>` tag), signed, published and install-checked in the
+  gh-pages repository when the project has one (GPG secrets, Pages: see `cpp-project`), else artifacts of the run.
 - **Container image** (`container.yml`): docker-image pattern (version in workflow, `<image>/vX.Y.Z` tag pushed by job, `latest` + version tags, GHA cache).
 - **PyPI** (`pypi.yml`): trusted publishing (project configured on pypi.org w/ this repo / workflow / environment `pypi`, no token), `dist/` version checked vs tag.
 - **Docs**: `html-doc` pages on `gh-pages` branch (`actions/deploy-pages` job, or existing gh-pages workflow).

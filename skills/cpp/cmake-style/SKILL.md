@@ -70,6 +70,10 @@ project(${TARGET} VERSION <x.y.z> LANGUAGES CXX)
 - Header-only library: `INTERFACE` library target (template: `add_library(${TARGET_LIB} INTERFACE)`, only headers & CMake config packaged); older CMake: `src/nothing.cpp` in `SRC` to keep a target, `message(WARNING ...)` explaining only `--target install` meaningful, + `target_include_directories(${TARGET} PUBLIC include)`.
 - Library install: `install(TARGETS ... EXPORT ${TARGET}Targets ...)`, headers `install(DIRECTORY include/ ... PATTERN "*.in" EXCLUDE)`, `install(EXPORT ... NAMESPACE ${TARGET}:: ...)`, `configure_package_config_file` + `write_basic_package_version_file` (`SameMajorVersion`) so `find_package(<name> <version> CONFIG REQUIRED)` works.
 - Packages: `CPACK_GENERATOR "RPM;DEB"`, vendor/maintainer `TsukiNi22`, contact `xartania.contact@gmail.com`, MIT, channel `-pre` unless `<NAME>_STABLE_RELEASE`; stable pkg obsoletes/replaces `-pre` one & both conflict; release number `1` stable / `${PACKAGE_RELEASE}` (CI run number) / `0`.
+- Distributions: no Fedora / Debian / Ubuntu version written by hand (workflow, folder, list): release data is read
+  at run time. Each format is built on its own distribution (`<NAME>_PACKAGE_FORMATS`): `.rpm` on Fedora not newer
+  than oldest supported one, `.deb` on oldest supported Debian / Ubuntu with `CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON`
+  (no hand list of libraries). Packages stored once in repository (`ci/packages/` of cpp_project_template).
 - New target/output written in sources (executable at root, plugin dir, generated file): update `.gitignore` w/ `\python3 <cpp-project>/scripts/update_gitignore.py <root>`.
 - Root `Makefile` wrapper (`all`, `clean`, `fclean`, `re`) calling CMake w/ `BUILD_DIR := build`; cpp_project_template's adds `debug`, `asan`, `optimized`, `tests`, `release`, `package`, `install`.
 

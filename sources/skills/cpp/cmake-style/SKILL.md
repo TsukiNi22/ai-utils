@@ -118,6 +118,10 @@ it is ignored (or re-runs the configuration). Sections, each introduced by the 3
 - Packages: `CPACK_GENERATOR "RPM;DEB"`, vendor/maintainer `TsukiNi22`, contact `xartania.contact@gmail.com`, MIT,
   channel `-pre` unless `<NAME>_STABLE_RELEASE`, the stable package obsoletes/replaces the `-pre` one and both
   conflict, release number `1` for stable / `${PACKAGE_RELEASE}` (CI run number) / `0`.
+- Distributions: no Fedora / Debian / Ubuntu version written by hand (workflow, folder, list): release data is read
+  at run time. Each format is built on its own distribution (`<NAME>_PACKAGE_FORMATS`): `.rpm` on a Fedora not newer
+  than the oldest supported one, `.deb` on the oldest supported Debian / Ubuntu with `CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON`
+  (no hand list of libraries). Packages stored once in the repository (`ci/packages/` of cpp_project_template).
 - New target / output written in the sources (executable at the root, plugin dir, generated file): update the
   `.gitignore` with `\python3 <cpp-project>/scripts/update_gitignore.py <root>`.
 - Root `Makefile` wrapper (`all`, `clean`, `fclean`, `re`) calling CMake with `BUILD_DIR := build`; the one of

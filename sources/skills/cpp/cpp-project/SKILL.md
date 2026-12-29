@@ -13,14 +13,14 @@ The base is always **`cpp_project_template`** and **its own `setup.sh`** (local 
 `~/personal_delivery/cpp/cpp_project_template`, otherwise `https://github.com/TsukiNi22/cpp_project_template.git`): it
 renames, adapts the copy to the kind, writes the README, the CHANGELOG, the docs and the gh-pages branch. This skill
 drives it without git actions, then completes what it does not do (libutils freshness, no-libutils, `.gitignore`, the
-custom CI/CD, the checks). Skill synced with the template at `de24864` (2026-12-22: libutils `>= 5.0.0`, the exported library mapped to
+custom CI/CD, the checks). Skill synced with the template at `f457982` (2026-12-29: packages follow every distribution release, `ci/packages/`, `Packages - Repository (CD)`; 2026-12-22: libutils `>= 5.0.0`, the exported library mapped to
 `Optimized` in the other build types, every exception config in the ccache keys; 2026-11-27: the downstream example notified only once the unit tests
 passed, the Windows tests retried once under `wine`, the xstyle install hint of the hook; 2026-11-24: `lint.yml`, unit tests under ASan,
 packages attached to the GitHub release, tag version checked, package names in lower case, exception headers in
 `include/<name>/exception/`, `make` targets, `setup.sh --force`, the README detail in `readme/`; before: the packages
 `setup.sh` only registers the mirror (`--install`), Arch packages, xstyle pre-commit hook, Windows build, one CMake for
 every kind, `SRC` / `SRC_SHARED`, gh-pages, libutils): when its `HEAD` is newer
-(`\git -C <clone> log --oneline de24864..HEAD`, and `origin/main` after a `\git fetch`), read its `readme/setup.md`,
+(`\git -C <clone> log --oneline f457982..HEAD`, and `origin/main` after a `\git fetch`), read its `readme/setup.md`,
 `readme/project.md`, `readme/workflows.md`, `readme/packages.md` and `setup.sh --help` before relying on the steps below.
 The other skills, each loaded when its step comes: `cmake-style` (CMake), `cpp-class` (classes, header question, main),
 `libutils-exception` (codes), `readme-style`, `git-conventions` (CHANGELOG, commits, branches), `ci-cd`, `html-doc`.
@@ -75,15 +75,19 @@ repository. What `setup.sh` does (template README, *Quick Setup*):
 - writes `README.md` (dependencies, packages, setup, usage, workflows), `CHANGELOG.md` (first entry `## v1.0.0 - <date>`,
   the `git-conventions` format read by the release workflow) and `docs/` (technical page placeholder + the project graph);
 - gh-pages: the packages setup script as root `setup.sh` (from `install.sh`: mirror + GPG key only, `--install` to also
-  install the package, `--pre`, `--windows`, `--no-sudo`), keeps `docs.yml` and the publication job, `\git init -b main` when needed and
+  install the package, `--pre`, `--windows`, `--no-sudo`), keeps `docs.yml`, the publication job and `packages-repo.yml`, `\git init -b main` when needed and
   creates the `gh-pages` branch (seed `<name>.repo`, `RPM-GPG-KEY-tsukini`, `Sync Packages (CD)`, `docs/`) **without
-  touching the working tree nor committing `main`**; without: `install.sh` and `docs.yml` removed.
+  touching the working tree nor committing `main`**; without: `install.sh`, `docs.yml` and `packages-repo.yml` removed.
 
 ## 3. Adapt (rules of `cmake-style`)
 The generated `CMakeLists.txt` is final for the three kinds: options at the top (`<NAME>_KIND`, `<NAME>_PACKAGE_BIN`,
 `<NAME>_PACKAGE_LIB`, `<NAME>_PACKAGE_DEV`, `<NAME>_SHARED_LIB`, `<NAME>_STABLE_RELEASE`, `BUILD_TESTS`), libutils,
 exception header, `release` / `install_release` / `package_release` targets, CPack (RPM/DEB + Arch `.pkg.tar.zst`, `-op` / `-db` / `-as`
-variants, `-dev`, global package, `mingw64-` packages for Windows). Never replace it by the `cmake-style` templates.
+variants, `-dev`, global package, `mingw64-` packages for Windows; `<NAME>_PACKAGE_FORMATS`, `.deb` dependencies by
+`dpkg-shlibdeps` on Debian / Ubuntu). Never replace it by the `cmake-style` templates.
+- **Packaging settings**: `ci/packages/packages.sh`, the only per-project file of `ci/packages/` (repository name,
+  `PKG_DEB_FLOOR`, `PKG_DEB_DEPS` in Debian names, `PKG_LIBUTILS`, `PKG_KEEP_PRE`, `PKG_CHECK_RUN`). No distribution
+  version anywhere: release data is read at each run.
 - **Sources**: `SRC` = the executable only (`main.cpp`), `SRC_SHARED` = the executable and the library (`<Core>-init.cpp`,
   `<Core>.cpp`, every new module). A new `.cpp` goes in one of them (`cpp-class`, `cmake_add.py`);
   `get_unregistered_files` lists the missing ones.
@@ -118,7 +122,8 @@ The template's workflows are kept as generated when the project is a GitHub repo
 | `lint.yml` | every push on `main`: `shellcheck`, `actionlint`, `xstyle` (a missing tool is a warning) |
 | `unit-tests.yml` | always first: Linux Debug then AddressSanitizer (`unit-tests` image), Windows (`mingw64-unit-tests`, under `wine`, a test that hangs on exit retried once) |
 | `build.yml` | build check only (Linux `ci`, Windows `mingw64-ci`) when no packages are built |
-| `build-packages.yml` | RPM/DEB/Arch (+ `mingw64-*`), checked against `PACKAGE_*`, a tag whose version is not `project(... VERSION)` refused; gh-pages: signed and published (5 last `-pre` kept) |
+| `build-packages.yml` | RPM/Arch (Fedora `ci`), DEB (oldest supported Ubuntu, libutils built from its tag), `mingw64-*`, checked against `PACKAGE_*`, a tag whose version is not `project(... VERSION)` refused; gh-pages: publishes |
+| `packages-repo.yml` (gh-pages) | after the packages, weekly, manual: signs and indexes one package pool for every supported Fedora / Debian / Ubuntu (5 last `-pre` kept), then installs from it in clean containers |
 | `release.yml` | the GitHub release of a tag from its `CHANGELOG.md` section (`## vX.Y.Z - date`, `## [vX.Y.Z-pre] - date`, else `## [pre-release]` for a `-pre` tag), the packages attached |
 | `docs.yml` (gh-pages) | `docs/` copied on `gh-pages` at each push changing it |
 - Triggers (`git-conventions`): `[build]` in a commit or a tag `vX.Y.Z-<suffix>` = pre-release packages (`-pre`), a tag
@@ -130,7 +135,7 @@ The template's workflows are kept as generated when the project is a GitHub repo
 - To tell the user (never created / pushed without an explicit request): repository variable `RUNNER`
   (`\gh variable set RUNNER --body <runner>`), the containers `ghcr.io/tsukini22/ci`, `unit-tests`, `mingw64-ci`,
   `mingw64-unit-tests`, `package`, `git`; gh-pages: secrets `GPG_PRIVATE_KEY` (base64), `GPG_KEY_ID`,
-  `GPG_PASSPHRASE`, GitHub Pages on `gh-pages` (`gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages'
+  `GPG_PASSPHRASE` (optional variable `PACKAGES_URL` when the repository is not on `<owner>.github.io/<repo>`), GitHub Pages on `gh-pages` (`gh api -X POST repos/<owner>/<repo>/pages -f 'source[branch]=gh-pages'
   -f 'source[path]=/'`), `git push origin gh-pages`; `DOWNSTREAM_REPO_TOKEN` only when the downstream job is enabled.
 
 ## 6. .gitignore of the produced files

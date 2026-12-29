@@ -11,7 +11,7 @@ metadata:
 CD `templates/release.yml` (GitHub release from the CHANGELOG section of the tag), `templates/pypi.yml` (trusted
 publishing), `templates/container.yml` (image on ghcr.io, docker-image way), `templates/dispatch-repository.yml`
 (repository_dispatch to another repository); the C/C++ build / tests / packages / dispatch / release / docs workflows are
-those of **cpp_project_template** (`.github/workflows/` of a project made by `cpp-project`, already there; for another
+those of **cpp_project_template** (`.github/workflows/` + `ci/packages/` of a project made by `cpp-project`, already there; for another
 C++ project: copied from the local clone `~/personal_delivery/cpp/cpp_project_template` or its GitHub repository, then
 `template` / `TEMPLATE_` / `Core` renamed and the `# Don't run on template repository` condition removed, like its
 `setup.sh`; section 5 of `cpp-project` says what each one does).
@@ -81,6 +81,10 @@ repository:
 - C / C++ unit tests twice: Debug, then `-DCMAKE_BUILD_TYPE=Asan` in `build-asan/`; the leaks made on purpose in
   `tests/lsan.supp` (`ENVIRONMENT "LSAN_OPTIONS=suppressions=..."` on the tests), the tests that cannot run under ASan
   skipped (GPU drivers not instrumented, a failing `operator new`).
+- Distribution versions (Fedora, Debian, Ubuntu) are never written by hand in a workflow, folder or list: a `plan` job
+  computes them at run time (`ci/packages/releases.py` of cpp_project_template: build image, repository folders, install
+  matrix), a weekly `schedule` picks up a new release without a tag, and each package is stored once
+  (`fedora/x86_64/` pool, `fedora/<ver>/x86_64/repodata/` only; one apt suite `stable`).
 - Packages: a tag whose version is not `project(... VERSION X.Y.Z)` is refused before the build; a push on `gh-pages`
   (docs, packages, manual pushes share it) is retried: `\git pull --rebase origin gh-pages`, 5 attempts.
 - `dispatch.yml` ignores the pushes changing only `*.md`, `*.txt` or `docs/**` (`paths-ignore`): `docs.yml` publishes
@@ -112,9 +116,10 @@ that is not clean yet: start with `--fail-on unforgivable` or the PR-only trigge
   (`vX.Y.Z-pre`, `-rc1`...) is a pre-release, `{{ASSETS}}` = files to attach (binaries, `dist/*`, packages) or empty.
   A C++ project of the template already has its own `release.yml` (run by `dispatch.yml` after the packages, which it
   attaches).
-- **Packages RPM/DEB** (C/C++): the `dispatch` / `build-packages` workflows of cpp_project_template (Linux and Windows
-  `mingw64-*`, stable on a `vX.Y.Z` tag, pre-release on `[build]` or a `vX.Y.Z-<suffix>` tag), signed and published in
-  the gh-pages repository when the project has one (GPG secrets, Pages: see `cpp-project`), else artifacts of the run.
+- **Packages RPM/DEB** (C/C++): the `dispatch` / `build-packages` / `packages-repo` workflows of cpp_project_template
+  and their `ci/packages/` (`.rpm` on Fedora, `.deb` on the oldest supported Ubuntu, Windows `mingw64-*`; stable on a
+  `vX.Y.Z` tag, pre-release on `[build]` or a `vX.Y.Z-<suffix>` tag), signed, published and install-checked in the
+  gh-pages repository when the project has one (GPG secrets, Pages: see `cpp-project`), else artifacts of the run.
 - **Container image** (`container.yml`): the docker-image pattern (version in the workflow, `<image>/vX.Y.Z` tag pushed by
   the job, `latest` + version tags, GHA cache).
 - **PyPI** (`pypi.yml`): trusted publishing (the project configured on pypi.org with this repository / workflow /

@@ -99,6 +99,8 @@ TARGET="$(cd "$TARGET" && pwd)"
 # =========================
 if ! $LIBUTILS; then
     rm -rf "$TARGET/cmake/config" "$TARGET/cmake/scripts/const.py" "$TARGET/cmake/scripts/generate_exception_header.py" "$TARGET/cmake/scripts/requirements.txt"
+    # The package builds and checks do not fetch libutils either
+    [[ -f "$TARGET/ci/packages/packages.sh" ]] && sed -i 's/^PKG_LIBUTILS=.*/PKG_LIBUTILS="OFF"/; s/^PKG_CHECK_SETUP=.*/PKG_CHECK_SETUP=""/' "$TARGET/ci/packages/packages.sh"
     echo "warning: --no-libutils: rewrite main.cpp / ${CORE}-init.cpp, the CMakeLists.txt and tests/CMakeLists.txt (cmake-style, cpp-class std mode)" >&2
 fi
 
