@@ -52,6 +52,7 @@ Category routers (`cpp`, `python`, `setup-project`, `git`, `doc`, `style`, `lega
 |no interruption until end ("ne pose aucune question", "fais tout d'une traite", "pose tes questions à la fin")|`ask-at-end` (asks at end w/ `interactive-questions`/`ideation`)|-|
 |work said finished but to review again until nothing wrong ("repeat until perfect", "refais des passes")|`repeat-until-perfect` (uses `interactive-questions`)|-|
 |`/ect` in prompt: list is only a start, extend it|`ect`|-|
+|user thanks you (`/thank`, "merci", "thanks")|`thank`|-|
 |stop cleanly now, resume later ("stop tout proprement", "mets en pause", "on reprendra plus tard", /pause)|`pause` (checkpoint in `~/.claude/pauses`)|-|
 |resume paused task ("continue", "reprends" after pause, checkpoint waiting for project)|`continue-work`|-|
 |set/change how work of this chat organised (plan first, TDD, one task at a time, every task then global checks, "méthode de travail", "change de méthode", /work-method)|`work-method` (uses `interactive-questions`)|-|

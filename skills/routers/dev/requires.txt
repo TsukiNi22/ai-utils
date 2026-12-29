@@ -45,3 +45,4 @@ work-method
 video-method
 repeat-until-perfect
 ect
+thank

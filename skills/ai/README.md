@@ -2,7 +2,7 @@
 
 How a session works with me: questions through the QCM popup, the doubts asked first, ideas (or, deeper, a one-line
 prompt turned into a full spec and a seed grown into a full idea document), a run without
-interruption, finished work reviewed again until nothing is wrong, lists extended on `/ect`, a clean pause resumed at the next `continue`, the context of a project or of earlier sessions, a handover file, token-minimal outputs, writing in
+interruption, finished work reviewed again until nothing is wrong, lists extended on `/ect`, a thank-you that restarts nothing, a clean pause resumed at the next `continue`, the context of a project or of earlier sessions, a handover file, token-minimal outputs, writing in
 my voice, presentations with little text and real pictures, sessions on several computers linked, the progress of a
 session logged to Discord / a file / an API / a socket.
 
@@ -28,6 +28,7 @@ session logged to Discord / a file / an API / a socket.
 | [`session-link`](session-link/SKILL.md) | Links Claude sessions on several computers: asks first whether to host or join (and what is missing: code, passphrase, method, with a danger warning), hosts on the LAN, Tailscale or the internet (UPnP) and gives the code / address / port, or joins one; mutual auth from a passphrase and every frame encrypted; messages and files of any size between named sessions; a Monitor (or xcluster, a notification) wakes the session on each arrival, the request is handled and answered there. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 | [`session-log`](session-log/SKILL.md) | Logs the progress of the current session to one or several targets at once, each in its own way: Discord (a thread per session reused, @here / the user mentioned, a status edited in place, files attached), Telegram (a topic per session, sound only when the user is needed, status edited in place, photos and documents), Slack, ntfy, Gotify, a JSON API, TCP / UDP sockets, a .log / .md / .jsonl file or a folder (a status file rewritten next to it); Claude Code hooks send the request and the end of each turn (summarized by Haiku, no fork), the questions, permissions and errors, Claude sends its steps, results, files and links; whatever waits for the user calls them (mention, sound, high priority, "à toi"); `/session-log <target>...` starts, `/session-log stop` ends, `clear` deletes what can be; the hooks installed at launch after asking (refused = no log). | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 | [`setup-context`](setup-context/SKILL.md) | Equips the session before a task: reads the repository (tree, docs, rules files, build, code, history and pending work), the earlier **and archived** sessions on this computer (Claude Code transcripts / memory / background jobs, xcluster sessions and their trash, Codex / Qwen / opencode, handover files), loads the skills that fit the project and checks the MCP servers / tools it would use; read-only, the questions only at the end (`interactive-questions`) | [`interactive-questions`](../ai/interactive-questions/SKILL.md), [`rtk`](../ai/rtk/SKILL.md) |
+| [`thank`](thank/SKILL.md) | The user thanks Claude for the work done and to come: one very short line at most in return; nothing is asked, started, resumed or approved. | — |
 | [`work-method`](work-method/SKILL.md) | Picks the work method of this chat in the popup (the xcluster presets list-review / one-task / plan-first / plan-verify / tasks-verify, TDD, spike then clean, commit per task, research then decide, step by step) or the user's own one restated and confirmed, then keeps to it for every request of the chat with a one-line reminder; changed on request, saved only when asked. | [`interactive-questions`](../ai/interactive-questions/SKILL.md) |
 | [`write-like-me`](write-like-me/SKILL.md) | Writes in my own voice, measured on what I typed myself (my prompts, my `.info` notes): French with the English words of the trade, lowercase, few accents, imperative requests chained with `et`, `a/b/c` alternatives, `ou autre` / `ect...`, asides, `->`, `???` / `!!!`; notes as short todo lines; typos off by default; `scripts/sample.py` reads a fresh sample of my writing (local only) | — |
 <!-- /generated:skills -->
@@ -41,6 +42,7 @@ The *Installs with it* column comes from each `requires.txt`: `./setup.sh instal
 - */better-ideation a roguelike where you play the dungeon* (then a full game design document)
 - */repeat-until-perfect* on a page a session reports finished
 - *add the usual file types: png, jpg... /ect*
+- */thank* (one short line back, nothing else starts)
 - */pause* (stop cleanly), then *continue* the next time
 - *export the session for another machine*
 - *make a 10 minute presentation on the project*
